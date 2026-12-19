@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>VyatStat.Kernel.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Domain methods return ErrorOr (ADR-011); module domains get the package through this reference -->
+    <PackageReference Include="ErrorOr" />
+  </ItemGroup>
+
+</Project>

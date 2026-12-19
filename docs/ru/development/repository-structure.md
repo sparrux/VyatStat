@@ -45,19 +45,19 @@ VyatStat/
 │   │   ├── ServiceDefaults/               # Aspire: OpenTelemetry, health checks
 │   │   ├── Api/                           # хост: точка сборки модулей, Program.cs, CLI-команды
 │   │   ├── Kernel/                        # общий фундамент, без бизнес-логики
-│   │   │   ├── VyatStat.Kernel.Domain/          # AggregateRoot, Entity, ValueObject, доменные события
-│   │   │   ├── VyatStat.Kernel.Application/     # интерфейсы CQRS, pipeline, хелперы для ErrorOr
-│   │   │   ├── VyatStat.Kernel.Infrastructure/  # база для EF, фоновые задачи
-│   │   │   └── VyatStat.Kernel.Api/             # ErrorOr → HTTP-ответы, фильтры, общие типы ответов (ADR-012)
+│   │   │   ├── Kernel.Domain/             # AggregateRoot, Entity, доменные события, ISoftDeletable
+│   │   │   ├── Kernel.Application/        # интерфейсы CQRS, pipeline, хелперы для ErrorOr
+│   │   │   ├── Kernel.Infrastructure/     # база для EF, фоновые задачи
+│   │   │   └── Kernel.Api/                # ErrorOr → HTTP-ответы, фильтры, общие типы ответов (ADR-012)
 │   │   └── Modules/
 │   │       ├── Events/
-│   │       │   ├── VyatStat.Events.Domain/
-│   │       │   ├── VyatStat.Events.Application/
-│   │       │   ├── VyatStat.Events.Infrastructure/  # EF, схема events, миграции
-│   │       │   ├── VyatStat.Events.Api/             # Minimal API эндпоинты модуля
-│   │       │   └── VyatStat.Events.Contracts/       # публичный контракт для других модулей
+│   │       │   ├── Events.Domain/
+│   │       │   ├── Events.Application/
+│   │       │   ├── Events.Infrastructure/ # EF, схема events, миграции
+│   │       │   ├── Events.Api/            # Minimal API эндпоинты модуля
+│   │       │   └── Events.Contracts/      # публичный контракт для других модулей
 │   │       └── Identity/
-│   │           └── ...                              # те же 5 проектов
+│   │           └── ...                    # те же 5 проектов
 │   │
 │   └── frontend/                          # Angular workspace
 │       ├── projects/
@@ -70,10 +70,10 @@ VyatStat/
 │
 ├── tests/
 │   ├── backend/
-│   │   ├── VyatStat.UnitTests/            # внутри — папки по модулям
-│   │   ├── VyatStat.IntegrationTests/     # Testcontainers (PostgreSQL)
-│   │   ├── VyatStat.ArchitectureTests/    # ArchUnitNET: границы модулей и слоёв
-│   │   └── VyatStat.FunctionalTests/      # сценарии через HTTP API
+│   │   ├── UnitTests/                     # внутри — папки по модулям
+│   │   ├── IntegrationTests/              # Testcontainers (PostgreSQL)
+│   │   ├── ArchitectureTests/             # ArchUnitNET: границы модулей и слоёв
+│   │   └── FunctionalTests/               # сценарии через HTTP API
 │   └── frontend/
 │       └── e2e/                           # Playwright
 │
@@ -115,11 +115,11 @@ VyatStat/
 - Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`.
 - Зависимости внутри модуля: `Api → Application → Domain`; `Infrastructure → Application, Domain`; `Contracts` ни от чего не зависит, кроме Kernel.
 - Модуль может ссылаться на другой модуль только через его `*.Contracts`.
-- Проекты хоста и Aspire (`Api`, `AppHost`, `ServiceDefaults`) называются без префикса `VyatStat.`, их пространства имён — `VyatStat.Api`, `VyatStat.AppHost`, `VyatStat.ServiceDefaults` (задаются через `RootNamespace`).
+- Проекты бэкенда называются без префикса `VyatStat.`: хост и Aspire (`Api`, `AppHost`, `ServiceDefaults`), Kernel (`Kernel.Domain`, `Kernel.Api`), модули (`Events.Domain`, `Identity.Contracts`) и тесты (`UnitTests`, `ArchitectureTests`). Папка проекта, файл `.csproj` и имя сборки совпадают с именем проекта. Пространство имён — с префиксом: `VyatStat.Api`, `VyatStat.Kernel.Domain`, `VyatStat.Events.Domain` (задаётся через `RootNamespace`).
 - Хост `Api` подключает модули и ссылается на их `Api` и `Infrastructure`.
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
-- Все эти правила проверяет `VyatStat.ArchitectureTests`.
+- Все эти правила проверяет `ArchitectureTests`.
 
 ### Тесты
 - Тесты бэкенда — четыре проекта, внутри каждого папки по модулям (`Events/`, `Identity/`).
