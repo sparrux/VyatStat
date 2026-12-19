@@ -30,13 +30,15 @@
 **EventActor** — член мероприятия (пользователь, который стал участником). Сущность внутри Event.
 - `Id : Guid`, `UserId : Guid`, `Roles : IReadOnlyCollection<EventActorRole>`, `JoinedAt : DateTimeOffset`, `DeletedAt : DateTimeOffset?`
 - Инвариант: у члена мероприятия всегда есть хотя бы одна роль.
+- Выйти из мероприятия можно в статусах `Draft`, `Published`, `Ongoing`; Создатель выйти не может.
 - Выход из мероприятия и удаление члена — мягкое удаление записи. Если пользователь вернётся, создаётся новая запись EventActor.
 
 **EventActorRole** — роль, присвоенная конкретному члену мероприятия (связь EventActor ↔ EventRole).
 
 **EventRole** — роль в рамках мероприятия. Сущность внутри Event.
-- `Id : Guid`, `Name : String`, `Permissions : EventPermissions`, `DeletedAt : DateTimeOffset?`
-- Роль «Создатель» нельзя удалить или изменить.
+- `Id : Guid`, `Name : String`, `Kind : EventRoleKind`, `Permissions : EventPermissions`, `DeletedAt : DateTimeOffset?`
+- Встроенные роли создаются вместе с мероприятием и не удаляются. Роль «Создатель» нельзя и изменить; у «Организатора» и «Участника» можно менять права.
+- При удалении собственной роли члены, у которых она была единственной, получают роль «Участник».
 
 **EventPermissions** — Value Object внутри EventRole: набор boolean-флагов, по одному на каждое возможное право управления мероприятием. Заменяет отдельную сущность RolePermission (см. ADR-004).
 
@@ -66,6 +68,8 @@
 **Методы регистрации:** `OpenRegistration(now)` — только в статусе `Published` и при `StartsAt > now`; `CloseRegistration()`.
 
 ## Value Objects и перечисления
+
+**EventRoleKind** — `Creator`, `Organizer`, `Participant` (встроенные), `Custom` (созданные членами мероприятия).
 
 **Schedule** — `StartsAt : DateTimeOffset` (UTC), `EndsAt : DateTimeOffset` (UTC), `TimeZoneId : String` (IANA, например `Europe/Moscow`). Инварианты: `StartsAt < EndsAt`, `TimeZoneId` — существующий часовой пояс. Создаётся из локальных даты и времени и часового пояса (см. ADR-019).
 
