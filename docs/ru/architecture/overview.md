@@ -38,7 +38,7 @@
 | БД | PostgreSQL 18, схема на модуль | Принято |
 | ORM | EF Core 10 + Npgsql, миграции на модуль | Принято |
 | Идентификаторы | UUID v7 — ADR-002 | Принято |
-| Аутентификация | ASP.NET Core Identity + HttpOnly cookie | Принято |
+| Аутентификация | ASP.NET Core Identity + HttpOnly cookie, antiforgery — ADR-021 | Принято |
 | Время | `TimeProvider` — ADR-009 | Принято |
 | Фоновые задачи | `BackgroundService` — ADR-009 | Принято |
 | OpenAPI | Microsoft.AspNetCore.OpenApi + Scalar | Принято |

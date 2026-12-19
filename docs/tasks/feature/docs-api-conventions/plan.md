@@ -34,15 +34,28 @@ Approved on 2026-12-19, in addition to the decisions in `task.md`:
 
 ## 2. ADR-021: cookie authentication and CSRF
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Write `ADR-021-cookie-auth-csrf.md`: cookie parameters, 401/403 instead of redirects,
   antiforgery double-submit for JSON endpoints, the considered alternative. Add a row to
   `decisions/README.md` and a link in the authentication row of `overview.md`.
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): add adr for cookie authentication and csrf`
 
 ### Notes and decisions
 
-- 
+Approved on 2026-12-19:
+
+- Cookie names with the `__Host-` prefix: `__Host-VyatStat.Session`, `__Host-VyatStat.Antiforgery`;
+  the readable token cookie is `XSRF-TOKEN`, as Angular expects.
+- Other sessions end after a password change through the security stamp, checked every minute
+  (the ASP.NET Core default is 30 minutes).
+- Data Protection keys are stored in PostgreSQL (Identity schema), so sessions survive container
+  updates and the keys are backed up with the database.
+- The frontend gets the token with `GET /api/auth/antiforgery` (`204`) at startup; login and
+  logout responses issue a new token.
+- Invalid or missing token is `403` with code `Common.Antiforgery`; anonymous login and
+  registration are checked too (login CSRF).
+- No CORS; the Angular dev server proxies `/api`, so local development needs HTTPS.
+- `conventions.md` updated: which responses come from infrastructure, where the token comes from.
 
 ## 3. ADR-012: endpoint wrapper
 
