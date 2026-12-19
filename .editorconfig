@@ -89,10 +89,12 @@ dotnet_diagnostic.IDE0003.severity = warning
 dotnet_style_predefined_type_for_locals_parameters_members = true:warning
 dotnet_style_predefined_type_for_member_access = true:warning
 
-# --- var: when the type is apparent; explicit for built-in and other types ---
-csharp_style_var_for_built_in_types = false:suggestion
-csharp_style_var_when_type_is_apparent = true:suggestion
-csharp_style_var_elsewhere = false:suggestion
+# --- var: always for local variables; an explicit type is a build error (IDE0008 off, IDE0007 on) ---
+csharp_style_var_for_built_in_types = true:warning
+csharp_style_var_when_type_is_apparent = true:warning
+csharp_style_var_elsewhere = true:warning
+dotnet_diagnostic.IDE0007.severity = warning
+dotnet_diagnostic.IDE0008.severity = none
 
 # --- Modern language features ---
 dotnet_style_readonly_field = true:warning
