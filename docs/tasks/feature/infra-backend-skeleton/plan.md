@@ -6,15 +6,21 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 1. SDK, MSBuild and solution
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Add `global.json`, `Directory.Build.props`, `Directory.Packages.props` and an empty
   `VyatStat.slnx` in the repository root. Check that `dotnet --version` in the repository picks
   SDK 10.
-- **Commit:** 
+- **Commit:** see git log, `chore(infra): add global.json, msbuild props and solution`
 
 ### Notes and decisions
 
-- 
+- Files are created with `dotnet new globaljson`, `buildprops`, `packagesprops` and
+  `sln --format slnx`, then edited.
+- `global.json` sets `allowPrerelease: false`; inside the repository the SDK is 10.0.302, outside
+  it the machine default (11.0.100).
+- `Directory.Build.props` also sets `Deterministic` and NuGet audit of transitive packages
+  (`NuGetAuditMode=all`); with `TreatWarningsAsErrors` a known vulnerability fails the build.
+- `Directory.Packages.props` enables `CentralPackageTransitivePinningEnabled`.
 
 ## 2. Aspire ServiceDefaults and AppHost
 
