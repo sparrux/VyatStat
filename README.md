@@ -4,8 +4,8 @@ VyatStat is a web service for running a training group in one place: planning an
 events, registering participants and tracking who takes part. Later versions add files and media
 attached to events, reports, the group treasury and a knowledge base.
 
-> **Status:** early development. The specification is ready; work on the first version,
-> `0.1.0`, is about to start.
+> **Status:** early development. The specification is ready; the first version, `0.1.0`, is in
+> progress.
 
 ## Roadmap
 
@@ -22,6 +22,39 @@ Details: [ROADMAP](docs/ru/product/ROADMAP.md), [BACKLOG](docs/ru/product/BACKLO
 - **Backend:** .NET 10, ASP.NET Core Minimal API, modular monolith, EF Core, PostgreSQL, .NET Aspire
 - **Frontend:** Angular, own UI library on Angular CDK, NgRx SignalStore, Storybook
 - **Infrastructure:** Docker Compose on a single VPS, Caddy, GitHub Actions
+
+## Running the backend
+
+Prerequisites:
+
+- .NET SDK 10.0.302 or a later 10.0 feature band (pinned in [`global.json`](global.json));
+- optionally the [Aspire CLI](https://aka.ms/aspire/cli).
+
+Start the Aspire AppHost: it runs the API and opens the Aspire Dashboard with logs, metrics and
+traces.
+
+```bash
+aspire run
+```
+
+Without the Aspire CLI:
+
+```bash
+dotnet run --project src/backend/AppHost
+```
+
+The dashboard link with a login token is printed to the console. The API answers on
+`http://localhost:5168`; `GET /health` and `GET /alive` return `Healthy`.
+
+Build and check formatting:
+
+```bash
+dotnet build VyatStat.slnx
+```
+
+```bash
+dotnet format VyatStat.slnx --verify-no-changes
+```
 
 ## Documentation
 

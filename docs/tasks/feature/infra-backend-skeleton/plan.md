@@ -72,12 +72,18 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 4. Documentation
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Note on service endpoints `/health` and `/alive` in `docs/ru/api/conventions.md`;
   "Running the backend" section in `README.md` (prerequisites, `aspire run` /
   `dotnet run --project src/backend/AppHost`). Row in `docs/tasks/README.md`.
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): describe service endpoints and running the backend`
 
 ### Notes and decisions
 
-- 
+- `conventions.md`: new subsection "Служебные эндпоинты" under routes; the `/api` rule names them
+  as the exception. Whether Caddy exposes them is left to #12.
+- `README.md`: status updated to "0.1.0 in progress"; "Running the backend" lists prerequisites,
+  `aspire run`, `dotnet run --project src/backend/AppHost`, build and format commands.
+- The task index row in `docs/tasks/README.md` was added with the spec commit.
+- Verified: `aspire start` from the repository root finds the AppHost; `dotnet run --project
+  src/backend/AppHost` prints the dashboard link; `/health` answers `Healthy` in both cases.
