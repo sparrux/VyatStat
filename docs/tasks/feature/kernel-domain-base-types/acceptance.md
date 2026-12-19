@@ -64,4 +64,4 @@ interceptor are tested in #8.
   updated); test project named `UnitTests`.
 - Follow-ups: #8 dispatches domain events and ignores `DomainEvents` in the EF model (written in
   the issue); #10 adds the other test projects (written in the issue).
-- **Pull request:** #<number>
+- **Pull request:** #42
