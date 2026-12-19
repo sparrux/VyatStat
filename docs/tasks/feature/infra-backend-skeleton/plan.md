@@ -24,16 +24,28 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 2. Aspire ServiceDefaults and AppHost
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Generate `VyatStat.ServiceDefaults` and `VyatStat.AppHost` with the Aspire 17
   templates (`net10.0`) into `src/backend/`, add them to the solution, move package versions to
   `Directory.Packages.props`, adapt the generated code to the coding standards, map `/health` and
   `/alive` in every environment.
-- **Commit:** 
+- **Commit:** see git log, `chore(infra): add aspire service defaults and apphost`
 
 ### Notes and decisions
 
-- 
+- Installed templates are Aspire 17.0.0; packages are set to the latest stable versions: Aspire
+  17.0.2, OpenTelemetry 1.22.0. `Microsoft.Extensions.Http.Resilience` and `ServiceDiscovery`
+  stay on 10.11.1 (11.x belongs to .NET 11).
+- ServiceDefaults namespace is `VyatStat.ServiceDefaults` instead of the template's
+  `Microsoft.Extensions.Hosting` (IDE0130: namespace matches the folder); hosts add a `using`.
+- Health endpoints are mapped in every environment and return only the status. Template comments
+  and commented-out code (Azure Monitor, gRPC) are removed, redundant `private` dropped.
+- `Directory.Build.props`: `GenerateDocumentationFile=true`, needed for IDE0005 on build;
+  `CS1591` is suppressed because XML docs are required only for Kernel and `*.Contracts`.
+- Template files came with CRLF and were converted to LF.
+- Coding standards change requested during the item: local variables always use `var`
+  (`.editorconfig`: IDE0007 is a warning, IDE0008 off; `coding-standards.md` updated). Committed
+  separately as `docs(docs): require var for local variables`.
 
 ## 3. API host
 
