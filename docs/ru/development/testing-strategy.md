@@ -20,26 +20,26 @@
 
 ## Именование тестов C#
 
-Стиль **Given_When_Then**: условие, действие, ожидаемый результат.
+Стиль **Given_When_Then** без служебных слов: три части через подчёркивание — условие, действие, ожидаемый результат.
 
 ```
-Given<Условие>_When<Действие>_Then<Результат>
+<Условие>_<Действие>_<Результат>
 ```
 
 Примеры:
 
 ```csharp
 [Fact]
-public void GivenPublishedEvent_WhenOpeningRegistration_ThenRegistrationIsOpen() { }
+public void PublishedEvent_OpeningRegistration_RegistrationIsOpen() { }
 
 [Fact]
-public void GivenDraftEvent_WhenOpeningRegistration_ThenReturnsEventNotPublishedError() { }
+public void DraftEvent_OpeningRegistration_ReturnsEventNotPublishedError() { }
 
 [Fact]
-public void GivenStartTimeInPast_WhenPublishing_ThenReturnsStartTimeInPastError() { }
+public void StartTimeInPast_Publishing_ReturnsStartTimeInPastError() { }
 ```
 
-- Части пишутся по-английски в PascalCase и разделяются подчёркиванием.
+- Части пишутся по-английски в PascalCase и разделяются подчёркиванием. Слова `Given`, `When`, `Then` в имени не пишутся.
 - Тестовый класс называется по проверяемому объекту или сценарию: `EventPublishingTests`, `RegistrationTests`.
 - Тело теста делится на блоки `// Given`, `// When`, `// Then`.
 
