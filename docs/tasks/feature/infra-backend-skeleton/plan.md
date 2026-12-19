@@ -64,8 +64,8 @@ Each item ends with a stop, a short report and the user's approval; only then it
 - The API launch profile does not open a browser: the host has no page at `/`.
 - Projects renamed by the user: folders and project files are `src/backend/Api/Api.csproj`,
   `AppHost/AppHost.csproj`, `ServiceDefaults/ServiceDefaults.csproj`; namespaces stay
-  `VyatStat.*` through `RootNamespace`. `aspire.config.json` now points to `AppHost.csproj`, the
-  solution keeps the `/src/backend/` folder.
+  `VyatStat.*` through `RootNamespace`. `aspire.config.json` now points to `AppHost.csproj`.
+- `VyatStat.slnx` lists projects by `Project Path` only, without solution folders (user's choice).
 - Verified: `aspire start` shows `api` Running and Healthy; logs, traces (health probes filtered
   out) and metrics (ASP.NET Core, Kestrel, HttpClient, Runtime) reach the dashboard; `/health` and
   `/alive` return `200 Healthy` in Development and Production.

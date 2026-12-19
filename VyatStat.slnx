@@ -1,8 +1,5 @@
 <Solution>
-  <Folder Name="/src/" />
-  <Folder Name="/src/backend/">
-    <Project Path="src/backend/Api/Api.csproj" />
-    <Project Path="src/backend/AppHost/AppHost.csproj" />
-    <Project Path="src/backend/ServiceDefaults/ServiceDefaults.csproj" />
-  </Folder>
+  <Project Path="src\backend\Api\Api.csproj" />
+  <Project Path="src\backend\AppHost\AppHost.csproj" />
+  <Project Path="src\backend\ServiceDefaults\ServiceDefaults.csproj" />
 </Solution>
