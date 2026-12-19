@@ -47,7 +47,8 @@ VyatStat/
 │   │   ├── Kernel/                        # общий фундамент, без бизнес-логики
 │   │   │   ├── VyatStat.Kernel.Domain/          # AggregateRoot, Entity, ValueObject, доменные события
 │   │   │   ├── VyatStat.Kernel.Application/     # интерфейсы CQRS, pipeline, хелперы для ErrorOr
-│   │   │   └── VyatStat.Kernel.Infrastructure/  # база для EF, фоновые задачи
+│   │   │   ├── VyatStat.Kernel.Infrastructure/  # база для EF, фоновые задачи
+│   │   │   └── VyatStat.Kernel.Api/             # ErrorOr → HTTP-ответы, фильтры, общие типы ответов (ADR-012)
 │   │   └── Modules/
 │   │       ├── Events/
 │   │       │   ├── VyatStat.Events.Domain/
@@ -115,6 +116,7 @@ VyatStat/
 - Модуль может ссылаться на другой модуль только через его `*.Contracts`.
 - `VyatStat.Api` (хост) подключает модули и ссылается на их `Api` и `Infrastructure`.
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
+- `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
 - Все эти правила проверяет `VyatStat.ArchitectureTests`.
 
 ### Тесты
