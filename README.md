@@ -1,1 +1,41 @@
 # VyatStat
+
+VyatStat is a web service for running a training group in one place: planning and organizing
+events, registering participants and tracking who takes part. Later versions add files and media
+attached to events, reports, the group treasury and a knowledge base.
+
+> **Status:** early development. The specification is ready; work on the first version,
+> `0.1.0`, is about to start.
+
+## Roadmap
+
+| Version | Scope |
+|---|---|
+| `0.1.0` | Events (full lifecycle, registration, participants), users with login and password, base UI library |
+| `0.2.0` | File and media storage integrated with events |
+| Later | Defined after `0.2.0`; candidates are in the backlog |
+
+Details: [ROADMAP](docs/ru/product/ROADMAP.md), [BACKLOG](docs/ru/product/BACKLOG.md).
+
+## Tech stack
+
+- **Backend:** .NET 10, ASP.NET Core Minimal API, modular monolith, EF Core, PostgreSQL, .NET Aspire
+- **Frontend:** Angular, own UI library on Angular CDK, NgRx SignalStore, Storybook
+- **Infrastructure:** Docker Compose on a single VPS, Caddy, GitHub Actions
+
+## Documentation
+
+The specification is written in Russian and lives in [`docs/ru`](docs/ru):
+
+- [Product requirements (PRD)](docs/ru/product/PRD.md)
+- [Functional](docs/ru/requirements/FRS.md) and [non-functional](docs/ru/requirements/NFR.md) requirements, [use cases](docs/ru/requirements/USE_CASES.md)
+- [Architecture overview](docs/ru/architecture/overview.md) and [decision records (ADR)](docs/ru/architecture/decisions/README.md)
+- [Repository structure](docs/ru/development/repository-structure.md) and [Git workflow](docs/ru/development/git-workflow.md)
+
+## Contributing
+
+The project follows git flow and Conventional Commits; see the [Git workflow](docs/ru/development/git-workflow.md).
+
+## License
+
+[MIT](LICENSE)
