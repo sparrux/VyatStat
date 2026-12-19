@@ -14,10 +14,10 @@ convention. Without a shared Kernel each module would invent its own.
 
 ## Goal
 
-`VyatStat.Kernel.Domain` exists in the solution, has no dependency on infrastructure or
+`Kernel.Domain` exists in the solution, has no dependency on infrastructure or
 ASP.NET Core, and gives modules `Entity`, `AggregateRoot`, `IDomainEvent` and `ISoftDeletable`.
 The build passes with zero warnings and the base types are covered by unit tests in a new
-`VyatStat.UnitTests` project.
+`UnitTests` project.
 
 ## Scope
 
@@ -33,7 +33,7 @@ The build passes with zero warnings and the base types are covered by unit tests
   `void ClearDomainEvents()`. Dispatching is not part of this task (see Out of scope).
 - `ISoftDeletable`: `DateTimeOffset? DeletedAt { get; }` (ADR-018). The value is set by domain
   methods that take `now`; the interface does not set time itself.
-- `ErrorOr` package referenced by `VyatStat.Kernel.Domain`, so module domains get it
+- `ErrorOr` package referenced by `Kernel.Domain`, so module domains get it
   transitively (ADR-011: domain methods return `ErrorOr<T>`). Version in
   `Directory.Packages.props`.
 - XML documentation for every public Kernel type (coding standards).
@@ -41,11 +41,15 @@ The build passes with zero warnings and the base types are covered by unit tests
   `repository-structure.md` no longer lists `ValueObject` in Kernel.Domain; `coding-standards.md`
   gets a short "Domain types" note (entity equality by id, value objects as records, records
   with collections need their own equality).
-- Test project `tests/backend/VyatStat.UnitTests/` (xUnit v3, Shouldly), folder `Kernel/`, in the
+- Project naming (decided after item 1): Kernel and module projects have no `VyatStat.` prefix
+  (`Kernel.Domain`, `Events.Domain`); folder, `.csproj` and assembly use that name, the namespace
+  keeps the prefix through `RootNamespace`. Test projects too (`UnitTests`). `repository-structure.md`,
+  `coding-standards.md`, `testing-strategy.md` and ADR-012 updated.
+- Test project `tests/backend/UnitTests/` (xUnit v3, Shouldly), folder `Kernel/`, in the
   solution. It is the first test project; #10 adds the other three and the ArchitectureTests.
 - `docs/tasks/README.md`: `feature/infra-backend-skeleton` → Done, new row for this task.
 - Issue updates: #6 goal without `ValueObject`; #8 gets "dispatch domain events after
-  SaveChanges"; #10 notes that `VyatStat.UnitTests` already exists.
+  SaveChanges"; #10 notes that `UnitTests` already exists.
 
 ## Out of scope
 
@@ -57,7 +61,7 @@ The build passes with zero warnings and the base types are covered by unit tests
 - Audit fields (`CreatedAt` etc.) in base types: each entity declares its own, as data-models.md
   lists them per entity.
 - Integration, Architecture and Functional test projects, ArchUnitNET rules: #10.
-- `VyatStat.Kernel.Application`, `Kernel.Infrastructure`, `Kernel.Api`: #7, #8.
+- `Kernel.Application`, `Kernel.Infrastructure`, `Kernel.Api`: #7, #8.
 
 ## References
 
@@ -75,6 +79,6 @@ Resolved on 2026-12-19:
 - Value objects → no base type, `sealed record`.
 - Id generation → in the `Entity` constructor with `Guid.CreateVersion7()`, plain `Guid`.
 - Domain event dispatching → #8, `SaveChanges` interceptor.
-- Unit tests → create `VyatStat.UnitTests` in this task.
+- Unit tests → create `UnitTests` in this task.
 - `ErrorOr` → referenced from `Kernel.Domain`, not from each module domain.
 - Entity equality → by type and `Id`.

@@ -27,21 +27,30 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 2. Docs and issues
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Remove `ValueObject` from Kernel.Domain in `repository-structure.md`; add a
   "Domain types" note to `coding-standards.md`. Update issues #6, #8, #10 as listed in
   `task.md`.
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): drop project name prefix and describe domain types`
 
 ### Notes and decisions
 
-- 
+- Project naming (after the rename in item 1): Kernel, module and test projects have no
+  `VyatStat.` prefix (`Kernel.Domain`, `Events.Domain`, `UnitTests`). Folder, `.csproj` and
+  assembly use that name; the namespace keeps the prefix through `RootNamespace`. Updated in
+  `repository-structure.md`, `coding-standards.md`, `testing-strategy.md` and ADR-012. Old task
+  folders keep the old names as history.
+- `coding-standards.md` got the section "Доменные типы" at the end of "Типы и неизменяемость",
+  including the rule that domain events are named as a past-tense fact (`EventPublished`).
+- Issues: #6 goal without `ValueObject`; #8 gets domain event dispatch from the `SaveChanges`
+  interceptor and ignoring `DomainEvents` in the EF model; #10 notes that `UnitTests` comes
+  from #6 and the naming rule.
 
-## 3. VyatStat.UnitTests and Kernel tests
+## 3. UnitTests and Kernel tests
 
 - **Status:** Pending
 - **What:** After the user approves writing tests (workflow step 4): create
-  `tests/backend/VyatStat.UnitTests/` (xUnit v3, Shouldly, versions in
+  `tests/backend/UnitTests/` (xUnit v3, Shouldly, versions in
   `Directory.Packages.props`), add it to the solution, write tests for `Entity` and
   `AggregateRoot` in `Kernel/`, fill in `acceptance.md`.
 - **Commit:** 

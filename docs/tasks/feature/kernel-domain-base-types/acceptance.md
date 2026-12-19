@@ -5,7 +5,7 @@
 <!-- Checked when verified. -->
 
 - [ ] `dotnet build VyatStat.slnx` passes with zero warnings.
-- [ ] `VyatStat.Kernel.Domain` references only `ErrorOr` (no ASP.NET Core, EF Core or other
+- [ ] `Kernel.Domain` references only `ErrorOr` (no ASP.NET Core, EF Core or other
       projects).
 - [ ] A new entity gets a UUID v7 id; `Guid.NewGuid()` is not used.
 - [ ] Two entities of the same type with the same id are equal; different types or ids are not.

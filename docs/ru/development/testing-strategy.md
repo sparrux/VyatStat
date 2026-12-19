@@ -8,10 +8,10 @@
 
 | Уровень | Проект | Что проверяет | Инструменты |
 |---|---|---|---|
-| Unit | `VyatStat.UnitTests` | Доменные правила и инварианты, обработчики команд без инфраструктуры | xUnit v3, Shouldly, `FakeTimeProvider` |
-| Integration | `VyatStat.IntegrationTests` | Работу с БД: маппинг EF Core, миграции, фильтры запросов, частичные индексы | xUnit v3, Testcontainers (PostgreSQL) |
-| Architecture | `VyatStat.ArchitectureTests` | Границы модулей и слоёв (см. [структуру репозитория](repository-structure.md)) | ArchUnitNET |
-| Functional | `VyatStat.FunctionalTests` | Сценарии через HTTP API: аутентификация, коды ответов, ProblemDetails | xUnit v3, `WebApplicationFactory`, Testcontainers |
+| Unit | `UnitTests` | Доменные правила и инварианты, обработчики команд без инфраструктуры | xUnit v3, Shouldly, `FakeTimeProvider` |
+| Integration | `IntegrationTests` | Работу с БД: маппинг EF Core, миграции, фильтры запросов, частичные индексы | xUnit v3, Testcontainers (PostgreSQL) |
+| Architecture | `ArchitectureTests` | Границы модулей и слоёв (см. [структуру репозитория](repository-structure.md)) | ArchUnitNET |
+| Functional | `FunctionalTests` | Сценарии через HTTP API: аутентификация, коды ответов, ProblemDetails | xUnit v3, `WebApplicationFactory`, Testcontainers |
 | Frontend unit | рядом с кодом (`*.spec.ts`) | Доменную логику фич, сторы, компоненты | Vitest |
 | UI-компоненты | `@vyat/ui` | Состояния компонентов и доступность | Storybook |
 | E2E | `tests/frontend/e2e` | Ключевые пользовательские сценарии целиком | Playwright |
