@@ -19,3 +19,4 @@ Templates: [`_template/`](_template).
 
 | Branch | Issue | Status |
 |---|---|---|
+| [`feature/docs-api-conventions`](feature/docs-api-conventions/) | #4 | In progress |
