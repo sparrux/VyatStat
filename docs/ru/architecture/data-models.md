@@ -2,6 +2,8 @@
 
 - Все идентификаторы сущностей — **UUID v7** (`Guid`, генерируется через `Guid.CreateVersion7()`). UUID v7 упорядочен по времени, поэтому подходит для индексов БД (см. ADR-002).
 - Модули не ссылаются на сущности друг друга напрямую, только по идентификатору (например, `UserId : Guid` в модуле Events — это Id пользователя из модуля Identity).
+- Моменты времени хранятся в UTC (`DateTimeOffset` со смещением 0, в PostgreSQL — `timestamptz`). Часовой пояс мероприятия хранится отдельно (см. ADR-019).
+- Удаление мягкое: удаляемые сущности имеют поле `DeletedAt : DateTimeOffset?` и по умолчанию не попадают в запросы (см. ADR-018).
 
 # Events
 
@@ -14,7 +16,7 @@
 | Id | Guid (v7) | |
 | Name | String | Название |
 | Description | String | Описание |
-| Schedule | Schedule | Даты начала и завершения |
+| Schedule | Schedule | Даты начала и завершения, часовой пояс |
 | Status | EventStatus | Статус жизненного цикла |
 | Privacy | EventPrivacy | Приватность |
 | RegistrationStatus | EventRegistrationStatus | Состояние приёма заявок |
@@ -22,15 +24,18 @@
 | Actors | IReadOnlyCollection\<EventActor\> | Члены мероприятия |
 | Roles | IReadOnlyCollection\<EventRole\> | Роли мероприятия |
 | Registrations | IReadOnlyCollection\<Registration\> | Заявки на участие |
+| CreatedAt | DateTimeOffset | Дата создания |
+| DeletedAt | DateTimeOffset? | Дата мягкого удаления |
 
 **EventActor** — член мероприятия (пользователь, который стал участником). Сущность внутри Event.
-- `Id : Guid`, `UserId : Guid`, `Roles : IReadOnlyCollection<EventActorRole>`
+- `Id : Guid`, `UserId : Guid`, `Roles : IReadOnlyCollection<EventActorRole>`, `JoinedAt : DateTimeOffset`, `DeletedAt : DateTimeOffset?`
 - Инвариант: у члена мероприятия всегда есть хотя бы одна роль.
+- Выход из мероприятия и удаление члена — мягкое удаление записи. Если пользователь вернётся, создаётся новая запись EventActor.
 
 **EventActorRole** — роль, присвоенная конкретному члену мероприятия (связь EventActor ↔ EventRole).
 
 **EventRole** — роль в рамках мероприятия. Сущность внутри Event.
-- `Id : Guid`, `Name : String`, `Permissions : EventPermissions`
+- `Id : Guid`, `Name : String`, `Permissions : EventPermissions`, `DeletedAt : DateTimeOffset?`
 - Роль «Создатель» нельзя удалить или изменить.
 
 **EventPermissions** — Value Object внутри EventRole: набор boolean-флагов, по одному на каждое возможное право управления мероприятием. Заменяет отдельную сущность RolePermission (см. ADR-004).
@@ -56,11 +61,15 @@
 
 **RejectionReason** *(предложено)* — `ByOrganizer` (отклонил организатор), `EventStarted` (мероприятие началось), `EventCancelled` (мероприятие отменено). Нужен, чтобы пользователю было понятно, почему отклонена заявка.
 
-**Методы Event, связанные со временем** (см. ADR-009): `Start(now)` переводит в `Ongoing`, закрывает регистрацию и отклоняет заявки в `Pending`; `Complete(now)` переводит в `Completed`; `Cancel()` переводит в `Cancelled` и отклоняет заявки в `Pending`.
+**Методы Event, связанные со временем** (см. ADR-009): `Start(now)` переводит в `Ongoing`, закрывает регистрацию и отклоняет заявки в `Pending`; `Complete(now)` переводит в `Completed`; `Cancel()` переводит в `Cancelled`, закрывает регистрацию и отклоняет заявки в `Pending`.
+
+**Методы регистрации:** `OpenRegistration(now)` — только в статусе `Published` и при `StartsAt > now`; `CloseRegistration()`.
 
 ## Value Objects и перечисления
 
-**Schedule** — `StartsAt : DateTimeOffset`, `EndsAt : DateTimeOffset`. Инвариант: `StartsAt < EndsAt`.
+**Schedule** — `StartsAt : DateTimeOffset` (UTC), `EndsAt : DateTimeOffset` (UTC), `TimeZoneId : String` (IANA, например `Europe/Moscow`). Инварианты: `StartsAt < EndsAt`, `TimeZoneId` — существующий часовой пояс. Создаётся из локальных даты и времени и часового пояса (см. ADR-019).
+
+Правила публикации и переноса: опубликовать можно при `StartsAt > now`; в статусе `Published` новое `StartsAt` тоже должно быть больше `now`.
 
 **EventStatus** — статус жизненного цикла мероприятия:
 
@@ -76,7 +85,7 @@
 - `Public` (Публичное) — мероприятие доступно всем пользователям.
 - `Private` (Закрытое) — мероприятие доступно только его членам и пользователям, подавшим заявку на участие.
 
-**EventRegistrationStatus** — `Idle` (не открывалась), `Open`, `Closed`.
+**EventRegistrationStatus** — `Closed` (по умолчанию), `Open`.
 
 **EventRegistrationPolicy** — `Manual` (заявку подтверждает уполномоченный член), `Auto` (заявка подтверждается сразу).
 
@@ -91,8 +100,10 @@
 | Id | Guid (v7) | |
 | Login | String | Уникальный без учёта регистра, 6–64 символа (латиница, цифры, `_ . -`), используется для входа |
 | PasswordHash | String | Хэш пароля (пароль: 6–64 символа, ≥1 заглавная, ≥1 цифра, ≥1 спецсимвол) |
-| Nickname | String | Отображаемое имя, 2–24 символа, не уникален |
+| Nickname | String | Отображаемое имя, 2–24 символа, не уникален; буквы (рус./лат.), цифры, пробел, `_ . -` |
 | Email | String? | Необязательный |
+
+Блокировка после 5 неудачных попыток входа на 30 минут, сессии и смена пароля реализуются средствами ASP.NET Core Identity (счётчик попыток, `LockoutEnd`, `SecurityStamp`) и в доменную модель не выносятся.
 
 Глобальные роли пользователя появятся позже (см. [BACKLOG](../product/BACKLOG.md)).
 
