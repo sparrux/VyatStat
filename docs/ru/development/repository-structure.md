@@ -41,9 +41,9 @@ VyatStat/
 │
 ├── src/
 │   ├── backend/
-│   │   ├── VyatStat.AppHost/              # Aspire: локальный запуск окружения
-│   │   ├── VyatStat.ServiceDefaults/      # Aspire: OpenTelemetry, health checks
-│   │   ├── VyatStat.Api/                  # хост: точка сборки модулей, Program.cs, CLI-команды
+│   │   ├── AppHost/                       # Aspire: локальный запуск окружения
+│   │   ├── ServiceDefaults/               # Aspire: OpenTelemetry, health checks
+│   │   ├── Api/                           # хост: точка сборки модулей, Program.cs, CLI-команды
 │   │   ├── Kernel/                        # общий фундамент, без бизнес-логики
 │   │   │   ├── VyatStat.Kernel.Domain/          # AggregateRoot, Entity, ValueObject, доменные события
 │   │   │   ├── VyatStat.Kernel.Application/     # интерфейсы CQRS, pipeline, хелперы для ErrorOr
@@ -114,7 +114,8 @@ VyatStat/
 - Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`.
 - Зависимости внутри модуля: `Api → Application → Domain`; `Infrastructure → Application, Domain`; `Contracts` ни от чего не зависит, кроме Kernel.
 - Модуль может ссылаться на другой модуль только через его `*.Contracts`.
-- `VyatStat.Api` (хост) подключает модули и ссылается на их `Api` и `Infrastructure`.
+- Проекты хоста и Aspire (`Api`, `AppHost`, `ServiceDefaults`) называются без префикса `VyatStat.`, их пространства имён — `VyatStat.Api`, `VyatStat.AppHost`, `VyatStat.ServiceDefaults` (задаются через `RootNamespace`).
+- Хост `Api` подключает модули и ссылается на их `Api` и `Infrastructure`.
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
 - Все эти правила проверяет `VyatStat.ArchitectureTests`.

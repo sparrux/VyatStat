@@ -8,7 +8,7 @@
 - [ ] `dotnet build VyatStat.slnx` succeeds with 0 warnings and 0 errors.
 - [ ] All projects target `net10.0` and take shared settings from `Directory.Build.props`;
       no project file contains a package version (central package management).
-- [ ] The solution contains `VyatStat.AppHost`, `VyatStat.ServiceDefaults` and `VyatStat.Api`
+- [ ] The solution contains `AppHost`, `ServiceDefaults` and `Api`
       under `src/backend/`, as in `repository-structure.md`.
 - [ ] Starting the AppHost opens the Aspire Dashboard with the `api` resource in state Running.
 - [ ] The dashboard shows structured logs, metrics and traces of the API.
@@ -28,9 +28,9 @@
 ## How to verify
 
 1. `dotnet build VyatStat.slnx`
-2. `aspire run` (or `dotnet run --project src/backend/VyatStat.AppHost`), open the dashboard link.
+2. `aspire run` (or `dotnet run --project src/backend/AppHost`), open the dashboard link.
 3. `curl -i <api url>/health` and `curl -i <api url>/alive`.
-4. `ASPNETCORE_ENVIRONMENT=Production dotnet run --project src/backend/VyatStat.Api`, repeat step 3.
+4. `ASPNETCORE_ENVIRONMENT=Production dotnet run --project src/backend/Api`, repeat step 3.
 
 ## Result
 

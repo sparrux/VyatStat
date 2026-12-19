@@ -75,7 +75,7 @@ Each item ends with a stop, a short report and the user's approval; only then it
 - **Status:** Pending
 - **What:** Note on service endpoints `/health` and `/alive` in `docs/ru/api/conventions.md`;
   "Running the backend" section in `README.md` (prerequisites, `aspire run` /
-  `dotnet run --project src/backend/VyatStat.AppHost`). Row in `docs/tasks/README.md`.
+  `dotnet run --project src/backend/AppHost`). Row in `docs/tasks/README.md`.
 - **Commit:** 
 
 ### Notes and decisions
