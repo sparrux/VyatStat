@@ -59,15 +59,25 @@ Approved on 2026-12-19:
 
 ## 3. ADR-012: endpoint wrapper
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Replace "Способ настройки обёртки опишем отдельно" in ADR-012 with the convention:
   `Map<Module>Endpoints()`, route group and OpenAPI tag per module, one file per endpoint next to
   its command or query, Kernel helper `ErrorOr → IResult`. Add an update note with the date.
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): describe minimal api endpoint wrapper`
 
 ### Notes and decisions
 
-- 
+Approved on 2026-12-19:
+
+- New project `VyatStat.Kernel.Api` for the `ErrorOr → IResult` helper, `AntiforgeryFilter` and
+  `PagedResponse<T>`: `Kernel.Application` stays free of ASP.NET Core. Added to
+  `repository-structure.md` with its dependency rule. Created in #5, filled in #7/#9.
+- "Next to its command" is not possible across projects: folders in `<Module>.Api` mirror the
+  feature folders in `<Module>.Application`.
+- Responses are read models from `Application`; a separate response DTO only when the shape
+  differs. Request bodies are records in the endpoint file.
+- The current user comes from `ICurrentUser` in Kernel, not from `HttpContext`.
+- `WithSummary` is written in Russian.
 
 ## 4. C# coding standards
 
