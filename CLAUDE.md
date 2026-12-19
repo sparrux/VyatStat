@@ -41,17 +41,23 @@ Full description: `docs/ru/development/workflow.md`. Follow it for every task.
 
 - **Where tasks live:** GitHub Issues in the project "VyatStat" (https://github.com/users/sparrux/projects/8),
   milestone per version, field **Stage** for the version stage. Version scope and stages are in
-  `ROADMAP.md`; ideas without a version are in `BACKLOG.md`. The approved spec and plan of a task
-  are written into its Issue.
+  `ROADMAP.md`; ideas without a version are in `BACKLOG.md`. The issue holds a short goal and a link
+  to the task folder.
+- **Task history:** every branch has a folder `docs/tasks/<branch>/` (e.g. `docs/tasks/feature/kernel-cqrs-pipeline/`)
+  with `task.md`, `plan.md`, `acceptance.md` in English, from `docs/tasks/_template/`, listed in
+  `docs/tasks/README.md`.
 - **Algorithm for one task:**
   1. Take the next task of the current milestone in project order.
-  2. Check how the task is described in the docs. Ask the user about every gap or ambiguity,
-     and say so if you doubt the plan. Do not start until the user approves the spec and plan.
-  3. Create a branch from `develop` and work through the plan **one item at a time**. After each
-     item stop and report briefly what was done. Wait for corrections or "ok". Only after the
-     user's approval commit that item, then move on to the next one.
+  2. Create a branch from `develop`. Check how the task is described in the docs. Ask the user
+     about every gap or ambiguity, and say so if you doubt the plan. Write `task.md`, `plan.md`,
+     `acceptance.md` in the task folder. Do not start until the user approves them; then commit
+     the folder as the first commit of the branch.
+  3. Work through the plan **one item at a time**. After each item stop and report briefly what
+     was done. Wait for corrections or "ok". Only after the user's approval update the item's
+     status and decisions in `plan.md`, commit the item, then move on to the next one.
   4. When all items are done, report it. Write tests only after the user checks the work and
      approves writing them (or when the user explicitly asks for tests at some earlier point).
+     Record test cases, verification and the result in `acceptance.md`.
   5. Open a pull request into `develop` using `.github/PULL_REQUEST_TEMPLATE.md`
      (solution, what was done, links to docs and ROADMAP, test cases, how to verify,
      `Closes #N`). Never merge it: the user merges pull requests.
