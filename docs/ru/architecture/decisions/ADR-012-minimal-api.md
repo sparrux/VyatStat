@@ -47,7 +47,7 @@
                .WithName("PublishEvent")
                .WithSummary("Опубликовать мероприятие");
 
-       private static async Task<Results<NoContent, ProblemHttpResult>> Handle(
+       static async Task<Results<NoContent, ProblemHttpResult>> Handle(
            Guid eventId,
            ICommandHandler<PublishEventCommand> handler,
            CancellationToken cancellationToken)

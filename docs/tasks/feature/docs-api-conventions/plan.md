@@ -81,22 +81,43 @@ Approved on 2026-12-19:
 
 ## 4. C# coding standards
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Write `docs/ru/development/coding-standards.md` for C#: naming, files and namespaces,
   nullable, `var`, records, `async` and `CancellationToken`, `TimeProvider`, UUID v7, ErrorOr and
   exceptions, error code naming, logging, comments, test naming. Link it from the docs table in
   `CLAUDE.md` if needed.
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): add c# coding standards`
 
 ### Notes and decisions
 
-- 
+Approved on 2026-12-19:
+
+- Comments and log messages are in English, like identifiers.
+- Code is organized by feature: a command, its handler and validator share one folder.
+- `Async` suffix on async methods, except `Handle` of CQRS handlers and endpoints. Read models are
+  `<Entity>Details` and `<Entity>Summary`; aggregate errors are `<Aggregate>Errors`.
+- Classes are `sealed` by default. Records for commands, queries, read models, request bodies and
+  value objects. Primary constructors for services only.
+- Default access modifiers are omitted (no `internal` on top-level types, no `private` on members);
+  `private` on a property accessor stays. Requested by the user.
+- Visibility: `public` for what other projects use (sibling projects of the module, the host,
+  `*.Contracts`); `internal` for implementation details inside a project. Module isolation comes
+  from ArchitectureTests, not from modifiers. This fixes the first draft, which made all module
+  types `internal` and would not compile across the module's projects.
+- Banned: `DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now`, `Guid.NewGuid()`; the analyzer
+  for this is set up in #5.
+- Every FluentValidation rule has an explicit error code and no message text; limits are domain
+  constants shared by validators and EF configuration.
+- No secrets in logs; command logging is done by the pipeline.
+- Braces always, lines up to 120 characters, `TODO` only with an issue link.
+- `CLAUDE.md` docs table links the API conventions and the coding standards.
 
 ## 5. `.editorconfig`
 
 - **Status:** Pending
 - **What:** Add `.editorconfig` in the repository root: common settings for all files and C#
-  style, formatting and naming rules matching item 4.
+  style, formatting and naming rules matching item 4, including
+  `dotnet_style_require_accessibility_modifiers = omit_if_default`.
 - **Commit:** 
 
 ### Notes and decisions
