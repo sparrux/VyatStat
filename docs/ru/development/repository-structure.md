@@ -99,6 +99,7 @@ VyatStat/
 ├── global.json                    # версия .NET SDK (только в корне: SDK не ищет его в .config/)
 ├── Directory.Build.props          # общие настройки MSBuild для всех проектов
 ├── Directory.Packages.props       # центральное управление версиями NuGet-пакетов
+├── BannedSymbols.txt              # запрещённые API: текущее время и Guid.NewGuid (RS0030)
 ├── VyatStat.slnx                  # решение в формате .slnx (по умолчанию в .NET 10)
 ├── skills-lock.json
 ├── README.md

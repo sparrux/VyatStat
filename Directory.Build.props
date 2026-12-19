@@ -18,6 +18,11 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
+  <!-- Banned APIs (RS0030): time only through TimeProvider, ids only through Guid.CreateVersion7 -->
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Link="BannedSymbols.txt" Visible="false" />
+  </ItemGroup>
+
   <!-- NuGet: audit direct and transitive packages for known vulnerabilities -->
   <PropertyGroup>
     <NuGetAudit>true</NuGetAudit>

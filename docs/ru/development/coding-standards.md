@@ -103,10 +103,10 @@
 
 ## Время и идентификаторы
 
-- Текущее время — только через `TimeProvider` (ADR-009). `DateTime.Now`, `DateTime.UtcNow` и `DateTimeOffset.Now` запрещены (проверяется анализатором).
+- Текущее время — только через `TimeProvider` (ADR-009). `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.Now` и `DateTimeOffset.UtcNow` запрещены: их вызов — ошибка сборки RS0030 (список — в `BannedSymbols.txt` в корне репозитория).
 - Моменты времени — `DateTimeOffset` в UTC. `DateTime` не используется, кроме локальных даты и времени на входе (ADR-019).
 - Доменные методы получают текущее время параметром: `Event.Publish(now)`. Обработчик берёт его из `TimeProvider` один раз и передаёт дальше.
-- Идентификаторы — `Guid`, создаются в домене через `Guid.CreateVersion7()` (ADR-002). `Guid.NewGuid()` запрещён.
+- Идентификаторы — `Guid`, создаются в домене через `Guid.CreateVersion7()` (ADR-002). `Guid.NewGuid()` запрещён (RS0030).
 
 ## Ошибки
 

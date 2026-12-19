@@ -1,0 +1,6 @@
+P:System.DateTime.Now;Use TimeProvider (ADR-009)
+P:System.DateTime.UtcNow;Use TimeProvider (ADR-009)
+P:System.DateTime.Today;Use TimeProvider (ADR-009)
+P:System.DateTimeOffset.Now;Use TimeProvider (ADR-009)
+P:System.DateTimeOffset.UtcNow;Use TimeProvider (ADR-009)
+M:System.Guid.NewGuid;Use Guid.CreateVersion7() (ADR-002)

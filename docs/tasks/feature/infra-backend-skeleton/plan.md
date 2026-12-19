@@ -87,3 +87,25 @@ Each item ends with a stop, a short report and the user's approval; only then it
 - The task index row in `docs/tasks/README.md` was added with the spec commit.
 - Verified: `aspire start` from the repository root finds the AppHost; `dotnet run --project
   src/backend/AppHost` prints the dashboard link; `/health` answers `Healthy` in both cases.
+
+## 5. Banned APIs analyzer
+
+- **Status:** Done
+- **What:** Added after item 4 (follow-up of #4 assigned to #5). Enable
+  `Microsoft.CodeAnalysis.BannedApiAnalyzers` for every project through `Directory.Packages.props`
+  and a root `BannedSymbols.txt`: current time only through `TimeProvider` (ADR-009), ids only
+  through `Guid.CreateVersion7()` (ADR-002). A banned call fails the build.
+- **Commit:** see git log, `chore(infra): ban current time and guid apis`
+
+### Notes and decisions
+
+- `Microsoft.CodeAnalysis.BannedApiAnalyzers` 5.6.0 is a `GlobalPackageReference` in
+  `Directory.Packages.props`, so every project gets it without a `PackageReference`;
+  `Directory.Build.props` adds the root `BannedSymbols.txt` as `AdditionalFiles`.
+- Banned: `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.Now`,
+  `DateTimeOffset.UtcNow`, `Guid.NewGuid()`. `DateTime.Today` and `DateTimeOffset.UtcNow` are
+  added beyond the list in `coding-standards.md`, which is updated to match.
+- `Guid.CreateVersion7()` stays allowed as in ADR-002.
+- Verified with a temporary file: each banned call is a build error RS0030 with the hint from
+  `BannedSymbols.txt`; `Guid.CreateVersion7()` and `TimeProvider.System.GetUtcNow()` build.
+- Also rechecked the #4 follow-up: IDE0003 (`this.`) is reported in the build.
