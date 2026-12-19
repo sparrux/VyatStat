@@ -21,8 +21,8 @@ The build passes with zero warnings and the base types are covered by unit tests
 
 ## Scope
 
-- Project `src/backend/Kernel/VyatStat.Kernel.Domain/` (class library, namespace
-  `VyatStat.Kernel.Domain`), added to `VyatStat.slnx`.
+- Project `src/backend/Kernel/Kernel.Domain/` (class library, namespace
+  `VyatStat.Kernel.Domain` through `RootNamespace`), added to `VyatStat.slnx`.
 - `Entity`: abstract base class with `Guid Id { get; private set; }`, created in the protected
   constructor with `Guid.CreateVersion7()` (ADR-002). Equality by type and `Id` (`Equals`,
   `GetHashCode`, `==`, `!=`). A protected parameterless path for EF Core materialization keeps

@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="src\backend\Api\Api.csproj" />
   <Project Path="src\backend\AppHost\AppHost.csproj" />
+  <Project Path="src\backend\Kernel\Kernel.Domain\Kernel.Domain.csproj" />
   <Project Path="src\backend\ServiceDefaults\ServiceDefaults.csproj" />
 </Solution>
