@@ -70,6 +70,13 @@
       "source": "storybookjs/skills",
       "sourceType": "github"
     },
+    "conventional-commit-message": {
+      "commit": "ee5e3a7c1bb5932c70b545912472c679737691bd",
+      "computedHash": "ca7c5705c61159b955cd3022f035c839bdded58e06b8641dd875df34e3919a44",
+      "skillPath": "skills/conventional-commit-message/SKILL.md",
+      "source": "conventional-changelog/conventional-changelog",
+      "sourceType": "github"
+    },
     "csharp-refactoring": {
       "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
       "computedHash": "32a0247c73bc42649c6de7fd54ac0f7b4dadc4f6d0968b155a12aec58f669dfc",
@@ -110,6 +117,13 @@
       "computedHash": "eef1286b68248a1e06278bc21833a44f61d0bc9bea17a3191cc2a254b15313c7",
       "skillPath": "skills/find-skills/SKILL.md",
       "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "git-flow-branch-creator": {
+      "commit": "ccf3a00b8ff9e1f885aa0b6d6599d04ec11d226b",
+      "computedHash": "dea69823bedd7be090328a01c60ecebf58d925e54ef43faf365e5c82246dfebd",
+      "skillPath": "skills/git-flow-branch-creator/SKILL.md",
+      "source": "github/awesome-copilot",
       "sourceType": "github"
     },
     "optimizing-ef-core-queries": {
