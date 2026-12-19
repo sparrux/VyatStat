@@ -114,12 +114,23 @@ Approved on 2026-12-19:
 
 ## 5. `.editorconfig`
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Add `.editorconfig` in the repository root: common settings for all files and C#
   style, formatting and naming rules matching item 4, including
   `dotnet_style_require_accessibility_modifiers = omit_if_default`.
-- **Commit:** 
+- **Commit:** see git log, `chore: add editorconfig with c# style rules`
 
 ### Notes and decisions
 
-- 
+Approved on 2026-12-19:
+
+- Unambiguous rules are `warning` (they become build errors in #5); subjective ones (`var`,
+  primary constructors, collection expressions, pattern matching) are `suggestion`.
+- `CA1707` is off under `tests/**` for `<Condition>_<Action>_<Result>` names.
+- `.claude/skills/**` is excluded (all settings `unset`); Markdown keeps trailing spaces;
+  `.cmd`/`.bat` use CRLF as in `.gitattributes`.
+- Checked by building a scratch project on .NET SDK 11 with `EnforceCodeStyleInBuild`: a file
+  that follows the standards builds clean; violations report IDE0161, IDE0040, IDE1006, IDE0011,
+  IDE0044. IDE0003 (`this.`) is not reported in the build, only in the IDE: recheck in #5.
+- Not expressible in `.editorconfig`: the `Async` suffix (exception for `Handle`) and member order.
+- #5 needs `EnforceCodeStyleInBuild=true` and `GenerateDocumentationFile=true` (for IDE0005).
