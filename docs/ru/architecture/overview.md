@@ -98,7 +98,7 @@ src/frontend/
 │               │   ├── data-access/  # вызовы API, NgRx SignalStore, маппинг DTO → домен
 │               │   ├── ui/           # презентационные компоненты (input/output, без сервисов)
 │               │   ├── pages/        # страницы и контейнеры, маршруты фичи
-│               │   └── i18n/         # переводы фичи: ru.json, en.json
+│               │   └── i18n/         # переводы фичи: ru.json, en.json (после 0.1.0, ADR-016)
 │               └── identity/
 │                   └── ...
 ```
