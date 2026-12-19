@@ -60,7 +60,8 @@ Full description: `docs/ru/development/workflow.md`. Follow it for every task.
      Record test cases, verification and the result in `acceptance.md`.
   5. Open a pull request into `develop` using `.github/PULL_REQUEST_TEMPLATE.md`
      (solution, what was done, links to docs and ROADMAP, test cases, how to verify,
-     `Closes #N`). Never merge it: the user merges pull requests.
+     `Closes #N`). Write the PR title and description in English; the title follows Conventional
+     Commits. Never merge it: the user merges pull requests.
 - **Tests:** C# test names are `<Condition>_<Action>_<Result>` without the words Given/When/Then,
   e.g. `PublishedEvent_OpeningRegistration_RegistrationIsOpen`.
   Details: `docs/ru/development/testing-strategy.md`.

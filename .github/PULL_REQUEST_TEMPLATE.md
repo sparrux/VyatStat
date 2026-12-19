@@ -1,27 +1,27 @@
 Closes #
 
-## Решение
+## Solution
 
-<!-- В чём заключается решение и почему выбран такой подход. -->
+<!-- What the solution is and why this approach was chosen. -->
 
-## Что сделано
-
--
-
-## Документация
-
-<!-- Ссылки на USE_CASES, FRS, data-models, ADR, ROADMAP. Что обновлено в документации. -->
+## What was done
 
 -
 
-## Тест-кейсы
+## Documentation
 
-<!-- Какие сценарии покрыты тестами (имена вида Условие_Действие_Результат). -->
+<!-- Links to USE_CASES, FRS, data-models, ADRs, ROADMAP, the task folder in docs/tasks. What was updated in the docs. -->
 
 -
 
-## Как проверить
+## Test cases
 
-<!-- Шаги, чтобы убедиться, что всё работает. -->
+<!-- Scenarios covered by tests (names like Condition_Action_Result). -->
+
+-
+
+## How to verify
+
+<!-- Steps to make sure everything works. -->
 
 1.
