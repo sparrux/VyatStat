@@ -28,7 +28,8 @@ before designing or changing anything.
 | `docs/diagrams/` | draw.io diagrams |
 
 Rules:
-- Write project documentation in Russian. `README.md` and this file are in English.
+- Write project documentation in `docs/ru/` in Russian. `README.md`, this file, task folders in
+  `docs/tasks/`, commits, GitHub Issues and pull requests are in English.
 - A new architectural decision gets its own `ADR-NNN-<slug>.md` and a row in `decisions/README.md`.
 - Anything postponed "for later" is recorded in `docs/ru/product/BACKLOG.md` in the same change,
   with context and target version if known.

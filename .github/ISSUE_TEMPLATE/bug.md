@@ -1,20 +1,20 @@
 ---
-name: Ошибка
-about: Что-то работает не так, как описано в документации
+name: Bug
+about: Something does not work as described in the documentation
 title: ""
 labels: [bug]
 ---
 
-## Что происходит
+## What happens
 
-## Что ожидалось
+## What was expected
 
-<!-- Ссылка на требование, если есть. -->
+<!-- Link to the requirement, if any. -->
 
-## Как воспроизвести
+## Steps to reproduce
 
 1.
 
-## Окружение
+## Environment
 
-<!-- local / production, браузер, версия. -->
+<!-- local / production, browser, version. -->

@@ -1,26 +1,26 @@
 ---
-name: Задача
-about: Задача версии из ROADMAP
+name: Task
+about: A task of a version from the ROADMAP
 title: ""
 labels: []
 ---
 
-## Цель
+## Goal
 
-<!-- Что должно получиться и зачем. -->
+<!-- What should be achieved and why. -->
 
-## Документация
+## Documentation
 
-<!-- Ссылки на требования, модель данных, ADR, ROADMAP. -->
+<!-- Links to requirements, data model, ADRs, ROADMAP. -->
 
 -
 
-## ТЗ и план
+## Spec and plan
 
-<!-- ТЗ, план и критерии приёмки — в docs/tasks/<ветка>/ (см. docs/tasks/README.md). Ссылка добавляется, когда ветка создана. -->
+<!-- Spec, plan and acceptance criteria live in docs/tasks/<branch>/ (see docs/tasks/README.md). Add the link once the branch exists. -->
 
-- Папка задачи: 
+- Task folder: 
 
-## Открытые вопросы
+## Open questions
 
 -
