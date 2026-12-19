@@ -3,7 +3,7 @@
 - **Issue:** #5
 - **Branch:** `feature/infra-backend-skeleton`
 - **Version / stage:** 0.1.0 / A0. Foundation
-- **Status:** In progress
+- **Status:** In review
 
 ## Problem
 

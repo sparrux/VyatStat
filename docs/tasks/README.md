@@ -20,4 +20,4 @@ Templates: [`_template/`](_template).
 | Branch | Issue | Status |
 |---|---|---|
 | [`feature/docs-api-conventions`](feature/docs-api-conventions/) | #4 | Done |
-| [`feature/infra-backend-skeleton`](feature/infra-backend-skeleton/) | #5 | In progress |
+| [`feature/infra-backend-skeleton`](feature/infra-backend-skeleton/) | #5 | In review |
