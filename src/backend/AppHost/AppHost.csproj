@@ -3,6 +3,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>78055387-3b37-49cf-bd3c-63e04ad4ad20</UserSecretsId>
+    <RootNamespace>VyatStat.AppHost</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>

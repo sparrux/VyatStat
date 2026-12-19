@@ -49,16 +49,26 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 3. API host
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Generate `VyatStat.Api` with `dotnet new web`, reference ServiceDefaults, call
   `AddServiceDefaults()` and `MapDefaultEndpoints()`, register it in the AppHost. Verify: the
   solution builds without warnings, the AppHost starts, the dashboard shows the API with logs,
   metrics and traces, `/health` and `/alive` answer `Healthy`.
-- **Commit:** 
+- **Commit:** see git log, `chore(infra): add api host and run it from the apphost`
 
 ### Notes and decisions
 
-- 
+- The AppHost uses `AddDotnetProject("api", "../Api/Api.csproj")` from `Aspire.Hosting.Dotnet`
+  (Aspire 17), so it needs no project reference to the API; `WithHttpHealthCheck("/health")`
+  makes the dashboard wait for readiness.
+- The API launch profile does not open a browser: the host has no page at `/`.
+- Projects renamed by the user: folders and project files are `src/backend/Api/Api.csproj`,
+  `AppHost/AppHost.csproj`, `ServiceDefaults/ServiceDefaults.csproj`; namespaces stay
+  `VyatStat.*` through `RootNamespace`. `aspire.config.json` now points to `AppHost.csproj`, the
+  solution keeps the `/src/backend/` folder.
+- Verified: `aspire start` shows `api` Running and Healthy; logs, traces (health probes filtered
+  out) and metrics (ASP.NET Core, Kestrel, HttpClient, Runtime) reach the dashboard; `/health` and
+  `/alive` return `200 Healthy` in Development and Production.
 
 ## 4. Documentation
 

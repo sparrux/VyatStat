@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <IsAspireSharedProject>true</IsAspireSharedProject>
+    <RootNamespace>VyatStat.ServiceDefaults</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
