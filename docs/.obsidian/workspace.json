@@ -1,0 +1,213 @@
+{
+  "main": {
+    "id": "63e58497b4c2e324",
+    "type": "split",
+    "children": [
+      {
+        "id": "bf9eb5bdd802babf",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "b385f3298db4f5a0",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "ru/03-architecture/DATA_MODELS.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "DATA_MODELS"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "f2661756c47b2d12",
+    "type": "split",
+    "children": [
+      {
+        "id": "673370e1e2016e85",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c284eda61b004595",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "4b3e2b37f6a53f3f",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "18235b9bf60e2ebe",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "fcc13867c0cea221",
+    "type": "split",
+    "children": [
+      {
+        "id": "a405626d6dc815e3",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "a857ce2353ed61f9",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "ru/01-product/PRD.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "88be584a295ef6c8",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "ru/01-product/PRD.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "37a5c40c10a5d52a",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "da3e2df859251cec",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "ad26e9c7f6da6784",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "ru/01-product/PRD.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "b385f3298db4f5a0",
+  "lastOpenFiles": [
+    "ru/03-architecture/ADR.md",
+    "ru/02-requirements/USE_CASES.md",
+    "ru/02-requirements/NFR.md",
+    "ru/02-requirements/FRS.md",
+    "ru/01-product/ROADMAP.md",
+    "ru/01-product/PRD.md",
+    "ru/03-architecture/SAD.md",
+    "ru/03-architecture/MODULES.md",
+    "ru/03-architecture/DATA_MODELS.md",
+    "uml/vyat_uml.drawio",
+    "uml",
+    "en",
+    "ru/06-operations",
+    "ru/05-testing",
+    "ru/04-technical",
+    "ru/03-architecture",
+    "ru/02-requirements",
+    "ru/01-product",
+    "ru"
+  ]
+}

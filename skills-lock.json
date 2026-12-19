@@ -1,0 +1,173 @@
+{
+  "skills": {
+    "accessibility": {
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "computedHash": "c668809f5df57feb87cc06f1bc37fb340d1d92e26bacb6edbeab9258d22e76a5",
+      "skillPath": "skills/accessibility/SKILL.md",
+      "source": "addyosmani/web-quality-skills",
+      "sourceType": "github"
+    },
+    "angular-developer": {
+      "commit": "8fcdd696dbbdf86276eeb8afe25413fa11e76115",
+      "computedHash": "66c997bf604f471bc99a1c2fdf47b4ec180d612114d9c33bb63eedfbb772327c",
+      "skillPath": "skills/dev-skills/angular-developer/SKILL.md",
+      "source": "angular/angular",
+      "sourceType": "github"
+    },
+    "angular-new-app": {
+      "commit": "8fcdd696dbbdf86276eeb8afe25413fa11e76115",
+      "computedHash": "0be79572cc707eaf995feb4f3d767594765656edc5deda33b9afa5c7bb177d00",
+      "skillPath": "skills/dev-skills/angular-new-app/SKILL.md",
+      "source": "angular/angular",
+      "sourceType": "github"
+    },
+    "aspire": {
+      "commit": "e529b608336cd41c1b1262aa76d00d9e4ef1bff8",
+      "computedHash": "ec892dae9cffdc7bcd51b19430e64c0ad8702950a0f42e9151ba6cb38efa5db2",
+      "skillPath": "skills/aspire/SKILL.md",
+      "source": "microsoft/aspire-skills",
+      "sourceType": "github"
+    },
+    "aspire-deployment": {
+      "commit": "e529b608336cd41c1b1262aa76d00d9e4ef1bff8",
+      "computedHash": "ed8e2e158a881fb556f5d0725d3f88d2558111f74d13d3c9025bfa1982aacf61",
+      "skillPath": "skills/aspire-deployment/SKILL.md",
+      "source": "microsoft/aspire-skills",
+      "sourceType": "github"
+    },
+    "aspire-init": {
+      "commit": "e529b608336cd41c1b1262aa76d00d9e4ef1bff8",
+      "computedHash": "c60019186f69746910ecfa2c93950053d9413c20f9f36ea91c62205805099e00",
+      "skillPath": "skills/aspire-init/SKILL.md",
+      "source": "microsoft/aspire-skills",
+      "sourceType": "github"
+    },
+    "aspire-monitoring": {
+      "commit": "e529b608336cd41c1b1262aa76d00d9e4ef1bff8",
+      "computedHash": "016c195948aa211b0a6b60b140b5312b35960fc3201d8a661b1b490258b95931",
+      "skillPath": "skills/aspire-monitoring/SKILL.md",
+      "source": "microsoft/aspire-skills",
+      "sourceType": "github"
+    },
+    "aspire-orchestration": {
+      "commit": "e529b608336cd41c1b1262aa76d00d9e4ef1bff8",
+      "computedHash": "0bea3249580f4050c24003ac18dd98f4434c9582a1c951ed09b5c1e86a8ba540",
+      "skillPath": "skills/aspire-orchestration/SKILL.md",
+      "source": "microsoft/aspire-skills",
+      "sourceType": "github"
+    },
+    "authoring-github-workflows": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "40c2593a62798bb4d53e88dc63954f6db7714be59204bc93d9329655254961cd",
+      "skillPath": ".agents/skills/authoring-github-workflows/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "component-docs": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "c0ff93cd23de5f55a3159aa70688595cbe3237ca98af50340074ecbcb05f4f1b",
+      "skillPath": "skills/component-docs/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "csharp-refactoring": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "32a0247c73bc42649c6de7fd54ac0f7b4dadc4f6d0968b155a12aec58f669dfc",
+      "skillPath": "plugins/dotnet/skills/csharp-refactoring/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "directory-build-organization": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "390ecb31e6685324fd4c3d082581fefcfe9cd13bc9f640020be2ea4d7628de69",
+      "skillPath": "plugins/dotnet-msbuild/skills/directory-build-organization/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "docker-build-strategies": {
+      "commit": "8dda0341f9789928a2bc94d76b5fa822500ad830",
+      "computedHash": "0b6b2ea39f0899c4f45aaf79f2e37c33fd54ae57d0529f2b0c1a7bf0ae799ccb",
+      "skillPath": "skills/docker-build-strategies/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "docker-compose-patterns": {
+      "commit": "8dda0341f9789928a2bc94d76b5fa822500ad830",
+      "computedHash": "9cf1a77802ad89ca8f63c644663dd9fd14746ddec24d3c95bd289649dda2bf96",
+      "skillPath": "skills/docker-compose-patterns/SKILL.md",
+      "source": "docker/skills",
+      "sourceType": "github"
+    },
+    "dotnet-webapi": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "5b726911196035f6604bc560dd10db50d308744e9881ddb66c8489c449279191",
+      "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "97dc068369c333513f644050f39315cb745d73d4",
+      "computedHash": "eef1286b68248a1e06278bc21833a44f61d0bc9bea17a3191cc2a254b15313c7",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "optimizing-ef-core-queries": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "a2b00ae9fb490c274cd8fc32e76a701a7702a973892a537c2a4bbb451fcd2d9d",
+      "skillPath": "plugins/dotnet-data/skills/optimizing-ef-core-queries/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "playwright-best-practices": {
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
+      "source": "currents-dev/playwright-best-practices-skill",
+      "sourceType": "github"
+    },
+    "postgresql-best-practices": {
+      "commit": "b10cde4de34568635468280fe3ac6ce4ba9f50e2",
+      "computedHash": "4b4a87152b2ab4cc4d9f7725f14c1d745646d14431971316e9858cfea4c4eb62",
+      "skillPath": "plugin/skills/postgresql-best-practices/SKILL.md",
+      "source": "microsoft/postgres-skills",
+      "sourceType": "github"
+    },
+    "storybook-setup": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "220a3f72bc51ba17a5c8acafd007b0f7fe2595dce49554a8e1dc336810484159",
+      "skillPath": "skills/storybook-setup/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "test-authoring": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "e8c34b5f74f07d079f2962fee43dcdde772ad3427a62330ff2306389001e1ff3",
+      "skillPath": "plugins/dotnet-test/skills/test-authoring/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "test-review": {
+      "commit": "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412",
+      "computedHash": "b76d274028b512b71ac824b21c8df2e4d691a15a1134cbc83e81fff2e4fd5b36",
+      "skillPath": "plugins/dotnet-test/skills/test-review/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "test-stories": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "eaef98166ba3cc644e5bc6c90a9ab0dfd2c3490c339dee992789123aa50ad203",
+      "skillPath": "skills/test-stories/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    },
+    "write-stories": {
+      "commit": "2984d7950bfdb09e25b3a1389092d76b696d2511",
+      "computedHash": "05567f5a8d34cd182f1388ccab05a11cff7419240e290489324cbec446947279",
+      "skillPath": "skills/write-stories/SKILL.md",
+      "source": "storybookjs/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

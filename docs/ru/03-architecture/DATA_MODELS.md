@@ -1,0 +1,104 @@
+# Общие правила
+
+- Все идентификаторы сущностей — **UUID v7** (`Guid`, генерируется через `Guid.CreateVersion7()`). UUID v7 упорядочен по времени, поэтому подходит для индексов БД (см. ADR-002).
+- Модули не ссылаются на сущности друг друга напрямую, только по идентификатору (например, `UserId : Guid` в модуле Events — это Id пользователя из модуля Identity).
+
+# Events
+
+## Агрегат Event
+
+**Event** — мероприятие. Корень агрегата. Внутри него находятся члены мероприятия, роли и заявки на регистрацию.
+
+| Поле | Тип | Описание |
+|---|---|---|
+| Id | Guid (v7) | |
+| Name | String | Название |
+| Description | String | Описание |
+| Schedule | Schedule | Даты начала и завершения |
+| Status | EventStatus | Статус жизненного цикла |
+| Privacy | EventPrivacy | Приватность |
+| RegistrationStatus | EventRegistrationStatus | Состояние приёма заявок |
+| RegistrationPolicy | EventRegistrationPolicy | Политика подтверждения заявок |
+| Actors | IReadOnlyCollection\<EventActor\> | Члены мероприятия |
+| Roles | IReadOnlyCollection\<EventRole\> | Роли мероприятия |
+| Registrations | IReadOnlyCollection\<Registration\> | Заявки на участие |
+
+**EventActor** — член мероприятия (пользователь, который стал участником). Сущность внутри Event.
+- `Id : Guid`, `UserId : Guid`, `Roles : IReadOnlyCollection<EventActorRole>`
+- Инвариант: у члена мероприятия всегда есть хотя бы одна роль.
+
+**EventActorRole** — роль, присвоенная конкретному члену мероприятия (связь EventActor ↔ EventRole).
+
+**EventRole** — роль в рамках мероприятия. Сущность внутри Event.
+- `Id : Guid`, `Name : String`, `Permissions : EventPermissions`
+- Роль «Создатель» нельзя удалить или изменить.
+
+**EventPermissions** — Value Object внутри EventRole: набор boolean-флагов, по одному на каждое возможное право управления мероприятием. Заменяет отдельную сущность RolePermission (см. ADR-004).
+
+| Флаг | Право |
+|---|---|
+| CanEditInfo | Изменение информации мероприятия (название, описание, расписание, приватность) |
+| CanPublish | Публикация мероприятия |
+| CanCancel | Отмена мероприятия |
+| CanChangeRegistrationStatus | Открытие и закрытие регистрации |
+| CanManageRegistrations | Подтверждение и отклонение заявок |
+| CanAddActors | Добавление пользователей в мероприятие напрямую, без заявки |
+| CanRemoveActors | Удаление членов мероприятия |
+| CanAssignRoles | Назначение и снятие ролей у членов мероприятия |
+| CanManageRoles | Создание, удаление ролей и изменение их прав |
+
+*Список флагов предварительный. Удаление мероприятия — не флаг: удалить мероприятие может только Создатель.*
+
+**Registration** — заявка пользователя на участие в мероприятии. Сущность внутри Event (не отдельный агрегат, см. ADR-003).
+- `Id : Guid`, `UserId : Guid`, `Status : RegistrationStatus`, `CreatedAt : DateTimeOffset`, `ResolvedAt : DateTimeOffset?`, `RejectionReason : RejectionReason?`
+- Методы: `Cancel()`, `Approve()`, `Reject(reason)`
+- У одного пользователя в мероприятии может быть несколько заявок (история), но не больше одной в статусе `Pending`.
+
+**RejectionReason** *(предложено)* — `ByOrganizer` (отклонил организатор), `EventStarted` (мероприятие началось), `EventCancelled` (мероприятие отменено). Нужен, чтобы пользователю было понятно, почему отклонена заявка.
+
+**Методы Event, связанные со временем** (см. ADR-009): `Start(now)` переводит в `Ongoing`, закрывает регистрацию и отклоняет заявки в `Pending`; `Complete(now)` переводит в `Completed`; `Cancel()` переводит в `Cancelled` и отклоняет заявки в `Pending`.
+
+## Value Objects и перечисления
+
+**Schedule** — `StartsAt : DateTimeOffset`, `EndsAt : DateTimeOffset`. Инвариант: `StartsAt < EndsAt`.
+
+**EventStatus** — статус жизненного цикла мероприятия:
+
+| Значение | Название | Описание |
+|---|---|---|
+| Draft | Черновик | Мероприятие создано, его видят только члены мероприятия |
+| Published | Опубликовано | Мероприятие опубликовано, до его начала |
+| Ongoing | Проводится | Опубликовано, и `StartsAt <= Сейчас < EndsAt` |
+| Completed | Завершено | Опубликовано, и `Сейчас >= EndsAt` |
+| Cancelled | Отменено | Мероприятие отменено уполномоченным членом |
+
+**EventPrivacy**:
+- `Public` (Публичное) — мероприятие доступно всем пользователям.
+- `Private` (Закрытое) — мероприятие доступно только его членам и пользователям, подавшим заявку на участие.
+
+**EventRegistrationStatus** — `Idle` (не открывалась), `Open`, `Closed`.
+
+**EventRegistrationPolicy** — `Manual` (заявку подтверждает уполномоченный член), `Auto` (заявка подтверждается сразу).
+
+**RegistrationStatus** — `Pending`, `Approved`, `Rejected`, `Cancelled`.
+
+# Identity
+
+**User** — пользователь проекта.
+
+| Поле | Тип | Описание |
+|---|---|---|
+| Id | Guid (v7) | |
+| Login | String | Уникальный без учёта регистра, 6–64 символа (латиница, цифры, `_ . -`), используется для входа |
+| PasswordHash | String | Хэш пароля (пароль: 6–64 символа, ≥1 заглавная, ≥1 цифра, ≥1 спецсимвол) |
+| Nickname | String | Отображаемое имя, 2–24 символа, не уникален |
+| Email | String? | Необязательный |
+
+Глобальные роли пользователя появятся позже (см. TODO).
+
+**RegistrationInvite** — код доступа к регистрации на сайте. Один действующий код на проект; генерируется CLI-командой, при повторной генерации старый код перестаёт действовать.
+- `Code : String` (криптостойкий случайный), `CreatedAt : DateTimeOffset`
+
+# Storage
+
+*Описывается в рамках версии 0.2.0.*

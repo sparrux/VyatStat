@@ -1,0 +1,106 @@
+# Software Architecture Document
+
+## Glossary
+
+- **Модуль** — независимая часть модульного монолита со своей доменной моделью и схемой БД (см. [MODULES](MODULES.md)).
+- **Фича (feature)** — вертикальный срез фронтенда, соответствующий бизнес-области (мероприятия, пользователи и т.д.).
+
+## Общая схема
+
+```
+Браузер ── HTTPS ──► Caddy (reverse proxy, TLS)
+                       ├──► Angular (статика)
+                       └──► ASP.NET Core API (модульный монолит)
+                               ├── Module.Events
+                               ├── Module.Identity
+                               └── Module.Storage (0.2.0)
+                                     │
+                                PostgreSQL (схема на модуль)
+                               OTLP ──► grafana/otel-lgtm
+```
+
+## Технологический стек
+
+Статус «Принято» — решение зафиксировано, «Предложено» — ждёт подтверждения.
+
+### Бэкенд
+
+| Область | Решение | Статус |
+|---|---|---|
+| Платформа | .NET 10 (LTS), ASP.NET Core — ADR-005 | Принято |
+| Архитектура | Модульный монолит, DDD — ADR-001 | Принято |
+| API | Minimal API, тонкая обёртка над CQRS — ADR-012 | Принято |
+| CQRS | Собственная реализация с pipeline (логирование, валидация) — ADR-010 | Принято |
+| Ошибки | ErrorOr, преобразование в ProblemDetails — ADR-011 | Принято |
+| Валидация | FluentValidation (шаг pipeline) | Принято |
+| БД | PostgreSQL 18, схема на модуль | Принято |
+| ORM | EF Core 10 + Npgsql, миграции на модуль | Принято |
+| Идентификаторы | UUID v7 — ADR-002 | Принято |
+| Аутентификация | ASP.NET Core Identity + HttpOnly cookie | Принято |
+| Время | `TimeProvider` — ADR-009 | Принято |
+| Фоновые задачи | `BackgroundService` — ADR-009 | Принято |
+| OpenAPI | Microsoft.AspNetCore.OpenApi + Scalar | Принято |
+| Наблюдаемость | .NET Aspire ServiceDefaults, OpenTelemetry → grafana/otel-lgtm — ADR-013 | Принято |
+| Локальный запуск | .NET Aspire AppHost | Принято |
+| Тесты | xUnit v3, Testcontainers (PostgreSQL), Shouldly, ArchUnitNET | Принято |
+
+### Фронтенд
+
+| Область | Решение | Статус |
+|---|---|---|
+| Фреймворк | Angular (актуальная версия), TypeScript — ADR-007 | Принято |
+| UI-библиотека | Собственная, на базе Angular CDK — ADR-014 | Принято |
+| Архитектура | Feature-based + DDD-слои внутри фичи — ADR-014 | Принято |
+| Компоненты | Standalone, signals, zoneless, новый control flow (`@if`, `@for`) | Принято |
+| Состояние | NgRx SignalStore на фичу, `httpResource` для простых чтений — ADR-015 | Принято |
+| Локализация | Transloco (ru, затем en), JSON по фичам; бэкенд отдаёт коды ошибок — ADR-016 | Принято |
+| Стили | SCSS + дизайн-токены в CSS custom properties | Принято |
+| API-клиент | Генерация из OpenAPI | Принято |
+| UI Tester | Storybook для UI-библиотеки | Принято |
+| Тесты | Vitest (unit), Playwright (e2e) | Принято |
+| Качество кода | ESLint (angular-eslint), Prettier, проверка границ слоёв | Принято |
+| Пакетный менеджер | pnpm | Принято |
+
+### Инфраструктура
+
+| Область | Решение | Статус |
+|---|---|---|
+| Хостинг | Один VPS, Docker Compose — ADR-006 | Принято |
+| Reverse proxy | Caddy (автоматический HTTPS) | Принято |
+| Репозиторий | GitHub, монорепо — ADR-008 | Принято |
+| CI/CD | GitHub Actions → образы в GHCR → деплой по SSH | Принято |
+| Резервные копии | Ежедневный `pg_dump` с копией вне сервера | Принято |
+
+## Структура фронтенда
+
+Angular workspace из двух проектов: приложение и собственная UI-библиотека.
+
+```
+web/
+├── projects/
+│   ├── ui/                      # собственная UI-библиотека (@vyat/ui)
+│   │   ├── tokens/              # дизайн-токены: цвета, типографика, отступы, радиусы
+│   │   ├── primitives/          # кнопки, поля ввода, чекбоксы, иконки
+│   │   ├── components/          # диалоги, меню, таблицы, датапикер (на Angular CDK)
+│   │   └── stories/             # Storybook
+│   └── app/
+│       └── src/app/
+│           ├── core/            # каркас приложения: auth, HTTP-интерсепторы, layout, обработка ошибок
+│           ├── shared/          # общие утилиты без бизнес-логики
+│           ├── api/             # сгенерированный из OpenAPI клиент
+│           └── features/
+│               ├── events/
+│               │   ├── domain/       # модели, правила, чистый TypeScript без Angular
+│               │   ├── data-access/  # вызовы API, NgRx SignalStore, маппинг DTO → домен
+│               │   ├── ui/           # презентационные компоненты (input/output, без сервисов)
+│               │   ├── pages/        # страницы и контейнеры, маршруты фичи
+│               │   └── i18n/         # переводы фичи: ru.json, en.json
+│               └── identity/
+│                   └── ...
+```
+
+Правила зависимостей (проверяются ESLint):
+- `pages → ui, data-access, domain`; `data-access → domain, api`; `ui → domain, @vyat/ui`; `domain` ни от чего не зависит.
+- Фича не импортирует другую фичу напрямую. Общее выносится в `shared` или в публичный API фичи.
+- `@vyat/ui` не знает о фичах и бизнес-логике.
+- Фичи загружаются лениво (lazy routes).
