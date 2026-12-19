@@ -48,13 +48,19 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 3. UnitTests and Kernel tests
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** After the user approves writing tests (workflow step 4): create
   `tests/backend/UnitTests/` (xUnit v3, Shouldly, versions in
   `Directory.Packages.props`), add it to the solution, write tests for `Entity` and
   `AggregateRoot` in `Kernel/`, fill in `acceptance.md`.
-- **Commit:** 
+- **Commit:** see git log, `test(kernel): add unit tests for base domain types`
 
 ### Notes and decisions
 
-- 
+- Runner: `xunit.v3.mtp-v2` on Microsoft.Testing.Platform; `global.json` sets
+  `test.runner: Microsoft.Testing.Platform`, so the command is
+  `dotnet test --solution VyatStat.slnx`. Matters for backend CI (#11).
+- Global usings (`Shouldly`, `Xunit`) are in `GlobalUsings.cs`, as the coding standards say.
+- Equality tests set `Id` through the private setter by reflection, the same way EF Core
+  materializes an entity.
+- 15 tests, all passed.

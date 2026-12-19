@@ -3,7 +3,7 @@
 - **Issue:** #6
 - **Branch:** `feature/kernel-domain-base-types`
 - **Version / stage:** 0.1.0 / A0. Foundation
-- **Status:** In progress
+- **Status:** In review
 
 ## Problem
 

@@ -15,6 +15,12 @@
     <PackageVersion Include="ErrorOr" Version="2.1.1" />
   </ItemGroup>
 
+  <!-- Tests -->
+  <ItemGroup>
+    <PackageVersion Include="Shouldly" Version="4.3.0" />
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+  </ItemGroup>
+
   <!-- Aspire: AppHost -->
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
