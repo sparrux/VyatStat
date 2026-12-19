@@ -24,7 +24,7 @@ before designing or changing anything.
 | `docs/ru/architecture/modules.md` | Modules of the modular monolith |
 | `docs/ru/architecture/data-models.md` | Domain model |
 | `docs/ru/architecture/decisions/` | ADRs, one file per decision, index in `README.md` |
-| `docs/ru/development/` | Git workflow, repository structure |
+| `docs/ru/development/` | Development workflow, testing strategy, Git workflow, repository structure |
 | `docs/diagrams/` | draw.io diagrams |
 
 Rules:
@@ -34,6 +34,29 @@ Rules:
   with context and target version if known.
 - Each `0.x.0` version ends with a review and polish pass before the next one starts.
 - If code and docs disagree, raise it instead of silently picking one.
+
+## Development workflow (mandatory)
+
+Full description: `docs/ru/development/workflow.md`. Follow it for every task.
+
+- **Where tasks live:** GitHub Issues in the project "VyatStat" (https://github.com/users/sparrux/projects/8),
+  milestone per version, field **Stage** for the version stage. Version scope and stages are in
+  `ROADMAP.md`; ideas without a version are in `BACKLOG.md`. The approved spec and plan of a task
+  are written into its Issue.
+- **Algorithm for one task:**
+  1. Take the next task of the current milestone in project order.
+  2. Check how the task is described in the docs. Ask the user about every gap or ambiguity,
+     and say so if you doubt the plan. Do not start until the user approves the spec and plan.
+  3. Create a branch from `develop` and work through the plan **one item at a time**. After each
+     item stop and report briefly what was done. Wait for corrections or "ok". Only after the
+     user's approval commit that item, then move on to the next one.
+  4. When all items are done, report it. Write tests only after the user checks the work and
+     approves writing them (or when the user explicitly asks for tests at some earlier point).
+  5. Open a pull request into `develop` using `.github/PULL_REQUEST_TEMPLATE.md`
+     (solution, what was done, links to docs and ROADMAP, test cases, how to verify,
+     `Closes #N`). Never merge it: the user merges pull requests.
+- **Tests:** naming for C# is `Given<Condition>_When<Action>_Then<Result>`.
+  Details: `docs/ru/development/testing-strategy.md`.
 
 ## Architecture in short
 
