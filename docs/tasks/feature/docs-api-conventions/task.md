@@ -3,7 +3,7 @@
 - **Issue:** #4
 - **Branch:** `feature/docs-api-conventions`
 - **Version / stage:** 0.1.0 / A0. Foundation
-- **Status:** In progress
+- **Status:** In review
 
 ## Problem
 
