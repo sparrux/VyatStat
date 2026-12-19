@@ -1,0 +1,128 @@
+# Структура репозитория
+
+Монорепозиторий: бэкенд, веб-клиент, тесты, инфраструктура и документация ([ADR-008](../architecture/decisions/ADR-008-monorepo.md)). Структура учитывает модульный монолит (ADR-001), .NET Aspire (ADR-013) и feature-архитектуру фронтенда (ADR-014).
+
+```
+VyatStat/
+│
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml                 # общий пайплайн PR: вызывает backend и frontend
+│   │   ├── backend.yml            # сборка и тесты .NET
+│   │   ├── frontend.yml           # сборка, lint и тесты Angular
+│   │   ├── code-quality.yml       # анализаторы, форматирование, проверки безопасности
+│   │   └── release.yml            # образы в GHCR и деплой на VPS
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
+│
+├── .config/
+│   └── dotnet-tools.json          # локальные .NET-инструменты (dotnet-ef и др.)
+│
+├── .claude/
+│   └── skills/                    # навыки агента (версии в skills-lock.json)
+│
+├── docs/
+│   ├── ru/                        # документация на русском (основная)
+│   │   ├── product/               # PRD, ROADMAP, BACKLOG
+│   │   ├── requirements/          # FRS, NFR, USE_CASES
+│   │   ├── architecture/
+│   │   │   ├── overview.md        # SAD: общая схема и стек
+│   │   │   ├── system-context.md
+│   │   │   ├── components.md
+│   │   │   ├── data-flow.md
+│   │   │   ├── modules.md
+│   │   │   ├── data-models.md
+│   │   │   └── decisions/         # ADR-NNN-<название>.md, один файл на решение
+│   │   ├── development/           # getting-started, coding-standards, debugging, структура репозитория
+│   │   ├── deployment/            # docker, environments
+│   │   └── api/
+│   ├── en/                        # английская версия (позже), та же структура
+│   └── diagrams/                  # диаграммы (drawio), общие для всех языков
+│
+├── src/
+│   ├── backend/
+│   │   ├── VyatStat.AppHost/              # Aspire: локальный запуск окружения
+│   │   ├── VyatStat.ServiceDefaults/      # Aspire: OpenTelemetry, health checks
+│   │   ├── VyatStat.Api/                  # хост: точка сборки модулей, Program.cs, CLI-команды
+│   │   ├── Kernel/                        # общий фундамент, без бизнес-логики
+│   │   │   ├── VyatStat.Kernel.Domain/          # AggregateRoot, Entity, ValueObject, доменные события
+│   │   │   ├── VyatStat.Kernel.Application/     # интерфейсы CQRS, pipeline, хелперы для ErrorOr
+│   │   │   └── VyatStat.Kernel.Infrastructure/  # база для EF, фоновые задачи
+│   │   └── Modules/
+│   │       ├── Events/
+│   │       │   ├── VyatStat.Events.Domain/
+│   │       │   ├── VyatStat.Events.Application/
+│   │       │   ├── VyatStat.Events.Infrastructure/  # EF, схема events, миграции
+│   │       │   ├── VyatStat.Events.Api/             # Minimal API эндпоинты модуля
+│   │       │   └── VyatStat.Events.Contracts/       # публичный контракт для других модулей
+│   │       └── Identity/
+│   │           └── ...                              # те же 5 проектов
+│   │
+│   └── frontend/                          # Angular workspace
+│       ├── projects/
+│       │   ├── app/                       # приложение (структура — в architecture/overview.md)
+│       │   └── ui/                        # собственная UI-библиотека @vyat/ui + Storybook
+│       ├── angular.json
+│       ├── package.json
+│       ├── tsconfig.json
+│       └── README.md
+│
+├── tests/
+│   ├── backend/
+│   │   ├── VyatStat.UnitTests/            # внутри — папки по модулям
+│   │   ├── VyatStat.IntegrationTests/     # Testcontainers (PostgreSQL)
+│   │   ├── VyatStat.ArchitectureTests/    # ArchUnitNET: границы модулей и слоёв
+│   │   └── VyatStat.FunctionalTests/      # сценарии через HTTP API
+│   └── frontend/
+│       └── e2e/                           # Playwright
+│
+├── infrastructure/
+│   ├── docker/
+│   │   ├── backend.Dockerfile
+│   │   └── frontend.Dockerfile
+│   ├── compose/
+│   │   ├── docker-compose.yml             # продакшен
+│   │   └── docker-compose.dev.yml         # переопределения для разработки
+│   ├── caddy/
+│   │   └── Caddyfile                      # reverse proxy и HTTPS
+│   └── scripts/                           # бэкапы БД, обслуживание сервера
+│
+├── tools/
+│   ├── scripts/                           # служебные скрипты разработки
+│   └── generators/                        # генерация API-клиента из OpenAPI
+│
+├── .editorconfig
+├── .gitignore
+├── .gitattributes
+├── .dockerignore
+├── global.json                    # версия .NET SDK (только в корне: SDK не ищет его в .config/)
+├── Directory.Build.props          # общие настройки MSBuild для всех проектов
+├── Directory.Packages.props       # центральное управление версиями NuGet-пакетов
+├── VyatStat.slnx                  # решение в формате .slnx (по умолчанию в .NET 10)
+├── skills-lock.json
+├── README.md
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── LICENSE
+└── CHANGELOG.md                   # изменения по версиям SemVer
+```
+
+## Правила
+
+### Бэкенд
+- Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`.
+- Зависимости внутри модуля: `Api → Application → Domain`; `Infrastructure → Application, Domain`; `Contracts` ни от чего не зависит, кроме Kernel.
+- Модуль может ссылаться на другой модуль только через его `*.Contracts`.
+- `VyatStat.Api` (хост) подключает модули и ссылается на их `Api` и `Infrastructure`.
+- `Kernel` не содержит бизнес-логики и не зависит от модулей.
+- Все эти правила проверяет `VyatStat.ArchitectureTests`.
+
+### Тесты
+- Тесты бэкенда — четыре проекта, внутри каждого папки по модулям (`Events/`, `Identity/`).
+- Unit-тесты фронтенда (`*.spec.ts`) лежат рядом с кодом, это соглашение Angular CLI и Vitest. В `tests/frontend/` только e2e.
+
+### Документация
+- Язык — верхний уровень: `docs/ru/…`, позже `docs/en/…` с той же структурой.
+- Диаграммы общие для всех языков и лежат в `docs/diagrams/`.
+- ADR — один файл на решение: `ADR-NNN-<краткое-название>.md`.
+- Личные настройки Obsidian (`docs/.obsidian/workspace*.json`) не коммитятся.

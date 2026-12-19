@@ -426,3 +426,9 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Obsidian (личные настройки рабочего пространства)
+docs/.obsidian/workspace*.json
+
+# macOS
+.DS_Store
