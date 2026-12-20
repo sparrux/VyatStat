@@ -27,8 +27,9 @@ public static class ModelBuilderExtensions
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
         {
-            // Conventions go on the root of a hierarchy; owned types are configured through their owner.
-            if (entityType.BaseType is not null || entityType.IsOwned())
+            // Conventions go on the root of a hierarchy; owned types are configured through their owner, and shared-type
+            // entities (many-to-many join tables) are neither aggregates nor soft-deletable.
+            if (entityType.BaseType is not null || entityType.IsOwned() || entityType.HasSharedClrType)
             {
                 continue;
             }
