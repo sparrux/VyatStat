@@ -1,0 +1,23 @@
+# Entry point of the pipeline: runs the backend checks (and later the frontend ones) for pull requests
+# and for every push to develop, see docs/ru/development/workflow.md
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "ci-${{ github.ref }}"
+  # A new push to a pull request cancels its previous run; runs on develop always finish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend
+    uses: ./.github/workflows/backend.yml
