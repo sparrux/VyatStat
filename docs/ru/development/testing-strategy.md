@@ -18,6 +18,12 @@
 
 Время в тестах управляется через `FakeTimeProvider`, а не через реальные часы (ADR-009).
 
+Integration-тесты запускают один контейнер PostgreSQL 18 на весь прогон (assembly fixture), поэтому нужен работающий Docker. Каждый тест поднимает хост так же, как модуль (`AddHandlers`, `AddModuleDbContext`), и старт хоста применяет миграции. Данные тестов разделяются идентификаторами, а не очисткой БД. С colima Testcontainers нужен путь к сокету:
+
+```bash
+export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
+```
+
 ## Именование тестов C#
 
 Стиль **Given_When_Then** без служебных слов: три части через подчёркивание — условие, действие, ожидаемый результат.

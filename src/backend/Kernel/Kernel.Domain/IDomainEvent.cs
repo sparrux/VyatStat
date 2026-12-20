@@ -5,6 +5,7 @@ namespace VyatStat.Kernel.Domain;
 /// </summary>
 /// <remarks>
 /// Domain events are <c>sealed record</c> types declared in the module domain. An aggregate raises them with
-/// <see cref="AggregateRoot.Raise(IDomainEvent)"/>; they are dispatched in-process after the changes are saved.
+/// <see cref="AggregateRoot.Raise(IDomainEvent)"/>; they are dispatched in-process before the changes are saved, in the
+/// same transaction.
 /// </remarks>
 public interface IDomainEvent;

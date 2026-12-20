@@ -5,7 +5,8 @@ namespace VyatStat.Kernel.Domain;
 /// </summary>
 /// <remarks>
 /// The aggregate collects the domain events it raises in <see cref="DomainEvents"/>, in the order they were raised.
-/// The infrastructure reads them after saving the aggregate and then calls <see cref="ClearDomainEvents"/>.
+/// Before the changes are saved, the infrastructure takes them, calls <see cref="ClearDomainEvents"/> and dispatches
+/// them.
 /// </remarks>
 public abstract class AggregateRoot : Entity
 {
