@@ -134,11 +134,16 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 7. Unit tests
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** After the user approves writing tests: decorators, registration, validation mapping,
   `ToProblem` and the other helpers, exception handler. Fill in `acceptance.md`.
-- **Commit:** 
+- **Commit:** see git log, `test(kernel): add unit tests for the cqrs pipeline and kernel api`
 
 ### Notes and decisions
 
-- 
+- New test packages (10.x line): `Microsoft.Extensions.Diagnostics.Testing` (fake logging),
+  `Microsoft.Extensions.TimeProvider.Testing` (`FakeTimeProvider`); `UnitTests` references the
+  ASP.NET Core shared framework, `Kernel.Application` and `Kernel.Api`.
+- Pipeline tests use a real DI container after `AddHandlers` on the test assembly, so every
+  test command has exactly one handler in that assembly.
+- 73 tests in total, all passed; four deliberate bugs were each caught.
