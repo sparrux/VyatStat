@@ -22,4 +22,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/infra-backend-skeleton`](feature/infra-backend-skeleton/) | #5 | Done |
 | [`feature/kernel-domain-base-types`](feature/kernel-domain-base-types/) | #6 | Done |
 | [`feature/kernel-cqrs-pipeline`](feature/kernel-cqrs-pipeline/) | #7 | Done |
-| [`feature/kernel-infrastructure-dbcontext`](feature/kernel-infrastructure-dbcontext/) | #8 | In review |
+| [`feature/kernel-infrastructure-dbcontext`](feature/kernel-infrastructure-dbcontext/) | #8 | Done |
