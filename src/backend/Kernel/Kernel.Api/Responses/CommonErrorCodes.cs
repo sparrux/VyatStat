@@ -28,6 +28,11 @@ public static class CommonErrorCodes
     public const string Forbidden = "Common.Forbidden";
 
     /// <summary>
+    /// The CSRF token of a request that changes state is wrong or missing (<c>403</c>, ADR-021).
+    /// </summary>
+    public const string Antiforgery = "Common.Antiforgery";
+
+    /// <summary>
     /// The route or resource does not exist (<c>404</c>) and no module code applies.
     /// </summary>
     public const string NotFound = "Common.NotFound";

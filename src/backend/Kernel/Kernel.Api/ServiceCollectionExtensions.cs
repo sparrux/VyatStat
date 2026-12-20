@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using VyatStat.Kernel.Api.Antiforgery;
 using VyatStat.Kernel.Api.ErrorHandling;
 using VyatStat.Kernel.Api.Json;
 using VyatStat.Kernel.Api.OpenApi;
@@ -16,7 +18,8 @@ public static class ServiceCollectionExtensions
     /// Adds <c>ProblemDetails</c> for every error response with a <c>code</c> (a common code by status when the
     /// response has none), the global exception handler (<c>500</c>, <c>Common.Unexpected</c>), the JSON format of
     /// the API conventions (moments in UTC with <c>Z</c>, enums as camelCase strings) and the OpenAPI document
-    /// <c>v1</c> with the error response schema on every operation.
+    /// <c>v1</c> with the error response schema on every operation, and the CSRF tokens of ADR-021 (cookie
+    /// <c>__Host-VyatStat.Antiforgery</c>, header <c>X-XSRF-TOKEN</c>, checked by <see cref="AntiforgeryFilter"/>).
     /// </summary>
     /// <remarks>
     /// Call <see cref="ApplicationBuilderExtensions.UseKernelApi"/> on the built application too. The host decides
@@ -31,6 +34,15 @@ public static class ServiceCollectionExtensions
         services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = ProblemDetailsCustomization.AddDefaultCode);
         services.AddExceptionHandler<UnexpectedExceptionHandler>();
+
+        services.AddAntiforgery(options =>
+        {
+            options.Cookie.Name = AntiforgeryTokens.CookieName;
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.HeaderName = AntiforgeryTokens.HeaderName;
+        });
         services.ConfigureHttpJsonOptions(options =>
         {
             // Numbers are numbers: the web defaults also read them from strings, and the contract says "integer | string".
