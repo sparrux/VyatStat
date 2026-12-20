@@ -12,7 +12,6 @@ namespace VyatStat.Kernel.Api.Responses;
 /// </summary>
 public static class ErrorOrResultExtensions
 {
-    const string CodeKey = "code";
     const string ParamsKey = "params";
     const string ErrorsKey = "errors";
 
@@ -102,7 +101,7 @@ public static class ErrorOrResultExtensions
             Status = StatusCodes.Status400BadRequest,
             Extensions =
             {
-                [CodeKey] = CommonErrorCodes.Validation,
+                [ProblemDetailsKeys.Code] = CommonErrorCodes.Validation,
                 [ErrorsKey] = items,
             },
         });
@@ -114,7 +113,7 @@ public static class ErrorOrResultExtensions
             Status = status,
             Extensions =
             {
-                [CodeKey] = error.Code,
+                [ProblemDetailsKeys.Code] = error.Code,
                 [ParamsKey] = ParamsOf(error),
             },
         });
@@ -123,7 +122,7 @@ public static class ErrorOrResultExtensions
         TypedResults.Problem(new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
-            Extensions = { [CodeKey] = CommonErrorCodes.Unexpected },
+            Extensions = { [ProblemDetailsKeys.Code] = CommonErrorCodes.Unexpected },
         });
 
     static string FieldOf(Error error) =>

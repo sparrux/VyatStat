@@ -89,15 +89,30 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 5. ProblemDetails and exception handler in the host
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** `ProblemDetails` customization (`traceId`, default `code` by status), global exception
   handler, wiring in `Api`. Check with `curl` against the running host (unknown route → 404
   ProblemDetails with `Common.NotFound`).
-- **Commit:** 
+- **Commit:** see git log, `feat(api): add problem details, exception handler and utc json dates`
 
 ### Notes and decisions
 
-- 
+- Host entry points: `services.AddKernelApi()` (ProblemDetails with default `code`, exception
+  handler, JSON) and `app.UseKernelApi()` (`UseExceptionHandler`, `UseStatusCodePages`).
+- New common codes: `Common.BadRequest`, `Common.Forbidden`, `Common.NotFound`,
+  `Common.MethodNotAllowed` (plus `Common.Unauthorized`); other 4xx → `Common.BadRequest`,
+  5xx → `Common.Unexpected` (`CommonErrorCodes.ForStatus`).
+- In Development Minimal API throws `BadHttpRequestException` for malformed JSON instead of
+  answering 400; the exception handler answers it with its own status in every environment and
+  does not log it as an error.
+- A cancelled client request is not handled (`OperationCanceledException` with `RequestAborted`).
+- `DateTimeOffset` is written in UTC with `Z` (`UtcDateTimeOffsetJsonConverter`), decided by the
+  user to be done here.
+- Exceptions inside a command are logged twice (pipeline and handler); ASP.NET Core itself does
+  not log a handled exception again.
+- Checked with curl: real host — unknown route 404 `Common.NotFound` with W3C `traceId`; scratch
+  host — 405 `Common.MethodNotAllowed`, exception 500 `Common.Unexpected` with `detail` only in
+  Development, malformed JSON 400 `Common.BadRequest`, `Z` dates in bodies and `params`.
 
 ## 6. Docs and issues
 
