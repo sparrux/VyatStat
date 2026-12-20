@@ -28,6 +28,12 @@ Decisions from the planning interview:
 
 ## 2. Branch protection
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** required check on `develop` and `master`, `enforce_admins` off on `develop`.
-- **Commit:** —
+- **Commit:** — (repository settings, set through the GitHub API after the first green run of #47)
+
+### Notes and decisions
+
+- The check is bound to the GitHub Actions app, so a status with the same name from elsewhere does not satisfy it.
+- "Require branches to be up to date" is off: one developer, rebasing every PR before merge is not worth it.
+- Other protection settings are unchanged (conversation resolution on both branches, PR required on `master`).
