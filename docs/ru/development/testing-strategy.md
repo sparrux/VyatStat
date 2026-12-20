@@ -24,6 +24,10 @@ Integration-тесты запускают один контейнер PostgreSQL
 export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
 ```
 
+Architecture-тесты проверяют правила [структуры репозитория](repository-structure.md) двумя способами. Файлы `.csproj` из `src/backend`: имена папки, проекта и сборки, `RootNamespace` и разрешённые `ProjectReference` (компилятор выбрасывает ссылку, которой не пользуется код, поэтому по типам её не видно). Типы через ArchUnitNET: слои Kernel и модулей, доступ к другим модулям только через `*.Contracts`, ASP.NET Core только в слое `Api`, EF Core не в `Domain` и `Contracts`. Тестовый проект ссылается на хост `Api`, а хост — на все модули, поэтому новый модуль проверяется без правок в тестах; если сборки проекта нет в выводе тестов, тест падает. Пространство имён по папке проверяет анализатор (IDE0130).
+
+Functional-тесты поднимают настоящий хост из `Program.cs` через `WebApplicationFactory<Program>` в окружениях Development и Production. Пока у хоста нет БД, Testcontainers в них не подключён (см. [бэклог](../product/BACKLOG.md)).
+
 ## Именование тестов C#
 
 Стиль **Given_When_Then** без служебных слов: три части через подчёркивание — условие, действие, ожидаемый результат.

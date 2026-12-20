@@ -114,9 +114,10 @@ VyatStat/
 ### Бэкенд
 - Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`.
 - Зависимости внутри модуля: `Api → Application → Domain`; `Infrastructure → Application, Domain`; `Contracts` ни от чего не зависит, кроме Kernel.
-- Модуль может ссылаться на другой модуль только через его `*.Contracts`.
+- Модуль может ссылаться на другой модуль только через его `*.Contracts`, и только из `Application` и `Infrastructure`. Свой `Contracts` модуль реализует там же.
+- Слой модуля ссылается на тот же или более низкий слой Kernel: `Domain` → `Kernel.Domain`, `Application` → `Kernel.Application`, `Infrastructure` → `Kernel.Infrastructure`, `Api` → `Kernel.Api`; `Contracts` → `Kernel.Application`, `Kernel.Domain`.
 - Проекты бэкенда называются без префикса `VyatStat.`: хост и Aspire (`Api`, `AppHost`, `ServiceDefaults`), Kernel (`Kernel.Domain`, `Kernel.Api`), модули (`Events.Domain`, `Identity.Contracts`) и тесты (`UnitTests`, `ArchitectureTests`). Папка проекта, файл `.csproj` и имя сборки совпадают с именем проекта. Пространство имён — с префиксом: `VyatStat.Api`, `VyatStat.Kernel.Domain`, `VyatStat.Events.Domain` (задаётся через `RootNamespace`).
-- Хост `Api` подключает модули и ссылается на их `Api` и `Infrastructure`.
+- Хост `Api` подключает модули и ссылается на их `Api` и `Infrastructure`, а также на Kernel и `ServiceDefaults`. На хост не ссылается ни один проект `src`.
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
 - Все эти правила проверяет `ArchitectureTests`.
