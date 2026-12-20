@@ -21,4 +21,5 @@ Templates: [`_template/`](_template).
 |---|---|---|
 | [`feature/docs-api-conventions`](feature/docs-api-conventions/) | #4 | Done |
 | [`feature/infra-backend-skeleton`](feature/infra-backend-skeleton/) | #5 | Done |
-| [`feature/kernel-domain-base-types`](feature/kernel-domain-base-types/) | #6 | In review |
+| [`feature/kernel-domain-base-types`](feature/kernel-domain-base-types/) | #6 | Done |
+| [`feature/kernel-cqrs-pipeline`](feature/kernel-cqrs-pipeline/) | #7 | In review |
