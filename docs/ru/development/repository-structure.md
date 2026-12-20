@@ -7,10 +7,10 @@ VyatStat/
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                 # общий пайплайн PR: вызывает backend и frontend
-│   │   ├── backend.yml            # сборка и тесты .NET
+│   │   ├── ci.yml                 # общий пайплайн PR и push в develop: вызывает backend и frontend
+│   │   ├── backend.yml            # форматирование, сборка и тесты .NET
 │   │   ├── frontend.yml           # сборка, lint и тесты Angular
-│   │   ├── code-quality.yml       # анализаторы, форматирование, проверки безопасности
+│   │   ├── code-quality.yml       # проверки безопасности (позже, см. BACKLOG)
 │   │   └── release.yml            # образы в GHCR и деплой на VPS
 │   ├── ISSUE_TEMPLATE/
 │   └── PULL_REQUEST_TEMPLATE.md
