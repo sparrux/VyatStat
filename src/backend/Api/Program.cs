@@ -1,3 +1,4 @@
+using Scalar.AspNetCore;
 using VyatStat.Kernel.Api;
 using VyatStat.ServiceDefaults;
 
@@ -9,6 +10,13 @@ builder.Services.AddKernelApi();
 var app = builder.Build();
 
 app.UseKernelApi();
+
+// The contract and its UI are for development only: other environments do not serve them.
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
 
 app.MapDefaultEndpoints();
 

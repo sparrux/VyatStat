@@ -23,3 +23,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/kernel-domain-base-types`](feature/kernel-domain-base-types/) | #6 | Done |
 | [`feature/kernel-cqrs-pipeline`](feature/kernel-cqrs-pipeline/) | #7 | Done |
 | [`feature/kernel-infrastructure-dbcontext`](feature/kernel-infrastructure-dbcontext/) | #8 | Done |
+| [`feature/api-openapi-scalar`](feature/api-openapi-scalar/) | #9 | In progress |

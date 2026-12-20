@@ -8,6 +8,13 @@ var database = builder.AddPostgres("postgres")
 builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(database)
     .WaitFor(database)
-    .WithHttpHealthCheck("/health");
+    .WithHttpHealthCheck("/health")
+    // The API reference (Development only) is one click away in the dashboard.
+    .WithUrls(context => context.Urls.Add(new ResourceUrlAnnotation
+    {
+        Url = "/scalar",
+        DisplayText = "Scalar",
+        Endpoint = context.GetEndpoint("http"),
+    }));
 
 builder.Build().Run();
