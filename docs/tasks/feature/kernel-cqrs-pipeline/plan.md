@@ -116,15 +116,21 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 6. Docs and issues
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** ADR-010 section on the pipeline; conventions and coding standards if needed; task
   index; follow-ups in issues (#8 transaction decorator, #16 `AntiforgeryFilter`, #25
   `PagedResponse<T>`).
-- **Commit:** 
+- **Commit:** see git log, `docs(docs): describe the cqrs pipeline and common error codes`
 
 ### Notes and decisions
 
-- 
+- ADR-010: new section "Устройство pipeline" (registration, order of steps, logging, validation,
+  transactions later).
+- `conventions.md`: table of common codes with statuses; a response without its own code gets
+  the common code by status.
+- ADR-012 item 6: what `Kernel.Api` contains and the `AddKernelApi()` / `UseKernelApi()` calls.
+- Issues: #8 transaction step, #9 enums as camelCase strings in `AddKernelApi()`, #16
+  `AntiforgeryFilter` in `Kernel.Api` with `Common.Antiforgery`, #25 `PagedResponse<T>`.
 
 ## 7. Unit tests
 
