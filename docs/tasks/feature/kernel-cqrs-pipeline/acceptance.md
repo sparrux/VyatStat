@@ -103,4 +103,4 @@ Not unit-tested: `UseKernelApi()` (middleware order) — checked with curl again
   converter added here (user, item 5); `BadHttpRequestException` answered with its own status.
 - Follow-ups written in issues: #8 transaction step, #9 enums as camelCase strings, #16
   `AntiforgeryFilter`, #25 `PagedResponse<T>`.
-- **Pull request:** #<number>
+- **Pull request:** #43
