@@ -50,12 +50,12 @@
 | Этап | Содержание |
 |---|---|
 | A0. Foundation | Соглашения API и coding standards, каркас решения и Aspire, Kernel (Domain, Application, Infrastructure), OpenAPI и Scalar, тестовые проекты и ArchitectureTests, CI бэкенда |
-| A1. Deploy | Docker, compose, Caddy, подготовка VPS, release workflow, бэкапы. На VPS работает API (Scalar — только в Development) |
 | A2. Identity | Регистрация по приглашению и CLI, вход и выход, сессия, блокировка, профиль, поиск пользователей |
 | A3. Events core | Домен и хранение, создание, редактирование, публикация, отмена, удаление, переходы по времени |
 | A4. Registration & members | Регистрация и заявки, добавление, удаление и выход членов |
 | A5. Roles & permissions | Собственные роли, права, назначение ролей |
 | A6. Lists & search | Списки с пагинацией, поиск по названию, сортировки, диапазон дат, «мои мероприятия» |
+| A1. Deploy | Делается после A6: пока в API нет функциональности, выкладывать нечего. Docker, compose, Caddy, подготовка VPS, release workflow, бэкапы. На VPS работает API (Scalar — только в Development) |
 
 **B. Фронтенд** — после слияния бэкенда
 
