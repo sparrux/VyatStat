@@ -1,0 +1,127 @@
+using ErrorOr;
+using Microsoft.Extensions.Time.Testing;
+using VyatStat.Identity.Application.Invites;
+using VyatStat.Identity.Application.Users;
+using VyatStat.Identity.Application.Users.RegisterUser;
+using VyatStat.Identity.Domain.Invites;
+
+namespace VyatStat.UnitTests.Identity;
+
+public sealed class RegisterUserCommandHandlerTests
+{
+    readonly FakeInvites _invites = new();
+    readonly FakeAccounts _accounts = new();
+
+    [Fact]
+    public async Task NoGeneratedInvite_Registering_ReturnsInviteInvalidAndCreatesNoUser()
+    {
+        // Given
+        var command = Command("any-code");
+
+        // When
+        var result = await Handle(command);
+
+        // Then
+        result.FirstError.Code.ShouldBe("Identity.Registration.InviteInvalid");
+        result.FirstError.Type.ShouldBe(ErrorType.Forbidden);
+        _accounts.Created.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task WrongInviteCode_Registering_ReturnsInviteInvalidAndCreatesNoUser()
+    {
+        // Given
+        _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
+        var command = Command("wrong");
+
+        // When
+        var result = await Handle(command);
+
+        // Then
+        result.FirstError.Code.ShouldBe("Identity.Registration.InviteInvalid");
+        _accounts.Created.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task CurrentInviteCode_Registering_CreatesUserAndReturnsId()
+    {
+        // Given
+        _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
+        var command = Command(_invites.Current.Code) with { Email = "user@example.com" };
+
+        // When
+        var result = await Handle(command);
+
+        // Then
+        result.Value.ShouldBe(_accounts.CreatedId);
+        var (user, password) = _accounts.Created.ShouldHaveSingleItem();
+        user.ShouldBe(new NewUser("tester_1", "Тестер", "user@example.com"));
+        password.ShouldBe("Secret1!");
+    }
+
+    [Fact]
+    public async Task EmptyEmail_Registering_CreatesUserWithoutEmail()
+    {
+        // Given
+        _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
+        var command = Command(_invites.Current.Code) with { Email = string.Empty };
+
+        // When
+        await Handle(command);
+
+        // Then
+        _accounts.Created.ShouldHaveSingleItem().User.Email.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task TakenLogin_Registering_ReturnsLoginTaken()
+    {
+        // Given
+        _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
+        _accounts.Result = UserErrors.LoginTaken;
+
+        // When
+        var result = await Handle(Command(_invites.Current.Code));
+
+        // Then
+        result.FirstError.Code.ShouldBe("Identity.Login.Taken");
+        result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+    }
+
+    static RegisterUserCommand Command(string inviteCode) =>
+        new(inviteCode, Login: "tester_1", Password: "Secret1!", Nickname: "Тестер", Email: null);
+
+    Task<ErrorOr<Guid>> Handle(RegisterUserCommand command) =>
+        new RegisterUserCommandHandler(_invites, _accounts).Handle(command, TestContext.Current.CancellationToken);
+
+    sealed class FakeInvites : IRegistrationInvites
+    {
+        public RegistrationInvite? Current { get; set; }
+
+        public Task<RegistrationInvite?> Find(CancellationToken cancellationToken) => Task.FromResult(Current);
+
+        public void Add(RegistrationInvite invite) => Current = invite;
+
+        public Task Save(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    sealed class FakeAccounts : IUserAccounts
+    {
+        public Guid CreatedId { get; } = Guid.CreateVersion7();
+
+        public ErrorOr<Guid>? Result { get; set; }
+
+        public List<(NewUser User, string Password)> Created { get; } = [];
+
+        public Task<ErrorOr<Guid>> Create(NewUser user, string password, CancellationToken cancellationToken)
+        {
+            if (Result is { } result)
+            {
+                return Task.FromResult(result);
+            }
+
+            Created.Add((user, password));
+            return Task.FromResult<ErrorOr<Guid>>(CreatedId);
+        }
+    }
+}
