@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VyatStat.IntegrationTests.Kernel.TestModel;
-using VyatStat.Kernel.Infrastructure;
+using VyatStat.Kernel.Infrastructure.Persistence;
 
 namespace VyatStat.IntegrationTests.Kernel;
 
@@ -20,12 +20,12 @@ public sealed class ModuleDbContextTests(PostgresFixture postgres) : KernelDatab
         var tables = await InScopeAsync(context => context.Database
             .SqlQuery<string>($"""
                 SELECT table_name AS "Value" FROM information_schema.tables
-                WHERE table_schema = {TestDbContext.SchemaName}
+                WHERE table_schema = {TestDbContext.Schema}
                 """)
             .ToListAsync(CancellationToken));
 
         tables.ShouldBe(
-            ["notes", "note_log", HostApplicationBuilderExtensions.MigrationsHistoryTable],
+            ["notes", "note_log", ModuleDbContextOptions.MigrationsHistoryTable],
             ignoreOrder: true);
     }
 
@@ -35,7 +35,7 @@ public sealed class ModuleDbContextTests(PostgresFixture postgres) : KernelDatab
         var columns = await InScopeAsync(context => context.Database
             .SqlQuery<string>($"""
                 SELECT column_name AS "Value" FROM information_schema.columns
-                WHERE table_schema = {TestDbContext.SchemaName} AND table_name = 'notes'
+                WHERE table_schema = {TestDbContext.Schema} AND table_name = 'notes'
                 """)
             .ToListAsync(CancellationToken));
 
@@ -72,7 +72,9 @@ public sealed class ModuleDbContextTests(PostgresFixture postgres) : KernelDatab
             var saved = await context.Notes.SingleAsync(item => item.Id == note.Id, CancellationToken);
             saved.Edit(new DateTimeOffset(2027, 1, 10, 18, 30, 0, TimeSpan.FromHours(3)));
 
-            await Should.ThrowAsync<ArgumentException>(() => context.SaveChangesAsync(CancellationToken));
+            var exception = await Should.ThrowAsync<DbUpdateException>(
+                () => context.SaveChangesAsync(CancellationToken));
+            exception.InnerException.ShouldBeOfType<ArgumentException>();
         });
     }
 }

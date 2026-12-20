@@ -1,24 +1,42 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 
 namespace VyatStat.Kernel.Infrastructure.Persistence;
 
-// Provider options shared by the runtime registration and design-time factories: the model depends on them
-// (snake_case names), so both must build the same model.
-static class ModuleDbContextOptions
+/// <summary>
+/// Provider options of a module context.
+/// </summary>
+public static class ModuleDbContextOptions
 {
-    public static DbContextOptionsBuilder UseModuleDatabase(
+    /// <summary>
+    /// Name of the migrations history table, created in the schema of each module.
+    /// </summary>
+    public const string MigrationsHistoryTable = "__ef_migrations_history";
+
+    /// <summary>
+    /// Configures PostgreSQL the way <see cref="HostApplicationBuilderExtensions.AddModuleDbContext{TContext}"/> does:
+    /// snake_case names and the migrations history table in the module schema.
+    /// </summary>
+    /// <remarks>
+    /// The model depends on these options, so a design-time factory (<c>IDesignTimeDbContextFactory</c>) uses this
+    /// method too; it passes <see langword="null"/> as the connection string, which <c>dotnet ef</c> does not need.
+    /// </remarks>
+    /// <typeparam name="TContext">The module context.</typeparam>
+    /// <param name="options">The options builder.</param>
+    /// <param name="connectionString">The connection string, or <see langword="null"/> at design time.</param>
+    /// <returns>The same options builder.</returns>
+    public static DbContextOptionsBuilder UseModuleDatabase<TContext>(
         this DbContextOptionsBuilder options,
         string? connectionString)
+        where TContext : DbContext, IModuleDbContext
     {
-        // dotnet ef builds the context without a database; the connection string is then not needed.
+        ArgumentNullException.ThrowIfNull(options);
+
         var configured = connectionString is null
-            ? options.UseNpgsql(ConfigureNpgsql)
-            : options.UseNpgsql(connectionString, ConfigureNpgsql);
+            ? options.UseNpgsql(npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, TContext.Schema))
+            : options.UseNpgsql(
+                connectionString,
+                npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable, TContext.Schema));
 
         return configured.UseSnakeCaseNamingConvention();
     }
-
-    static void ConfigureNpgsql(NpgsqlDbContextOptionsBuilder npgsql) =>
-        npgsql.MigrationsHistoryTable(HostApplicationBuilderExtensions.MigrationsHistoryTable);
 }

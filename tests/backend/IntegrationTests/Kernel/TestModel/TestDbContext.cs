@@ -5,15 +5,14 @@ using VyatStat.Kernel.Infrastructure.Persistence;
 
 namespace VyatStat.IntegrationTests.Kernel.TestModel;
 
-sealed class TestDbContext(DbContextOptions<TestDbContext> options) : ModuleDbContext(options)
+sealed class TestDbContext(DbContextOptions<TestDbContext> options)
+    : ModuleDbContext(options, Schema), IModuleDbContext
 {
-    public const string SchemaName = "kernel_tests";
+    public static string Schema => "kernel_tests";
 
     public DbSet<Note> Notes => Set<Note>();
 
     public DbSet<NoteLogEntry> NoteLog => Set<NoteLogEntry>();
-
-    protected override string Schema => SchemaName;
 }
 
 sealed class NoteConfiguration : IEntityTypeConfiguration<Note>
@@ -37,7 +36,7 @@ sealed class TestDbContextFactory : IDesignTimeDbContextFactory<TestDbContext>
     public TestDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<TestDbContext>();
-        options.UseModuleDatabase(connectionString: null);
+        options.UseModuleDatabase<TestDbContext>(connectionString: null);
 
         return new TestDbContext(options.Options);
     }

@@ -19,16 +19,11 @@ public static class HostApplicationBuilderExtensions
     public const string DatabaseConnectionName = "vyatstat";
 
     /// <summary>
-    /// Name of the migrations history table, created in the schema of each module.
-    /// </summary>
-    public const string MigrationsHistoryTable = "__ef_migrations_history";
-
-    /// <summary>
     /// Registers a module context on PostgreSQL and applies its migrations when the host starts.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The context is scoped and uses snake_case names. Before the changes are saved, its interceptors dispatch the
+    /// The context is scoped, uses snake_case names and keeps its migrations history in its schema. Before the changes are saved, its interceptors dispatch the
     /// domain events of tracked aggregates and turn deletes of <c>ISoftDeletable</c> entities into soft deletes; the
     /// time comes from the registered <see cref="TimeProvider"/>. Aspire adds connection retries, a health check and
     /// tracing.
@@ -45,7 +40,7 @@ public static class HostApplicationBuilderExtensions
     public static IHostApplicationBuilder AddModuleDbContext<TContext>(
         this IHostApplicationBuilder builder,
         string connectionName = DatabaseConnectionName)
-        where TContext : DbContext
+        where TContext : DbContext, IModuleDbContext
     {
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionName);
@@ -68,7 +63,7 @@ public static class HostApplicationBuilderExtensions
 
             // Domain events go first: what their handlers delete is then soft-deleted too.
             options
-                .UseModuleDatabase(connectionString)
+                .UseModuleDatabase<TContext>(connectionString)
                 .AddInterceptors(
                     provider.GetRequiredService<DomainEventsInterceptor>(),
                     provider.GetRequiredService<SoftDeleteInterceptor>());
