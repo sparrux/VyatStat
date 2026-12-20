@@ -14,7 +14,7 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ### Notes and decisions
 
-- Interfaces are in the `Cqrs/` folder, namespace `VyatStat.Kernel.Application.Cqrs`.
+- Interfaces were first in `Cqrs/`; the user later laid out the project by folders (see item 3).
 - The generic and non-generic forms of one name share a file (`ICommand.cs`,
   `ICommandHandler.cs`); approved by the user.
 - `ICommandHandler<TCommand>` derives from `ICommandHandler<TCommand, Success>`, so endpoints
@@ -45,14 +45,28 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 3. Registration
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** `AddHandlers(assembly)`: scan handlers, register them wrapped in the decorators
   (logging outer, validation inner), register validators. Check it with a scratch handler.
-- **Commit:** 
+- **Commit:** see git log, `feat(kernel): register handlers with the pipeline`
 
 ### Notes and decisions
 
-- 
+- Folder layout by the user: `Pipeline/Commands/` (`ICommand`, `ICommandHandler`, logging
+  decorator, `CommandLog`, adapter), `Pipeline/Validation/` (validation decorator, failure
+  mapping), `Pipeline/ErrorMetadataKeys.cs`; `ServiceCollectionExtensions` in the project root.
+  Namespaces follow the folders.
+- `AddHandlers(assembly)`: own scan of `ICommandHandler<,>` and `IValidator<>` implementations
+  (internal ones too), all scoped. The resolved handler is logging → validation → handler, built
+  with `ActivatorUtilities`. For a command whose result is `Success` the short form
+  `ICommandHandler<TCommand>` is registered through `CommandHandlerAdapter`.
+- A second handler for the same command throws `InvalidOperationException` at startup.
+- `TimeProvider.System` is added with `TryAddSingleton`; logging is registered by the host.
+- Checked with a scratch console app: both forms resolve to the pipeline, valid → `Information`,
+  invalid → handler not called, two errors, `Warning` with codes; exception → `Error` and
+  rethrown; duplicate registration fails.
+- The check showed `totalLength` (length of the entered value) in params; it is excluded too, so
+  a password length does not leak.
 
 ## 4. Kernel.Api: ErrorOr → IResult
 

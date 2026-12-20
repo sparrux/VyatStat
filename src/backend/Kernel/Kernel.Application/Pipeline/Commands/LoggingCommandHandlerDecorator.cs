@@ -1,8 +1,7 @@
 using ErrorOr;
 using Microsoft.Extensions.Logging;
-using VyatStat.Kernel.Application.Cqrs;
 
-namespace VyatStat.Kernel.Application.Pipeline;
+namespace VyatStat.Kernel.Application.Pipeline.Commands;
 
 // Outermost pipeline step: logs the outcome and duration of a command or query.
 // Only the type name is logged, never the contents: commands may carry passwords and invite codes.

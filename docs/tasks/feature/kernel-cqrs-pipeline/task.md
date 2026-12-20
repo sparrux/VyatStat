@@ -39,7 +39,8 @@ conventions describe, including validation errors and unexpected exceptions.
      handler is not called. All failures are returned, not the first one.
 - Validation failure → `Error.Validation`: `code` = `ErrorCode` of the rule, `description` = the
   FluentValidation message (logs only), `metadata` = the message placeholders with camelCase keys
-  (`minLength`, `maxLength`) **except** `PropertyName`, `PropertyValue`, `PropertyPath`, plus the
+  (`minLength`, `maxLength`) **except** `PropertyName`, `PropertyValue`, `PropertyPath` and
+  `TotalLength`, plus the
   reserved key `field`: the property path in camelCase (`schedule.endsAt`, `roles[0].name`).
 - Registration: `services.AddHandlers(assembly)` finds all handler implementations in a module
   assembly by a small own scan (no Scrutor), registers them scoped, wraps each in the decorators,
@@ -96,7 +97,8 @@ Resolved on 2026-12-19:
 - Registration → own small scan in Kernel (`AddHandlers(assembly)`), no Scrutor.
 - Kernel.Api scope → `ErrorOr → IResult` helpers, global exception handler and `ProblemDetails`
   with `code` and `traceId`; `AntiforgeryFilter` and `PagedResponse<T>` later.
-- Validation `params` → all placeholders except `PropertyName`, `PropertyValue`, `PropertyPath`.
+- Validation `params` → all placeholders except `PropertyName`, `PropertyValue`, `PropertyPath`;
+  `TotalLength` excluded too after the check in item 3.
 - Logging → `Information` / `Warning` / `Error`.
 
 Approved with the spec on 2026-12-20:

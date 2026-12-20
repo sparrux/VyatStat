@@ -2,16 +2,16 @@ using System.Text.Json;
 using ErrorOr;
 using FluentValidation;
 using FluentValidation.Results;
-using VyatStat.Kernel.Application.Cqrs;
 
-namespace VyatStat.Kernel.Application.Pipeline;
+namespace VyatStat.Kernel.Application.Pipeline.Validation;
 
 // Runs FluentValidation validators and turns their failures into ErrorOr validation errors.
 static class ValidationErrors
 {
-    // Placeholders that describe the property itself: the value may be a password or an invite code,
-    // and the name is already in the field path.
-    static readonly HashSet<string> _excludedPlaceholders = ["PropertyName", "PropertyValue", "PropertyPath"];
+    // Placeholders that describe the property itself: the value may be a password or an invite code, its length
+    // (TotalLength) tells how long the password is, and the name is already in the field path.
+    static readonly HashSet<string> _excludedPlaceholders =
+        ["PropertyName", "PropertyValue", "PropertyPath", "TotalLength"];
 
     public static async Task<List<Error>> ValidateAsync<TRequest>(
         TRequest request,

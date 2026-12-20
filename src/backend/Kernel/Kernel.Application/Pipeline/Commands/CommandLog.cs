@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace VyatStat.Kernel.Application.Pipeline;
+namespace VyatStat.Kernel.Application.Pipeline.Commands;
 
 // Log messages of the logging pipeline step, generated at compile time.
 static partial class CommandLog

@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace VyatStat.Kernel.Application.Cqrs;
+namespace VyatStat.Kernel.Application.Pipeline.Commands;
 
 /// <summary>
 /// A request to the module's application layer that returns a <typeparamref name="TResult"/> on success: a command

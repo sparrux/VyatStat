@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace VyatStat.Kernel.Application.Cqrs;
+namespace VyatStat.Kernel.Application.Pipeline.Commands;
 
 /// <summary>
 /// Handles a command or query of type <typeparamref name="TCommand"/> that returns a <typeparamref name="TResult"/>.

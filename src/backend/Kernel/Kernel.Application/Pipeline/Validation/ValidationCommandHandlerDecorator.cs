@@ -1,8 +1,8 @@
 using ErrorOr;
 using FluentValidation;
-using VyatStat.Kernel.Application.Cqrs;
+using VyatStat.Kernel.Application.Pipeline.Commands;
 
-namespace VyatStat.Kernel.Application.Pipeline;
+namespace VyatStat.Kernel.Application.Pipeline.Validation;
 
 // Pipeline step: validates the command or query and calls the handler only when there are no failures.
 sealed class ValidationCommandHandlerDecorator<TCommand, TResult>(

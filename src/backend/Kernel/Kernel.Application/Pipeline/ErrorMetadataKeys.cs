@@ -1,4 +1,4 @@
-namespace VyatStat.Kernel.Application.Cqrs;
+namespace VyatStat.Kernel.Application.Pipeline;
 
 /// <summary>
 /// Reserved keys in <c>Error.Metadata</c>. Every other key is a parameter for the error text (<c>params</c> in the
