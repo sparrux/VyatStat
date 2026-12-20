@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>VyatStat.FunctionalTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit v3 runs on Microsoft.Testing.Platform: the test project is an executable -->
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\Api\Api.csproj" />
+  </ItemGroup>
+
+</Project>

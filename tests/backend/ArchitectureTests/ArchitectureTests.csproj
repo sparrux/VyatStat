@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>VyatStat.ArchitectureTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- xUnit v3 runs on Microsoft.Testing.Platform: the test project is an executable -->
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="TngTech.ArchUnitNET.xUnitV3" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The host references every module, so all backend assemblies reach the output folder -->
+    <ProjectReference Include="..\..\..\src\backend\Api\Api.csproj" />
+    <!-- Until the first module, nothing in the host references Kernel.Infrastructure -->
+    <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

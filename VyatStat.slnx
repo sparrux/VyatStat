@@ -1,13 +1,17 @@
 <Solution>
+  <Folder Name="/Kernel/">
+    <Project Path="src\backend\Kernel\Kernel.Api\Kernel.Api.csproj" />
+    <Project Path="src\backend\Kernel\Kernel.Application\Kernel.Application.csproj" />
+    <Project Path="src\backend\Kernel\Kernel.Domain\Kernel.Domain.csproj" />
+    <Project Path="src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Tests/">
+    <Project Path="tests\backend\ArchitectureTests\ArchitectureTests.csproj" />
+    <Project Path="tests\backend\FunctionalTests\FunctionalTests.csproj" />
     <Project Path="tests\backend\IntegrationTests\IntegrationTests.csproj" />
     <Project Path="tests\backend\UnitTests\UnitTests.csproj" />
   </Folder>
   <Project Path="src\backend\Api\Api.csproj" />
   <Project Path="src\backend\AppHost\AppHost.csproj" />
-  <Project Path="src\backend\Kernel\Kernel.Api\Kernel.Api.csproj" />
-  <Project Path="src\backend\Kernel\Kernel.Application\Kernel.Application.csproj" />
-  <Project Path="src\backend\Kernel\Kernel.Domain\Kernel.Domain.csproj" />
-  <Project Path="src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
   <Project Path="src\backend\ServiceDefaults\ServiceDefaults.csproj" />
 </Solution>
