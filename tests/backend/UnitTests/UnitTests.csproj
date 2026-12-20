@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Api\Kernel.Api.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Application\Kernel.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Domain\Kernel.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
