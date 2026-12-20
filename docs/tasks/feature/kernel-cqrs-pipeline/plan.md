@@ -6,15 +6,20 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 1. Kernel.Application: CQRS interfaces
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Create `Kernel.Application` (classlib, `RootNamespace` `VyatStat.Kernel.Application`),
   add to the solution, reference `Kernel.Domain`. Add `ICommand`, `ICommand<TResult>`,
   `IQuery<TResult>` and the handler interfaces with XML docs.
-- **Commit:** 
+- **Commit:** see git log, `feat(kernel): add cqrs command and query interfaces`
 
 ### Notes and decisions
 
-- 
+- Interfaces are in the `Cqrs/` folder, namespace `VyatStat.Kernel.Application.Cqrs`.
+- The generic and non-generic forms of one name share a file (`ICommand.cs`,
+  `ICommandHandler.cs`); approved by the user.
+- `ICommandHandler<TCommand>` derives from `ICommandHandler<TCommand, Success>`, so endpoints
+  inject the short form as in ADR-012.
+- The user's `/Tests/` solution folder in `VyatStat.slnx` is kept.
 
 ## 2. Pipeline: logging and validation decorators
 
