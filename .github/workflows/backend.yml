@@ -1,0 +1,61 @@
+# .NET checks: formatting, build with warnings as errors, all test projects.
+# Called from ci.yml; the required status check is "Backend / Build and test".
+name: Backend
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: "nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}"
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore
+        run: dotnet restore VyatStat.slnx
+
+      - name: Check formatting
+        run: dotnet format VyatStat.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build VyatStat.slnx --configuration Release --no-restore
+
+      # Integration tests start PostgreSQL through Testcontainers: the runner has Docker
+      - name: Test
+        run: >
+          dotnet test --solution VyatStat.slnx --configuration Release --no-build
+          --results-directory "${{ github.workspace }}/TestResults" --report-xunit-trx
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: TestResults/
+          if-no-files-found: ignore
+          retention-days: 7
