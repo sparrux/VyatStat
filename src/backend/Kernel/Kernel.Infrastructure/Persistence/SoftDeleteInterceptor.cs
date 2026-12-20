@@ -48,8 +48,9 @@ sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChangesInter
 
         foreach (var entry in deleted)
         {
-            // Only DeletedAt is updated; a time already set by a domain method is kept.
-            entry.State = EntityState.Unchanged;
+            // Modified, not Unchanged: other changes made to the entity in this save are written too, not lost.
+            // A time already set by a domain method is kept.
+            entry.State = EntityState.Modified;
 
             var deletedAt = entry.Property(nameof(ISoftDeletable.DeletedAt));
             deletedAt.CurrentValue ??= now;
@@ -60,6 +61,7 @@ sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChangesInter
     }
 
     // Owned entities are deleted together with their owner; they share its row or belong to it, so they stay too.
+    // Owned entities removed on their own (an item of an owned collection) are still deleted.
     static void KeepOwnedEntities(DbContext context, List<EntityEntry> owners)
     {
         var kept = owners;
@@ -74,7 +76,7 @@ sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChangesInter
 
             foreach (var entry in kept)
             {
-                entry.State = EntityState.Unchanged;
+                entry.State = EntityState.Modified;
             }
         }
     }

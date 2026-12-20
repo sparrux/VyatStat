@@ -34,8 +34,8 @@ public static class HostApplicationBuilderExtensions
     /// tracing.
     /// </para>
     /// <para>
-    /// The connection string <paramref name="connectionName"/> is read when the context is created. Saving changes
-    /// with domain events to dispatch needs <c>SaveChangesAsync</c>.
+    /// The connection string <paramref name="connectionName"/> is read when the context is created; <c>dotnet ef</c>
+    /// does not need it. Saving changes with domain events to dispatch needs <c>SaveChangesAsync</c>.
     /// </para>
     /// </remarks>
     /// <typeparam name="TContext">The module context, usually a <see cref="ModuleDbContext"/>.</typeparam>
@@ -59,13 +59,16 @@ public static class HostApplicationBuilderExtensions
 
         services.AddDbContext<TContext>((provider, options) =>
         {
-            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString(connectionName)
-                ?? throw new InvalidOperationException($"Connection string '{connectionName}' is not configured.");
+            var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString(connectionName);
+
+            if (connectionString is null && !EF.IsDesignTime)
+            {
+                throw new InvalidOperationException($"Connection string '{connectionName}' is not configured.");
+            }
 
             // Domain events go first: what their handlers delete is then soft-deleted too.
             options
-                .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(MigrationsHistoryTable))
-                .UseSnakeCaseNamingConvention()
+                .UseModuleDatabase(connectionString)
                 .AddInterceptors(
                     provider.GetRequiredService<DomainEventsInterceptor>(),
                     provider.GetRequiredService<SoftDeleteInterceptor>());
