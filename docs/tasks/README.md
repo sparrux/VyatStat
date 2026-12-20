@@ -25,4 +25,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/kernel-infrastructure-dbcontext`](feature/kernel-infrastructure-dbcontext/) | #8 | Done |
 | [`feature/api-openapi-scalar`](feature/api-openapi-scalar/) | #9 | Done |
 | [`feature/kernel-architecture-tests`](feature/kernel-architecture-tests/) | #10 | Done |
-| [`feature/ci-backend`](feature/ci-backend/) | #11 | In progress |
+| [`feature/ci-backend`](feature/ci-backend/) | #11 | Done |
