@@ -3,19 +3,21 @@ using ErrorOr;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VyatStat.Kernel.Application.DomainEvents;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 using VyatStat.Kernel.Application.Pipeline.Validation;
 
 namespace VyatStat.Kernel.Application;
 
 /// <summary>
-/// Registers command and query handlers of a module with the pipeline (ADR-010).
+/// Registers command and query handlers of a module with the pipeline (ADR-010) and its domain event handlers.
 /// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Finds every <see cref="ICommandHandler{TCommand, TResult}"/> implementation and every FluentValidation
-    /// validator in <paramref name="assembly"/> and registers them as scoped services.
+    /// Finds every <see cref="ICommandHandler{TCommand, TResult}"/> implementation, every FluentValidation validator and
+    /// every <see cref="IDomainEventHandler{TEvent}"/> implementation in <paramref name="assembly"/> and registers them
+    /// as scoped services.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -24,9 +26,9 @@ public static class ServiceCollectionExtensions
     /// <see cref="ICommandHandler{TCommand}"/> is registered too and runs the same pipeline.
     /// </para>
     /// <para>
-    /// Handlers and validators may be <c>internal</c>. A command with more than one handler is a programming error
-    /// and fails at startup. Registers <see cref="TimeProvider.System"/> if no <see cref="TimeProvider"/> is
-    /// registered yet. Logging must be registered by the host.
+    /// Handlers and validators may be <c>internal</c>. A domain event may have several handlers; a command with more
+    /// than one handler is a programming error and fails at startup. Registers <see cref="TimeProvider.System"/> if
+    /// no <see cref="TimeProvider"/> is registered yet. Logging must be registered by the host.
     /// </para>
     /// </remarks>
     /// <param name="services">The service collection.</param>
@@ -51,6 +53,11 @@ public static class ServiceCollectionExtensions
             foreach (var validatorInterface in ClosedInterfaces(type, typeof(IValidator<>)))
             {
                 services.AddScoped(validatorInterface, type);
+            }
+
+            foreach (var eventHandlerInterface in ClosedInterfaces(type, typeof(IDomainEventHandler<>)))
+            {
+                services.AddScoped(eventHandlerInterface, type);
             }
         }
 
