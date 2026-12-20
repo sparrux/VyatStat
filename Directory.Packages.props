@@ -10,9 +10,12 @@
     <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
   </ItemGroup>
 
-  <!-- Kernel -->
+  <!-- Kernel. Microsoft.Extensions.* stay on the 10.x line to match net10.0 -->
   <ItemGroup>
     <PackageVersion Include="ErrorOr" Version="2.1.1" />
+    <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
   </ItemGroup>
 
   <!-- Tests -->

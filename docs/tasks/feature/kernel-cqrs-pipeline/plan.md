@@ -23,14 +23,25 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 2. Pipeline: logging and validation decorators
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Logging and validation decorators for command and query handlers; mapping of
   FluentValidation failures to `Error.Validation` with `field` and params in metadata.
-- **Commit:** 
+- **Commit:** see git log, `feat(kernel): add logging and validation pipeline steps`
 
 ### Notes and decisions
 
-- 
+- The user merged queries into commands: `IQuery`, `IQueryHandler` and the query decorators are
+  removed, queries are `Get<What>Query : ICommand<TResult>`. ADR-010 and the coding standards
+  are updated. The interfaces committed in item 1 are changed in this item's commit.
+- One validation decorator and one logging decorator; log messages through `[LoggerMessage]`
+  (`CommandLog`). Read requests keep the names `Get<What>Query`.
+- Validators run one after another (an async rule may use the scoped `DbContext`).
+- Exceptions are logged in an exception filter that returns `false`, so they propagate with
+  their stack; a cancelled request (`OperationCanceledException` with a cancelled token) is not
+  logged. The global handler (item 5) logs the exception again.
+- Duration is measured with `TimeProvider.GetTimestamp` / `GetElapsedTime`.
+- Packages: FluentValidation 12.2.0, `Microsoft.Extensions.DependencyInjection.Abstractions` and
+  `Microsoft.Extensions.Logging.Abstractions` 10.0.16. `InternalsVisibleTo` `UnitTests`.
 
 ## 3. Registration
 

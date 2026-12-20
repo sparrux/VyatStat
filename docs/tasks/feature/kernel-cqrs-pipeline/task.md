@@ -26,16 +26,16 @@ conventions describe, including validation errors and unexpected exceptions.
 - References `Kernel.Domain`, FluentValidation and the `Microsoft.Extensions.*` abstractions
   (DI, logging). No ASP.NET Core.
 - Interfaces:
-  - `ICommand<TResult>`, `ICommand` (= `ICommand<Success>`), `IQuery<TResult>`;
-  - `ICommandHandler<TCommand, TResult>`, `ICommandHandler<TCommand>` (result `Success`),
-    `IQueryHandler<TQuery, TResult>`; `Handle(request, cancellationToken)` returns
-    `Task<ErrorOr<TResult>>`.
+  - `ICommand<TResult>` for commands and queries, `ICommand` (= `ICommand<Success>`);
+  - `ICommandHandler<TCommand, TResult>`, `ICommandHandler<TCommand>` (result `Success`);
+    `Handle(command, cancellationToken)` returns `Task<ErrorOr<TResult>>`.
+  - Queries have no interface of their own (decided during item 2, ADR-010 updated): they are
+    `Get<What>Query : ICommand<TResult>`.
 - Pipeline of decorators around every handler, outer to inner:
   1. **Logging:** `Information` with the request type name and duration on success; `Warning`
      with the error codes when the result has errors; `Error` with the exception, which is
      rethrown. Request contents are not logged (no passwords or codes in logs).
-  2. **Validation:** runs every `IValidator<TRequest>` registered for the request (commands and
-     queries). Failures become `Error.Validation` with the validator's error code and the
+  2. **Validation:** runs every `IValidator<TCommand>` registered for the command or query. Failures become `Error.Validation` with the validator's error code and the
      handler is not called. All failures are returned, not the first one.
 - Validation failure → `Error.Validation`: `code` = `ErrorCode` of the rule, `description` = the
   FluentValidation message (logs only), `metadata` = the message placeholders with camelCase keys
@@ -101,7 +101,12 @@ Resolved on 2026-12-19:
 
 Approved with the spec on 2026-12-20:
 
-- `ICommand` is `ICommand<Success>`, so there are two handler shapes and two decorators each.
+- `ICommand` is `ICommand<Success>`.
 - Validation runs for queries too.
+
+Decided on 2026-12-20 during item 2:
+
+- `IQuery` and `IQueryHandler` are merged into `ICommand<TResult>` and `ICommandHandler`: the
+  interfaces were the same. One logging and one validation decorator.
 - Reserved metadata key `field` for validation errors; other metadata keys are `params`.
 - Mixed errors (validation and others) → the first non-validation error wins.
