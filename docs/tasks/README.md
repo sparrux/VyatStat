@@ -21,4 +21,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/docs-api-conventions`](feature/docs-api-conventions/) | #4 | Done |
 | [`feature/infra-backend-skeleton`](feature/infra-backend-skeleton/) | #5 | Done |
 | [`feature/kernel-domain-base-types`](feature/kernel-domain-base-types/) | #6 | Done |
-| [`feature/kernel-cqrs-pipeline`](feature/kernel-cqrs-pipeline/) | #7 | In review |
+| [`feature/kernel-cqrs-pipeline`](feature/kernel-cqrs-pipeline/) | #7 | Done |
