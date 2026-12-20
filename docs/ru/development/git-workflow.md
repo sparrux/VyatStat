@@ -15,7 +15,8 @@
 Имена веток пишутся латиницей в kebab-case: `feature/events-registration`, `feature/identity-invite-code`, `release/0.1.0`, `hotfix/0.1.1`.
 
 Правила:
-- В `master` и `develop` напрямую не коммитим, только через Pull Request.
+- В `master` напрямую не коммитим, только через Pull Request.
+- В `develop` напрямую коммитятся только маленькие задачи и мелкие правки; крупная задача идёт через `feature/*` и Pull Request (см. [workflow](workflow.md)).
 - Релиз фича-версии `0.x.0` проходит через ветку `release/0.x.0`. В ней же идёт этап подведения итогов и «вылизывания» версии (см. [ROADMAP](../product/ROADMAP.md)).
 - После слияния `release/*` или `hotfix/*` в `master` ставится тег `vX.Y.Z` и обновляется `CHANGELOG.md`.
 

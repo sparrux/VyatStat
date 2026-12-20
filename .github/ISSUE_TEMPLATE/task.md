@@ -17,7 +17,7 @@ labels: []
 
 ## Spec and plan
 
-<!-- Spec, plan and acceptance criteria live in docs/tasks/<branch>/ (see docs/tasks/README.md). Add the link once the branch exists. -->
+<!-- For a large task, the plan lives in docs/tasks/<branch>/ (see docs/tasks/README.md). Add the link once the branch exists. -->
 
 - Task folder: 
 

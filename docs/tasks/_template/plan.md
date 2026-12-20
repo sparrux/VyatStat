@@ -2,7 +2,7 @@
 
 Approved: <date>
 
-Each item ends with a stop, a short report and the user's approval; only then it is committed.
+Record only significant decisions: details may change at any time.
 
 ## 1. <Item title>
 

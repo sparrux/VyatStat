@@ -45,22 +45,20 @@ Full description: `docs/ru/development/workflow.md`. Follow it for every task.
   milestone per version, field **Stage** for the version stage. Version scope and stages are in
   `ROADMAP.md`; ideas without a version are in `BACKLOG.md`. The issue holds a short goal and a link
   to the task folder.
-- **Task history:** every branch has a folder `docs/tasks/<branch>/` (e.g. `docs/tasks/feature/kernel-cqrs-pipeline/`)
-  with `task.md`, `plan.md`, `acceptance.md` in English, from `docs/tasks/_template/`, listed in
-  `docs/tasks/README.md`.
+- **Goal:** solve the task, keep documentation to the minimum it needs.
 - **Algorithm for one task:**
-  1. Take the next task of the current milestone in project order.
-  2. Create a branch from `develop`. Check how the task is described in the docs. Ask the user
-     about every gap or ambiguity, and say so if you doubt the plan. Write `task.md`, `plan.md`,
-     `acceptance.md` in the task folder. Do not start until the user approves them; then commit
-     the folder as the first commit of the branch.
-  3. Work through the plan **one item at a time**. After each item stop and report briefly what
-     was done. Wait for corrections or "ok". Only after the user's approval update the item's
-     status and decisions in `plan.md`, commit the item, then move on to the next one.
-  4. When all items are done, report it. Write tests only after the user checks the work and
-     approves writing them (or when the user explicitly asks for tests at some earlier point).
-     Record test cases, verification and the result in `acceptance.md`.
-  5. Open a pull request into `develop` using `.github/PULL_REQUEST_TEMPLATE.md`
+  1. The user states the task. "Continue the work" means: first finish the current unfinished
+     task, then take the next GitHub Issue of the current milestone in project order.
+  2. Plan together as an interview: check the docs, ask clarifying questions until none are left,
+     say so if you doubt the plan. Then start working without a further approval step.
+  3. **Large task:** branch `feature/*` from `develop` and a folder `docs/tasks/<branch>/` listed in
+     `docs/tasks/README.md`, with only `plan.md` (add `task.md` only if the task was not discussed).
+     **Small task or minor fix:** commit straight to `develop`, no branch, folder or PR.
+  4. Implement without stopping after every item. The user may change things along the way, so do
+     not document details; keep only significant decisions in `plan.md`. The user checks the result.
+  5. Review your own changes and fix what you find.
+  6. Write tests after the review.
+  7. For a large task, open a pull request into `develop` using `.github/PULL_REQUEST_TEMPLATE.md`
      (solution, what was done, links to docs and ROADMAP, test cases, how to verify,
      `Closes #N`). Write the PR title and description in English; the title follows Conventional
      Commits. Never merge it: the user merges pull requests.
@@ -89,7 +87,8 @@ Details: `docs/ru/development/git-workflow.md`. That document wins over any skil
 
 - **git flow:** `master` holds releases only (tagged `vX.Y.Z`), `develop` is the integration branch.
   Work in `feature/<scope>-<description>` from `develop`; `release/X.Y.Z`, `hotfix/X.Y.Z`.
-- No direct commits to `master` or `develop`: changes go through pull requests.
+- No direct commits to `master`. Only small tasks and minor fixes go straight to `develop`;
+  large tasks go through a `feature/*` branch and a pull request.
 - **Conventional Commits:** `<type>(<scope>): <description>`, English, imperative, lowercase,
   no trailing period. Scopes: `events`, `identity`, `storage`, `kernel`, `api`, `web`, `ui`,
   `i18n`, `infra`, `ci`, `docs`, `deps`.
