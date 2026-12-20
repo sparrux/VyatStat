@@ -70,14 +70,22 @@ Each item ends with a stop, a short report and the user's approval; only then it
 
 ## 4. Kernel.Api: ErrorOr → IResult
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Create `Kernel.Api`, add to the solution. `ToOk`, `ToCreated`, `ToNoContent`,
   `ToProblem` by the status table, validation error body.
-- **Commit:** 
+- **Commit:** see git log, `feat(kernel): map errorOr results to http results`
 
 ### Notes and decisions
 
-- 
+- Types in `Kernel.Api/Responses/`: `ErrorOrResultExtensions`, `CreatedResponse`,
+  `ValidationErrorItem`, `CommonErrorCodes`.
+- `ToCreated` takes `Func<Guid, string>` that builds the location from the new id.
+- `type`, `title` and `traceId` come from ASP.NET Core ProblemDetails defaults; non-validation
+  errors always send `params` (empty `{}` when there is no metadata); `500` sends no `params`.
+- Checked with a scratch app executing every result: 200, 201 + `Location` + `{id}`, 204, 400 with
+  `errors`, 401/403/404/409 with `code` and `params`, mixed → first non-validation error, 500
+  `Common.Unexpected`.
+- Found: `DateTimeOffset` serializes as `+00:00`, not `Z`; fixed in item 5 (user's decision).
 
 ## 5. ProblemDetails and exception handler in the host
 
