@@ -16,7 +16,7 @@
    - `HttpOnly`, `Secure`, `SameSite=Strict`.
    - Постоянный cookie, срок 30 дней, скользящее продление (`SlidingExpiration`): ASP.NET Core выдаёт новый cookie, когда прошла больше половины срока.
 2. **Ответы вместо редиректов.** Обработчики `OnRedirectToLogin` и `OnRedirectToAccessDenied` переопределены: API отвечает `401` с кодом `Common.Unauthorized` и `403` с кодом `Common.Forbidden` в формате `ProblemDetails` (см. [соглашения API](../../api/conventions.md)). Страницу входа показывает фронтенд.
-3. **Завершение сессий.** При смене пароля обновляется security stamp пользователя. Cookie с устаревшим stamp отклоняется при следующей проверке. Интервал проверки (`SecurityStampValidatorOptions.ValidationInterval`) — 1 минута, чтобы другие сессии завершались почти сразу. Выход удаляет cookie текущей сессии.
+3. **Завершение сессий.** При смене пароля обновляется security stamp пользователя. Cookie с устаревшим stamp отклоняется при следующей проверке. Интервал проверки (`SecurityStampValidatorOptions.ValidationInterval`) — 1 минута, чтобы другие сессии завершались почти сразу. Текущая сессия получает cookie с новым stamp и прежним сроком. Выход удаляет cookie текущей сессии.
 4. **Ключи Data Protection.** Cookie шифруются ключами Data Protection. Ключи хранятся в PostgreSQL (схема модуля Identity, `PersistKeysToDbContext`), поэтому сессии переживают перезапуск и обновление контейнера и попадают в бэкап вместе с базой. Таблица — `data_protection_keys`. Ключи лежат в ней незашифрованными, поэтому доступ к базе и бэкапам равносилен доступу к сессиям.
 5. **Antiforgery (double-submit).**
    - Сервер хранит свою половину токена в HttpOnly cookie `__Host-VyatStat.Antiforgery`.

@@ -27,4 +27,5 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/kernel-architecture-tests`](feature/kernel-architecture-tests/) | #10 | Done |
 | [`feature/ci-backend`](feature/ci-backend/) | #11 | Done |
 | [`feature/identity-registration`](feature/identity-registration/) | #15 | Done |
-| [`feature/identity-login`](feature/identity-login/) | #16 | In progress |
+| [`feature/identity-login`](feature/identity-login/) | #16 | Done |
+| [`feature/identity-profile`](feature/identity-profile/) | #17 | In progress |

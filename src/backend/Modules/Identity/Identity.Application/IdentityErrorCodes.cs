@@ -32,6 +32,7 @@ static class IdentityErrorCodes
         public const string NoUppercase = "Identity.Password.NoUppercase";
         public const string NoDigit = "Identity.Password.NoDigit";
         public const string NoSpecialCharacter = "Identity.Password.NoSpecialCharacter";
+        public const string CurrentInvalid = "Identity.Password.CurrentInvalid";
     }
 
     public static class Nickname
