@@ -26,11 +26,15 @@ sealed class LoggingCommandHandlerDecorator<TCommand, TResult>(
             if (result.IsError)
             {
                 var errorCodes = string.Join(", ", result.Errors.Select(error => error.Code));
-                CommandLog.Failed(logger, commandName, elapsed, errorCodes);
+                logger.LogWarning(
+                    "{CommandName} failed in {ElapsedMilliseconds:0.0} ms with errors {ErrorCodes}",
+                    commandName,
+                    elapsed,
+                    errorCodes);
             }
             else
             {
-                CommandLog.Handled(logger, commandName, elapsed);
+                logger.LogInformation("{CommandName} handled in {ElapsedMilliseconds:0.0} ms", commandName, elapsed);
             }
 
             return result;
@@ -48,7 +52,11 @@ sealed class LoggingCommandHandlerDecorator<TCommand, TResult>(
             if (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 var elapsed = timeProvider.GetElapsedTime(startedAt).TotalMilliseconds;
-                CommandLog.Threw(logger, exception, commandName, elapsed);
+                logger.LogError(
+                    exception,
+                    "{CommandName} threw an exception after {ElapsedMilliseconds:0.0} ms",
+                    commandName,
+                    elapsed);
             }
 
             return false;

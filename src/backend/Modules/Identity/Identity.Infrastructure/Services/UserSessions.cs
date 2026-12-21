@@ -7,7 +7,7 @@ using VyatStat.Identity.Infrastructure.Models;
 
 namespace VyatStat.Identity.Infrastructure.Services;
 
-sealed partial class UserSessions(
+sealed class UserSessions(
     SignInManager<User> signInManager,
     UserManager<User> userManager,
     ILogger<UserSessions> logger
@@ -34,7 +34,7 @@ sealed partial class UserSessions(
 
         if (result.IsLockedOut)
         {
-            LogLockedOut(logger, user.Id);
+            logger.LogWarning("User {UserId} is locked out after failed login attempts", user.Id);
         }
 
         return SessionErrors.InvalidCredentials;
@@ -49,7 +49,4 @@ sealed partial class UserSessions(
     }
 
     public Task End(CancellationToken cancellationToken) => signInManager.SignOutAsync();
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "User {UserId} is locked out after failed login attempts")]
-    static partial void LogLockedOut(ILogger logger, Guid userId);
 }
