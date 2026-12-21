@@ -20,10 +20,8 @@
 
   ```
   Events.Application/
-  ├── EventsErrorCodes.cs
   └── Features/
       └── Events/
-          ├── EventErrors.cs
           ├── Abstractions/
           ├── Commands/
           │   └── PublishEvent/
@@ -133,7 +131,7 @@
 - Ошибки агрегата объявляются в одном статическом классе `<Агрегат>Errors`. Код ошибки — `<Модуль>.<Область>.<Причина>` ([соглашения API](../api/conventions.md#коды-ошибок)), описание — короткий английский текст для логов:
 
   ```csharp
-  static class EventErrors
+  public static class EventErrors
   {
       public static readonly Error StartsInPast = Error.Conflict(
           code: EventsErrorCodes.Event.StartsInPast,
@@ -141,8 +139,10 @@
   }
   ```
 
+  Если ошибки возвращает сам агрегат, `<Агрегат>Errors` лежит рядом с ним в `Domain` и объявлен `public` (ADR-025). Иначе он `internal` в `Application`.
+
   Параметры для текста ошибки передаются через `metadata`.
-- Все коды ошибок модуля, включая коды валидации, — константы одного статического класса `<Модуль>ErrorCodes` в корне `<Module>.Application`, сгруппированные по областям (`IdentityErrorCodes.Login.TooShort`). Строки кодов в валидаторах и классах ошибок не пишутся. Тесты сравнивают с самой строкой: код — часть контракта API.
+- Все коды ошибок модуля, включая коды валидации, — константы одного статического класса `<Модуль>ErrorCodes` в корне `<Module>.Application` (или `<Module>.Domain`, если ошибки возвращает домен), сгруппированные по областям (`IdentityErrorCodes.Login.TooShort`). Строки кодов в валидаторах и классах ошибок не пишутся. Тесты сравнивают с самой строкой: код — часть контракта API.
 - Тип ошибки выбирается по таблице статусов из [соглашений API](../api/conventions.md#соответствие-ошибок-erroror-и-http-статусов).
 - `catch (Exception)` — только в глобальном обработчике и в фоновых задачах (чтобы задача не падала целиком). Пойманное исключение логируется, а не проглатывается.
 
