@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VyatStat.Identity.Domain.Invites;
-using VyatStat.Identity.Infrastructure.Users;
+using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Kernel.Infrastructure.Persistence;
 
 namespace VyatStat.Identity.Infrastructure.Persistence;

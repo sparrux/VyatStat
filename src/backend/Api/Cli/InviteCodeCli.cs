@@ -1,6 +1,6 @@
 using ErrorOr;
-using VyatStat.Identity.Application.Invites.GenerateInviteCode;
-using VyatStat.Identity.Application.Invites.GetInviteCode;
+using VyatStat.Identity.Application.Features.Invites.Commands.GenerateInviteCode;
+using VyatStat.Identity.Application.Features.Invites.Queries.GetInviteCode;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 
 namespace VyatStat.Api.Cli;

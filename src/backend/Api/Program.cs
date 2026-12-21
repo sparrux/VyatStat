@@ -1,6 +1,6 @@
 using Scalar.AspNetCore;
 using VyatStat.Api.Cli;
-using VyatStat.Identity.Api;
+using VyatStat.Identity.Api.Endpoints;
 using VyatStat.Identity.Infrastructure;
 using VyatStat.Kernel.Api;
 using VyatStat.Kernel.Api.Antiforgery;

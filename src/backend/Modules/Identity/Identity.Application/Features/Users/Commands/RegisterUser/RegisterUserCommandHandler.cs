@@ -1,0 +1,26 @@
+using ErrorOr;
+using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application.Features.Users.Abstractions;
+using VyatStat.Kernel.Application.Pipeline.Commands;
+
+namespace VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
+
+sealed class RegisterUserCommandHandler(IRegistrationInvites invites, IUserAccounts accounts)
+    : ICommandHandler<RegisterUserCommand, Guid>
+{
+    public async Task<ErrorOr<Guid>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
+    {
+        // The invite goes first: without a valid code nobody learns whether a login is taken.
+        var invite = await invites.Find(cancellationToken);
+
+        if (invite is null || !invite.Accepts(command.InviteCode))
+        {
+            return UserErrors.InviteInvalid;
+        }
+
+        // An empty email from a form field means no email.
+        var email = string.IsNullOrEmpty(command.Email) ? null : command.Email;
+        var user = new NewUser(command.Login, command.Nickname, email);
+        return await accounts.Create(user, command.Password, cancellationToken);
+    }
+}

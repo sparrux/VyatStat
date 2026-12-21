@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using VyatStat.Identity.Application.Invites.GenerateInviteCode;
+using VyatStat.Identity.Application.Features.Invites.Commands.GenerateInviteCode;
 using VyatStat.Kernel.Api.Antiforgery;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 

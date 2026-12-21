@@ -1,8 +1,9 @@
 using ErrorOr;
 using Microsoft.Extensions.Time.Testing;
-using VyatStat.Identity.Application.Invites;
-using VyatStat.Identity.Application.Users;
-using VyatStat.Identity.Application.Users.RegisterUser;
+using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application.Features.Users;
+using VyatStat.Identity.Application.Features.Users.Abstractions;
+using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 using VyatStat.Identity.Domain.Invites;
 
 namespace VyatStat.UnitTests.Identity;

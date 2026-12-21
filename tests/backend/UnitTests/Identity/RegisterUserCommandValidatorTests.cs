@@ -1,4 +1,4 @@
-using VyatStat.Identity.Application.Users.RegisterUser;
+using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 
 namespace VyatStat.UnitTests.Identity;
 

@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using VyatStat.Identity.Application.Invites;
-using VyatStat.Identity.Application.Users;
-using VyatStat.Identity.Application.Users.RegisterUser;
+using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application.Features.Users.Abstractions;
+using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 using VyatStat.Identity.Domain.Users;
-using VyatStat.Identity.Infrastructure.Invites;
+using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Identity.Infrastructure.Persistence;
-using VyatStat.Identity.Infrastructure.Users;
+using VyatStat.Identity.Infrastructure.Services;
 using VyatStat.Kernel.Application;
 using VyatStat.Kernel.Infrastructure;
 
