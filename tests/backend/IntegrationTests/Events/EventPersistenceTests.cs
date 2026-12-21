@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using VyatStat.Events.Application.Features.Events.Abstractions;
+using VyatStat.Events.Application.Features.Events.Queries.GetEvent;
 using VyatStat.Events.Domain.Events;
 using VyatStat.Events.Infrastructure;
 using VyatStat.Events.Infrastructure.Persistence;
@@ -162,7 +163,7 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
-    public async Task EventChangedAfterLoading_Saving_ThrowsAndKeepsFirstChange()
+    public async Task EventChangedAfterLoading_Saving_ReturnsConflictAndKeepsFirstChange()
     {
         // Given
         var id = (await SaveNewEventAsync()).Id;
@@ -181,7 +182,8 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
                 .IsError.ShouldBeFalse();
 
             // When
-            await Should.ThrowAsync<DbUpdateConcurrencyException>(() => events.Save(CancellationToken));
+            var result = await events.Save(CancellationToken);
+            result.FirstError.ShouldBe(EventErrors.ChangedConcurrently);
         });
 
         // Then
@@ -219,6 +221,21 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         var found = await FindAsync(id);
         found.ShouldNotBeNull();
         found.Actors.ShouldHaveSingleItem().Id.ShouldBe(membershipId);
+    }
+
+    [Fact]
+    public async Task FormerMember_ReadingPrivateEvent_NotFound()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        (await ReadDetailsAsync(id)).ShouldNotBeNull();
+        await ExecuteAsync($"UPDATE events.event_actors SET deleted_at = now() WHERE event_id = {id}");
+
+        // When
+        var details = await ReadDetailsAsync(id);
+
+        // Then
+        details.ShouldBeNull();
     }
 
     [Fact]
@@ -267,6 +284,14 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         await using var scope = _host!.Services.CreateAsyncScope();
 
         return await scope.ServiceProvider.GetRequiredService<IEventRepository>().Find(id, CancellationToken);
+    }
+
+    async Task<EventDetails?> ReadDetailsAsync(Guid id)
+    {
+        await using var scope = _host!.Services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<IEventReader>()
+            .GetDetails(id, _creator, CancellationToken);
     }
 
     // The domain has no methods that add or remove members yet (#23).
