@@ -157,7 +157,7 @@ Identity/
 - CLI-команды — часть хоста: `dotnet Api.dll <команда>` собирает хост как обычно, но веб-сервер не запускает; база уже должна быть мигрирована работающим API. Сейчас команда одна: `invite-code generate` (новый код приглашения) и `invite-code show` (текущий код), код печатается в stdout, логи — в stderr. Локально код генерирует ресурс `invite-code` в Aspire Dashboard (запуск вручную, код — в его логе).
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
-- Вне слоя `Api` ASP.NET Core запрещён. Исключение — `Microsoft.AspNetCore.Identity` в слое `Infrastructure`: там хранилище пользователей модуля Identity (ADR-024).
+- Вне слоя `Api` ASP.NET Core запрещён. Исключения — `Microsoft.AspNetCore.Identity` и `Microsoft.AspNetCore.DataProtection` в слое `Infrastructure`: там хранилище пользователей и ключей модуля Identity (ADR-024).
 - Все эти правила проверяет `ArchitectureTests`.
 
 ### Тесты
