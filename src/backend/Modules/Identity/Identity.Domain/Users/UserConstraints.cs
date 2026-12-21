@@ -18,6 +18,11 @@ public static class UserConstraints
     // The length limit of IdentityUser.Email in the default Identity model.
     public const int EmailMaxLength = 256;
 
+    /// <summary>Failed logins in a row that lock the user out for <see cref="LockoutDuration"/>.</summary>
+    public const int MaxFailedLogins = 5;
+
+    public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(30);
+
     /// <summary>Latin letters, digits, <c>_</c>, <c>.</c> and <c>-</c>.</summary>
     public const string LoginAllowedCharacters =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-";

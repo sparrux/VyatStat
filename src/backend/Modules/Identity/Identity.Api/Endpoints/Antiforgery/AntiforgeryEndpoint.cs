@@ -11,6 +11,7 @@ static class AntiforgeryEndpoint
     public static void Map(RouteGroupBuilder auth)
     {
         auth.MapGet("/antiforgery", GetAntiforgeryToken)
+            .AllowAnonymous()
             .WithName("GetAntiforgeryToken")
             .WithSummary("Issues the CSRF token cookies");
     }

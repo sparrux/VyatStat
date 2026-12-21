@@ -57,6 +57,12 @@ static class IdentityErrorCodes
         public const string InviteInvalid = "Identity.Registration.InviteInvalid";
     }
 
+    public static class Session
+    {
+        // 401
+        public const string InvalidCredentials = "Identity.Session.InvalidCredentials";
+    }
+
     public static class Invite
     {
         // CLI only, no endpoint returns it
