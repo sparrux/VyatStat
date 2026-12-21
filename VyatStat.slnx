@@ -6,6 +6,9 @@
     <Project Path="src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Events/">
+    <Project Path="src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
+  </Folder>
   <Folder Name="/Modules/Identity/">
     <Project Path="src\backend\Modules\Identity\Identity.Api\Identity.Api.csproj" />
     <Project Path="src\backend\Modules\Identity\Identity.Application\Identity.Application.csproj" />
@@ -20,6 +23,5 @@
   </Folder>
   <Project Path="src\backend\Api\Api.csproj" />
   <Project Path="src\backend\AppHost\AppHost.csproj" />
-  <Project Path="src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
   <Project Path="src\backend\ServiceDefaults\ServiceDefaults.csproj" />
 </Solution>
