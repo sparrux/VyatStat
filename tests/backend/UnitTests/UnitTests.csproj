@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Application\Kernel.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Domain\Kernel.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Modules\Identity\Identity.Application\Identity.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\Modules\Identity\Identity.Domain\Identity.Domain.csproj" />
   </ItemGroup>
