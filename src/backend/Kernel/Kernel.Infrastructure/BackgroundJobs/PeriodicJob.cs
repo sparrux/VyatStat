@@ -66,7 +66,7 @@ public abstract class PeriodicJob(
         catch (Exception exception)
         {
             // One failed run must not stop the job (coding standards: background jobs catch and log).
-            JobLog.Failed(logger, exception, GetType().Name);
+            logger.LogError(exception, "{JobName} run failed", GetType().Name);
         }
     }
 }

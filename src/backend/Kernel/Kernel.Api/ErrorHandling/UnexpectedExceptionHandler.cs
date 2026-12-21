@@ -10,7 +10,7 @@ namespace VyatStat.Kernel.Api.ErrorHandling;
 // The global exception handler: an exception is a programming error or an infrastructure failure (ADR-011), so the
 // client gets 500 with Common.Unexpected and the details go to the logs only. In Development the message is shown
 // in detail to help debugging. A request the framework cannot read gets its own 4xx status instead.
-sealed partial class UnexpectedExceptionHandler(
+sealed class UnexpectedExceptionHandler(
     IProblemDetailsService problemDetailsService,
     IHostEnvironment environment,
     ILogger<UnexpectedExceptionHandler> logger
@@ -35,7 +35,11 @@ sealed partial class UnexpectedExceptionHandler(
 
         if (status >= StatusCodes.Status500InternalServerError)
         {
-            LogUnhandled(logger, exception, httpContext.Request.Method, httpContext.Request.Path);
+            logger.LogError(
+                exception,
+                "Unhandled exception while processing {Method} {Path}",
+                httpContext.Request.Method,
+                httpContext.Request.Path);
         }
 
         httpContext.Response.StatusCode = status;
@@ -52,7 +56,4 @@ sealed partial class UnexpectedExceptionHandler(
             },
         });
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing {Method} {Path}")]
-    static partial void LogUnhandled(ILogger logger, Exception exception, string method, PathString path);
 }

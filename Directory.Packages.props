@@ -35,8 +35,9 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
   </ItemGroup>
 
-  <!-- Identity module: the EF Core store of ASP.NET Core Identity, on the 10.x line of net10.0 -->
+  <!-- Identity module: the EF Core stores of ASP.NET Core Identity and Data Protection keys, on the 10.x line of net10.0 -->
   <ItemGroup>
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
   </ItemGroup>
 

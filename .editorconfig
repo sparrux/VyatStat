@@ -75,6 +75,11 @@ csharp_space_around_binary_operators = before_and_after
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 
+# --- Logging: plain LogInformation calls instead of [LoggerMessage] methods (coding-standards.md) ---
+dotnet_diagnostic.CA1848.severity = none
+# Reports every LogInformation call with a number or a Guid
+dotnet_diagnostic.CA1873.severity = none
+
 # --- Access modifiers: omit the default ones (internal on types, private on members) ---
 dotnet_style_require_accessibility_modifiers = omit_if_default:warning
 dotnet_diagnostic.IDE0040.severity = warning

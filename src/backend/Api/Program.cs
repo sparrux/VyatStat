@@ -1,5 +1,6 @@
-using Scalar.AspNetCore;
+using VyatStat.Api.ApiReference;
 using VyatStat.Api.Cli;
+using VyatStat.Identity.Api;
 using VyatStat.Identity.Api.Endpoints;
 using VyatStat.Identity.Infrastructure;
 using VyatStat.Kernel.Api;
@@ -12,6 +13,7 @@ builder.AddServiceDefaults();
 builder.Services.AddKernelApi();
 
 builder.AddIdentityModule();
+builder.Services.AddIdentityApi();
 
 if (InviteCodeCli.IsInvoked(args))
 {
@@ -27,17 +29,21 @@ if (InviteCodeCli.IsInvoked(args))
 
 app.UseKernelApi();
 
+// After UseKernelApi, which writes the body of 401 and 403. WebApplication would put them first by itself.
+app.UseAuthentication();
+app.UseAuthorization();
+
 // The contract and its UI are for development only: other environments do not serve them.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapApiReference();
 }
 
 app.MapDefaultEndpoints();
 
 // Everything shared by the module endpoints goes on the root group (ADR-012).
 var api = app.MapGroup("/api")
+    .RequireAuthorization()
     .AddEndpointFilter<AntiforgeryFilter>();
 
 api.MapIdentityEndpoints();

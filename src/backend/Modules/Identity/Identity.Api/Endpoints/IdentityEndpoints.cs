@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using VyatStat.Identity.Api.Endpoints.Antiforgery;
+using VyatStat.Identity.Api.Endpoints.Sessions;
 using VyatStat.Identity.Api.Endpoints.Users;
 
 namespace VyatStat.Identity.Api.Endpoints;
@@ -17,6 +18,7 @@ public static class IdentityEndpoints
         var auth = api.MapGroup("/auth").WithTags("Identity");
 
         AntiforgeryEndpoint.Map(auth);
+        SessionsEndpoint.Map(auth);
         UsersEndpoint.Map(auth);
 
         return api;

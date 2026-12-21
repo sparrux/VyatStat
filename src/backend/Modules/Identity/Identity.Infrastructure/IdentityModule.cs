@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application.Features.Sessions.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 using VyatStat.Identity.Domain.Users;
@@ -18,7 +20,8 @@ public static class IdentityModule
 {
     /// <summary>
     /// Adds the module database (schema <c>identity</c>, migrations at startup), ASP.NET Core Identity for
-    /// <see cref="User"/> and the module's command handlers.
+    /// <see cref="User"/> with lockout and session checks, the Data Protection keys in the module database and the
+    /// module's command handlers. The session cookie itself is set up by the module's Api project.
     /// </summary>
     /// <param name="builder">The host builder.</param>
     /// <returns>The same host builder.</returns>
@@ -45,11 +48,26 @@ public static class IdentityModule
                 options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
+
+                options.Lockout.MaxFailedAccessAttempts = UserConstraints.MaxFailedLogins;
+                options.Lockout.DefaultLockoutTimeSpan = UserConstraints.LockoutDuration;
             })
-            .AddEntityFrameworkStores<IdentityModuleDbContext>();
+            .AddEntityFrameworkStores<IdentityModuleDbContext>()
+            .AddSignInManager();
+
+        // How soon the other sessions end after the security stamp changes (ADR-021).
+        builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+            options.ValidationInterval = TimeSpan.FromMinutes(1));
+
+        // The keys encrypt the session and CSRF cookies: in the database they survive a new container (ADR-021).
+        builder.Services
+            .AddDataProtection()
+            .SetApplicationName("VyatStat")
+            .PersistKeysToDbContext<IdentityModuleDbContext>();
 
         builder.Services.AddScoped<IRegistrationInvites, RegistrationInvites>();
         builder.Services.AddScoped<IUserAccounts, UserAccounts>();
+        builder.Services.AddScoped<IUserSessions, UserSessions>();
         builder.Services.AddHandlers(typeof(RegisterUserCommand).Assembly);
 
         return builder;

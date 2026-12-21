@@ -1,9 +1,11 @@
 using ErrorOr;
 using Microsoft.Extensions.Time.Testing;
 using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application.Features.Sessions.Abstractions;
 using VyatStat.Identity.Application.Features.Users;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
+using VyatStat.Identity.Application.Features.Users.Queries.GetCurrentUser;
 using VyatStat.Identity.Domain.Invites;
 
 namespace VyatStat.UnitTests.Identity;
@@ -12,6 +14,7 @@ public sealed class RegisterUserCommandHandlerTests
 {
     readonly FakeInvites _invites = new();
     readonly FakeAccounts _accounts = new();
+    readonly FakeSessions _sessions = new();
 
     [Fact]
     public async Task NoGeneratedInvite_Registering_ReturnsInviteInvalidAndCreatesNoUser()
@@ -44,7 +47,7 @@ public sealed class RegisterUserCommandHandlerTests
     }
 
     [Fact]
-    public async Task CurrentInviteCode_Registering_CreatesUserAndReturnsId()
+    public async Task CurrentInviteCode_Registering_CreatesUserStartsSessionAndReturnsId()
     {
         // Given
         _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
@@ -58,6 +61,7 @@ public sealed class RegisterUserCommandHandlerTests
         var (user, password) = _accounts.Created.ShouldHaveSingleItem();
         user.ShouldBe(new NewUser("tester_1", "Тестер", "user@example.com"));
         password.ShouldBe("Secret1!");
+        _sessions.Started.ShouldBe([_accounts.CreatedId]);
     }
 
     [Fact]
@@ -75,7 +79,7 @@ public sealed class RegisterUserCommandHandlerTests
     }
 
     [Fact]
-    public async Task TakenLogin_Registering_ReturnsLoginTaken()
+    public async Task TakenLogin_Registering_ReturnsLoginTakenAndStartsNoSession()
     {
         // Given
         _invites.Current = RegistrationInvite.Create(new FakeTimeProvider());
@@ -87,13 +91,14 @@ public sealed class RegisterUserCommandHandlerTests
         // Then
         result.FirstError.Code.ShouldBe("Identity.Login.Taken");
         result.FirstError.Type.ShouldBe(ErrorType.Conflict);
+        _sessions.Started.ShouldBeEmpty();
     }
 
     static RegisterUserCommand Command(string inviteCode) =>
         new(inviteCode, Login: "tester_1", Password: "Secret1!", Nickname: "Тестер", Email: null);
 
     Task<ErrorOr<Guid>> Handle(RegisterUserCommand command) =>
-        new RegisterUserCommandHandler(_invites, _accounts).Handle(command, TestContext.Current.CancellationToken);
+        new RegisterUserCommandHandler(_invites, _accounts, _sessions).Handle(command, TestContext.Current.CancellationToken);
 
     sealed class FakeInvites : IRegistrationInvites
     {
@@ -124,5 +129,24 @@ public sealed class RegisterUserCommandHandlerTests
             Created.Add((user, password));
             return Task.FromResult<ErrorOr<Guid>>(CreatedId);
         }
+
+        public Task<UserDetails> GetDetails(Guid id, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    sealed class FakeSessions : IUserSessions
+    {
+        public List<Guid> Started { get; } = [];
+
+        public Task<ErrorOr<Success>> Start(string login, string password, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task Start(Guid userId, CancellationToken cancellationToken)
+        {
+            Started.Add(userId);
+            return Task.CompletedTask;
+        }
+
+        public Task End(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

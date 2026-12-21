@@ -1,5 +1,7 @@
+using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Extensions.Hosting;
 using VyatStat.Kernel.Infrastructure;
 
@@ -22,9 +24,22 @@ public abstract class ApiFactory(PostgresFixture postgres, string environmentNam
             postgres.ConnectionStringFor(_database));
     }
 
-    /// <summary>A client of the host that keeps cookies, like a browser.</summary>
-    public HttpClient CreateBrowserClient() =>
-        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+}
+
+public static class BrowserClientExtensions
+{
+    /// <summary>
+    /// A client of the host that keeps cookies like a browser and sends the CSRF token header like Angular
+    /// <c>HttpClient</c>. Pass <paramref name="cookies"/> to share them between clients.
+    /// </summary>
+    public static HttpClient CreateBrowserClient(this WebApplicationFactory<Program> host, CookieContainer? cookies = null)
+    {
+        cookies ??= new CookieContainer();
+        return host.CreateDefaultClient(
+            new Uri("https://localhost"),
+            new CsrfHeaderHandler(cookies),
+            new CookieContainerHandler(cookies));
+    }
 }
 
 public sealed class DevelopmentApiFactory(PostgresFixture postgres) : ApiFactory(postgres, Environments.Development);

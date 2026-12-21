@@ -117,17 +117,17 @@ public sealed class DependencyRuleTests
     }
 
     // ASP.NET Core Identity keeps its types in Microsoft.AspNetCore.Identity, but its stores have nothing to do with
-    // HTTP: the Identity module keeps its users in Infrastructure (ADR-024).
+    // HTTP: the Identity module keeps its users in Infrastructure (ADR-024). So do the Data Protection keys (ADR-021).
     [Fact]
-    public void Infrastructure_CheckingDependencies_DependsOnAspNetCoreOnlyForIdentity()
+    public void Infrastructure_CheckingDependencies_DependsOnAspNetCoreOnlyForIdentityAndDataProtection()
     {
         // Given
         var projects = CheckedProjects.Where(project => project.Layer == Layer.Infrastructure).ToList();
 
         // When
         var rule = Types().That().Are(TypesOf(projects)).Should()
-            .NotDependOnAnyTypesThat().ResideInNamespaceMatching(AspNetCoreExceptIdentityPattern)
-            .Because("Infrastructure works with HTTP only through ASP.NET Core Identity's stores");
+            .NotDependOnAnyTypesThat().ResideInNamespaceMatching(AspNetCoreExceptStoresPattern)
+            .Because("Infrastructure works with HTTP only through ASP.NET Core Identity, and stores the Data Protection keys");
 
         // Then
         rule.Check(Architecture);
@@ -151,8 +151,8 @@ public sealed class DependencyRuleTests
     }
 
     const string AspNetCoreNamespace = "Microsoft.AspNetCore";
-    // Microsoft.AspNetCore and every namespace below it, except Microsoft.AspNetCore.Identity and below.
-    const string AspNetCoreExceptIdentityPattern = @"^Microsoft\.AspNetCore(?!\.Identity(\.|$))(\..+)?$";
+    // Microsoft.AspNetCore and every namespace below it, except Identity and DataProtection and below.
+    const string AspNetCoreExceptStoresPattern = @"^Microsoft\.AspNetCore(?!\.(Identity|DataProtection)(\.|$))(\..+)?$";
 
     static void CheckAll(IEnumerable<IArchRule> rules)
     {
