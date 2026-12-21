@@ -30,3 +30,4 @@
 | 022 | [Рассылка доменных событий до сохранения](ADR-022-domain-events-before-save.md) | Принято |
 | 023 | [Миграции БД при запуске приложения](ADR-023-migrations-at-startup.md) | Принято |
 | 024 | [Пользователь модуля Identity — `IdentityUser` в Infrastructure](ADR-024-identity-user.md) | Принято |
+| 025 | [Права члена мероприятия проверяет агрегат Event](ADR-025-permissions-in-event-aggregate.md) | Принято |

@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\..\src\backend\Api\Api.csproj" />
     <!-- Until the first module, nothing in the host references Kernel.Infrastructure -->
     <ProjectReference Include="..\..\..\src\backend\Kernel\Kernel.Infrastructure\Kernel.Infrastructure.csproj" />
+    <!-- Until Events.Infrastructure (#19), nothing in the host references the Events module -->
+    <ProjectReference Include="..\..\..\src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
   </ItemGroup>
 
 </Project>

@@ -80,6 +80,9 @@ dotnet_diagnostic.CA1848.severity = none
 # Reports every LogInformation call with a number or a Guid
 dotnet_diagnostic.CA1873.severity = none
 
+# --- Names: the main entity of the Events module is Event, a keyword in VB; the backend is C# only ---
+dotnet_diagnostic.CA1716.severity = none
+
 # --- Access modifiers: omit the default ones (internal on types, private on members) ---
 dotnet_style_require_accessibility_modifiers = omit_if_default:warning
 dotnet_diagnostic.IDE0040.severity = warning
