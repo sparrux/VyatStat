@@ -22,10 +22,22 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         EventPrivacy privacy,
         EventRegistrationPolicy registrationPolicy,
         DateTimeOffset createdAt)
+        : this(name, description, privacy, registrationPolicy, createdAt)
+    {
+        Schedule = schedule;
+    }
+
+    // For EF Core: it cannot pass a value object to a constructor and sets the schedule afterwards.
+    Event(
+        string name,
+        string description,
+        EventPrivacy privacy,
+        EventRegistrationPolicy registrationPolicy,
+        DateTimeOffset createdAt)
     {
         Name = name;
         Description = description;
-        Schedule = schedule;
+        Schedule = null!;
         Privacy = privacy;
         RegistrationPolicy = registrationPolicy;
         CreatedAt = createdAt;

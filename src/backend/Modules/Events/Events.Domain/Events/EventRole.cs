@@ -6,10 +6,17 @@ namespace VyatStat.Events.Domain.Events;
 public sealed class EventRole : Entity, ISoftDeletable
 {
     EventRole(string name, EventRoleKind kind, EventPermissions permissions)
+        : this(name, kind)
+    {
+        Permissions = permissions;
+    }
+
+    // For EF Core: it cannot pass a value object to a constructor and sets the permissions afterwards.
+    EventRole(string name, EventRoleKind kind)
     {
         Name = name;
         Kind = kind;
-        Permissions = permissions;
+        Permissions = null!;
     }
 
     /// <summary>For a built-in role it is the name of <see cref="Kind"/>: the client shows its own text for it.</summary>
