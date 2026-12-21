@@ -169,6 +169,9 @@
 
 - `DbContext` модуля наследует `ModuleDbContext` из `Kernel.Infrastructure` и реализует `IModuleDbContext` со своей схемой: `public static string Schema => "events";`, та же схема передаётся в конструктор `ModuleDbContext`. Регистрация — `builder.AddModuleDbContext<TContext>()`: строка подключения `vyatstat`, имена в snake_case, таблица истории миграций в схеме модуля, интерцепторы доменных событий и мягкого удаления, миграции при запуске (ADR-023). Контекст, который не может наследовать `ModuleDbContext` (Identity), реализует `IModuleDbContext`, сам задаёт схему и вызывает `modelBuilder.ApplyKernelConventions()`.
 - Изменения сохраняются только через `SaveChangesAsync`.
+- Перечисления `ModuleDbContext` хранит строкой, поэтому переименование значения требует миграции данных.
+- `Id` сущностей создаёт домен, EF Core их не генерирует (`ApplyKernelConventions`).
+- Value object — `ComplexProperty`, а не owned-сущность. Конструктор EF Core такое значение не примет, поэтому сущности нужен закрытый конструктор без него.
 - Время в БД — `timestamptz` из `DateTimeOffset` в UTC; Npgsql не даёт записать значение с ненулевым смещением.
 - Удалённые записи нужны запросу — фильтр отключается явно: `IgnoreQueryFilters([QueryFilters.SoftDelete])`.
 - Конфигурация сущностей — отдельные классы `IEntityTypeConfiguration<T>`, не атрибуты в домене.

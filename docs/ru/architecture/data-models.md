@@ -3,6 +3,7 @@
 - Все идентификаторы сущностей — **UUID v7** (`Guid`, генерируется через `Guid.CreateVersion7()`). UUID v7 упорядочен по времени, поэтому подходит для индексов БД (см. ADR-002).
 - Модули не ссылаются на сущности друг друга напрямую, только по идентификатору (например, `UserId : Guid` в модуле Events — это Id пользователя из модуля Identity).
 - Моменты времени хранятся в UTC (`DateTimeOffset` со смещением 0, в PostgreSQL — `timestamptz`). Часовой пояс мероприятия хранится отдельно (см. ADR-019).
+- Перечисления хранятся в БД строкой — именем значения.
 - Удаление мягкое: удаляемые сущности имеют поле `DeletedAt : DateTimeOffset?` и по умолчанию не попадают в запросы (см. ADR-018).
 
 # Events
@@ -26,6 +27,8 @@
 | Registrations | IReadOnlyCollection\<Registration\> | Заявки на участие |
 | CreatedAt | DateTimeOffset | Дата создания |
 | DeletedAt | DateTimeOffset? | Дата мягкого удаления |
+
+Одновременные изменения мероприятия обнаруживаются по версии строки в БД, в доменной модели её нет (ADR-026).
 
 **EventActor** — член мероприятия (пользователь, который стал участником). Сущность внутри Event.
 - `Id : Guid`, `UserId : Guid`, `Roles : IReadOnlyCollection<EventActorRole>`, `JoinedAt : DateTimeOffset`, `DeletedAt : DateTimeOffset?`
