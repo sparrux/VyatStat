@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using VyatStat.IntegrationTests.Kernel.TestModel;
 using VyatStat.Kernel.Infrastructure.Persistence;
 
@@ -40,6 +41,16 @@ public sealed class ModuleDbContextTests(PostgresFixture postgres) : KernelDatab
             .ToListAsync(CancellationToken));
 
         columns.ShouldBe(["id", "title", "details_color", "edited_at", "deleted_at"], ignoreOrder: true);
+    }
+
+    // Otherwise an entity added to a loaded aggregate is updated instead of inserted.
+    [Fact]
+    public async Task Entity_ReadingModel_IdIsNotGeneratedByEfCore()
+    {
+        var id = await InScopeAsync(context =>
+            Task.FromResult(context.Model.FindEntityType(typeof(Note))!.FindProperty(nameof(Note.Id))!));
+
+        id.ValueGenerated.ShouldBe(ValueGenerated.Never);
     }
 
     [Fact]

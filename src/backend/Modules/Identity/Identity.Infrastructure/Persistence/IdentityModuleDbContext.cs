@@ -31,10 +31,8 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
         // The Identity model first, then the module's configurations change it: table names, lengths.
         base.OnModelCreating(builder);
 
-        // The context has a passkeys set, but schema version 2 (IdentityModule) does not map it. Its data type is
-        // found through the set too and would stay in the model once the Kernel conventions touch every entity type.
+        // The context has a passkeys set, but schema version 2 (IdentityModule) does not map it.
         builder.Ignore<IdentityUserPasskey<Guid>>();
-        builder.Ignore<IdentityPasskeyData>();
 
         // Identity names its tables, indexes and keys itself (AspNetUsers, UserNameIndex); here they get the
         // snake_case names of the rest of the database.

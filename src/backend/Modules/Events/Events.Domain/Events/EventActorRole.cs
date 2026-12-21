@@ -4,10 +4,17 @@ namespace VyatStat.Events.Domain.Events;
 public sealed class EventActorRole
 {
     internal EventActorRole(Guid actorId, EventRole role)
+        : this(actorId, role.Id)
+    {
+        Role = role;
+    }
+
+    // For EF Core: it loads the role afterwards.
+    EventActorRole(Guid actorId, Guid roleId)
     {
         ActorId = actorId;
-        RoleId = role.Id;
-        Role = role;
+        RoleId = roleId;
+        Role = null!;
     }
 
     public Guid ActorId { get; private set; }

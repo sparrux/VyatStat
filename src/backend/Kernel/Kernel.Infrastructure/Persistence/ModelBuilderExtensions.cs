@@ -11,9 +11,9 @@ namespace VyatStat.Kernel.Infrastructure.Persistence;
 public static class ModelBuilderExtensions
 {
     /// <summary>
-    /// Applies the Kernel conventions to every entity type already in the model: ignores
-    /// <see cref="AggregateRoot.DomainEvents"/> and adds the <see cref="QueryFilters.SoftDelete"/> filter to every
-    /// <see cref="ISoftDeletable"/> entity.
+    /// Applies the Kernel conventions to every entity type already in the model: the id of an <see cref="Entity"/> comes
+    /// from the domain, <see cref="AggregateRoot.DomainEvents"/> is ignored, and the
+    /// <see cref="QueryFilters.SoftDelete"/> filter is added to every <see cref="ISoftDeletable"/> entity.
     /// </summary>
     /// <remarks>
     /// Call it at the end of <c>OnModelCreating</c>, after the entity types are configured.
@@ -34,7 +34,22 @@ public static class ModelBuilderExtensions
                 continue;
             }
 
+            // Entity() would keep a type in the model that EF Core only found by itself and removes later, such as a value
+            // object that is mapped as a complex property.
+            if (!typeof(Entity).IsAssignableFrom(entityType.ClrType)
+                && !typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
+            {
+                continue;
+            }
+
             var entity = modelBuilder.Entity(entityType.Name);
+
+            // By default EF Core expects to generate a Guid key itself, so an entity added to a loaded aggregate, which
+            // already has its id, would be taken for an existing row and updated instead of inserted.
+            if (typeof(Entity).IsAssignableFrom(entityType.ClrType))
+            {
+                entity.Property(nameof(Entity.Id)).ValueGeneratedNever();
+            }
 
             if (typeof(AggregateRoot).IsAssignableFrom(entityType.ClrType))
             {

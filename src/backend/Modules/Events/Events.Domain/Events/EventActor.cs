@@ -8,10 +8,16 @@ public sealed class EventActor : Entity, ISoftDeletable
     readonly List<EventActorRole> _roles = [];
 
     internal EventActor(Guid userId, IEnumerable<EventRole> roles, DateTimeOffset joinedAt)
+        : this(userId, joinedAt)
+    {
+        _roles.AddRange(roles.Select(role => new EventActorRole(Id, role)));
+    }
+
+    // For EF Core: it loads the roles afterwards.
+    EventActor(Guid userId, DateTimeOffset joinedAt)
     {
         UserId = userId;
         JoinedAt = joinedAt;
-        _roles.AddRange(roles.Select(role => new EventActorRole(Id, role)));
     }
 
     /// <summary>The user from the Identity module.</summary>

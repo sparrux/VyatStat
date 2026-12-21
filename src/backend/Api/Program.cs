@@ -1,5 +1,6 @@
 using VyatStat.Api.ApiReference;
 using VyatStat.Api.Cli;
+using VyatStat.Events.Infrastructure;
 using VyatStat.Identity.Api;
 using VyatStat.Identity.Api.Endpoints;
 using VyatStat.Identity.Infrastructure;
@@ -14,6 +15,8 @@ builder.Services.AddKernelApi();
 
 builder.AddIdentityModule();
 builder.Services.AddIdentityApi();
+
+builder.AddEventsModule();
 
 if (InviteCodeCli.IsInvoked(args))
 {

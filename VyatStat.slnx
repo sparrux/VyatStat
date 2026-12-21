@@ -7,7 +7,9 @@
   </Folder>
   <Folder Name="/Modules/" />
   <Folder Name="/Modules/Events/">
+    <Project Path="src\backend\Modules\Events\Events.Application\Events.Application.csproj" />
     <Project Path="src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
+    <Project Path="src\backend\Modules\Events\Events.Infrastructure\Events.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Identity/">
     <Project Path="src\backend\Modules\Identity\Identity.Api\Identity.Api.csproj" />
