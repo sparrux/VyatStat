@@ -1,3 +1,4 @@
+using ErrorOr;
 using VyatStat.Events.Domain.Events;
 
 namespace VyatStat.Events.Application.Features.Events.Abstractions;
@@ -15,8 +16,8 @@ interface IEventRepository
     void Add(Event newEvent);
 
     /// <summary>
-    /// Saves the added and changed events. Fails with a concurrency exception if an event was changed by someone else
-    /// after it was loaded (ADR-026).
+    /// Saves the added and changed events, or saves nothing and returns <see cref="EventErrors.ChangedConcurrently"/> if
+    /// an event was changed by someone else after it was loaded (ADR-026).
     /// </summary>
-    Task Save(CancellationToken cancellationToken);
+    Task<ErrorOr<Success>> Save(CancellationToken cancellationToken);
 }

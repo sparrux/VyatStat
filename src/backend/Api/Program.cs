@@ -1,5 +1,6 @@
 using VyatStat.Api.ApiReference;
 using VyatStat.Api.Cli;
+using VyatStat.Events.Api.Endpoints;
 using VyatStat.Events.Infrastructure;
 using VyatStat.Identity.Api;
 using VyatStat.Identity.Api.Endpoints;
@@ -50,6 +51,7 @@ var api = app.MapGroup("/api")
     .AddEndpointFilter<AntiforgeryFilter>();
 
 api.MapIdentityEndpoints();
+api.MapEventsEndpoints();
 
 await app.RunAsync();
 

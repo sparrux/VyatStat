@@ -25,11 +25,27 @@ public static class EventsErrorCodes
         public const string NotCancellable = "Events.Event.NotCancellable";
         public const string ReadOnly = "Events.Event.ReadOnly";
         public const string OnlyDescriptionEditable = "Events.Event.OnlyDescriptionEditable";
+        public const string ChangedConcurrently = "Events.Event.ChangedConcurrently";
+    }
+
+    public static class Name
+    {
+        // Validation
+        public const string Required = "Events.Name.Required";
+        public const string TooShort = "Events.Name.TooShort";
+        public const string TooLong = "Events.Name.TooLong";
+    }
+
+    public static class Description
+    {
+        // Validation
+        public const string TooLong = "Events.Description.TooLong";
     }
 
     public static class Schedule
     {
         // Validation
+        public const string Required = "Events.Schedule.Required";
         public const string TimeZoneUnknown = "Events.Schedule.TimeZoneUnknown";
         public const string StartsAtInvalid = "Events.Schedule.StartsAtInvalid";
         public const string EndsAtInvalid = "Events.Schedule.EndsAtInvalid";
