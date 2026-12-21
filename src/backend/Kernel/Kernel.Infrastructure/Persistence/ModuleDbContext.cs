@@ -32,6 +32,19 @@ namespace VyatStat.Kernel.Infrastructure.Persistence;
 /// <param name="schema">The schema of the module, <see cref="IModuleDbContext.Schema"/> of the derived context.</param>
 public abstract class ModuleDbContext(DbContextOptions options, string schema) : DbContext(options)
 {
+    const int EnumMaxLength = 50;
+
+    /// <summary>
+    /// Stores every enum as its name: readable in SQL, and the order of the values in the code does not matter.
+    /// </summary>
+    /// <param name="configurationBuilder">The convention builder.</param>
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(configurationBuilder);
+
+        configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(EnumMaxLength);
+    }
+
     /// <inheritdoc />
     protected sealed override void OnModelCreating(ModelBuilder modelBuilder)
     {
