@@ -13,25 +13,31 @@
 
 ## Файлы и пространства имён
 
-- Один тип верхнего уровня — один файл с тем же именем.
-- Пространство имён объявляется на уровне файла (`namespace VyatStat.Events.Application.Events;`) и совпадает с путём папки, с префиксом `VyatStat.` перед именем проекта (см. [структуру репозитория](repository-structure.md#бэкенд)).
+- Файл называется по основному типу. Небольшой связанный тип (например, `record` параметров интерфейса) может лежать в том же файле; в отдельный файл он выносится, когда файл становится большим.
+- Пространство имён объявляется на уровне файла (`namespace VyatStat.Events.Application.Features.Events;`) и совпадает с путём папки, с префиксом `VyatStat.` перед именем проекта (см. [структуру репозитория](repository-structure.md#бэкенд)).
 - `using` — вне пространства имён, системные первыми. Общие для проекта `using` — через `global using` в одном файле `GlobalUsings.cs`, если они нужны больше чем в нескольких файлах.
 - Код организован **по фичам**, а не по типам файлов. Команда, её обработчик и валидатор лежат в одной папке:
 
   ```
   Events.Application/
-  └── Events/
-      ├── PublishEvent/
-      │   ├── PublishEventCommand.cs
-      │   ├── PublishEventCommandHandler.cs
-      │   └── PublishEventCommandValidator.cs
-      └── GetEvent/
-          ├── GetEventQuery.cs
-          ├── GetEventQueryHandler.cs
-          └── EventDetails.cs
+  ├── EventsErrorCodes.cs
+  └── Features/
+      └── Events/
+          ├── EventErrors.cs
+          ├── Abstractions/
+          ├── Commands/
+          │   └── PublishEvent/
+          │       ├── PublishEventCommand.cs
+          │       ├── PublishEventCommandHandler.cs
+          │       └── PublishEventCommandValidator.cs
+          └── Queries/
+              └── GetEvent/
+                  ├── GetEventQuery.cs
+                  ├── GetEventQueryHandler.cs
+                  └── EventDetails.cs
   ```
 
-  Папки в `<Module>.Api` повторяют эту структуру (ADR-012).
+  Полная структура модуля, включая `Infrastructure` и `Api`, — в [структуре репозитория](repository-structure.md#структура-модуля).
 
 ## Форматирование
 
@@ -130,19 +136,20 @@
   static class EventErrors
   {
       public static readonly Error StartsInPast = Error.Conflict(
-          code: "Events.Event.StartsInPast",
+          code: EventsErrorCodes.Event.StartsInPast,
           description: "Event cannot be published because it starts in the past.");
   }
   ```
 
   Параметры для текста ошибки передаются через `metadata`.
+- Все коды ошибок модуля, включая коды валидации, — константы одного статического класса `<Модуль>ErrorCodes` в корне `<Module>.Application`, сгруппированные по областям (`IdentityErrorCodes.Login.TooShort`). Строки кодов в валидаторах и классах ошибок не пишутся. Тесты сравнивают с самой строкой: код — часть контракта API.
 - Тип ошибки выбирается по таблице статусов из [соглашений API](../api/conventions.md#соответствие-ошибок-erroror-и-http-статусов).
 - `catch (Exception)` — только в глобальном обработчике и в фоновых задачах (чтобы задача не падала целиком). Пойманное исключение логируется, а не проглатывается.
 
 ## Валидация
 
 - Данные команды проверяет валидатор FluentValidation — шаг pipeline (ADR-010). Инварианты, зависящие от состояния, проверяет домен.
-- У каждого правила валидатора явный код ошибки (`.WithErrorCode("Identity.Login.TooShort")`). Тексты сообщений не задаются.
+- У каждого правила валидатора явный код ошибки (`.WithErrorCode(IdentityErrorCodes.Login.TooShort)`). Тексты сообщений не задаются.
 - Ограничения (длины, диапазоны) объявляются константами в домене и используются и в валидаторе, и в конфигурации EF.
 
 ## Логирование

@@ -109,17 +109,55 @@ VyatStat/
 └── CHANGELOG.md                   # изменения по версиям SemVer
 ```
 
+## Структура модуля
+
+Образец — модуль Identity. Новые модули повторяют её; папка создаётся, когда в ней появляется первый файл.
+
+```
+Identity/
+├── Identity.Domain/
+│   ├── Invites/                           # папка на агрегат или область: сущности, ограничения
+│   └── Users/
+├── Identity.Application/
+│   ├── IdentityErrorCodes.cs              # все коды ошибок модуля в одном месте
+│   └── Features/
+│       └── Users/                         # папка на область
+│           ├── UserErrors.cs              # ошибки ErrorOr области, коды — из IdentityErrorCodes
+│           ├── Abstractions/              # интерфейсы, которые реализует Infrastructure
+│           ├── Commands/
+│           │   └── RegisterUser/          # команда, обработчик и валидатор
+│           └── Queries/                   # запросы на чтение, так же по папке на запрос
+├── Identity.Infrastructure/
+│   ├── IdentityModule.cs                  # регистрация модуля в хосте
+│   ├── Models/                            # модели хранения, которых нет в домене
+│   ├── Persistence/                       # DbContext
+│   │   ├── Configurations/                # IEntityTypeConfiguration<T>
+│   │   └── Migrations/
+│   └── Services/                          # реализации интерфейсов из Abstractions
+└── Identity.Api/
+    └── Endpoints/
+        ├── IdentityEndpoints.cs           # MapIdentityEndpoints(): список эндпоинтов модуля
+        └── Users/                         # папка на область
+            ├── UsersEndpoint.cs           # эндпоинты области
+            ├── Requests/                  # тела запросов от пользователя
+            └── Responses/                 # ответы пользователю
+```
+
+- Папка `Abstractions` внутри `Application` — внутренние интерфейсы модуля. Публичный контракт для других модулей — отдельный проект `<Module>.Contracts`.
+
 ## Правила
 
 ### Бэкенд
-- Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`.
+- Каждый модуль состоит из пяти проектов: `Domain`, `Application`, `Infrastructure`, `Api`, `Contracts`. `Contracts` создаётся, когда модуль впервые понадобится другому модулю.
 - Зависимости внутри модуля: `Api → Application → Domain`; `Infrastructure → Application, Domain`; `Contracts` ни от чего не зависит, кроме Kernel.
 - Модуль может ссылаться на другой модуль только через его `*.Contracts`, и только из `Application` и `Infrastructure`. Свой `Contracts` модуль реализует там же.
 - Слой модуля ссылается на тот же или более низкий слой Kernel: `Domain` → `Kernel.Domain`, `Application` → `Kernel.Application`, `Infrastructure` → `Kernel.Infrastructure`, `Api` → `Kernel.Api`; `Contracts` → `Kernel.Application`, `Kernel.Domain`.
 - Проекты бэкенда называются без префикса `VyatStat.`: хост и Aspire (`Api`, `AppHost`, `ServiceDefaults`), Kernel (`Kernel.Domain`, `Kernel.Api`), модули (`Events.Domain`, `Identity.Contracts`) и тесты (`UnitTests`, `ArchitectureTests`). Папка проекта, файл `.csproj` и имя сборки совпадают с именем проекта. Пространство имён — с префиксом: `VyatStat.Api`, `VyatStat.Kernel.Domain`, `VyatStat.Events.Domain` (задаётся через `RootNamespace`).
 - Хост `Api` подключает модули и ссылается на их `Api` и `Infrastructure`, а также на Kernel и `ServiceDefaults`. На хост не ссылается ни один проект `src`.
+- CLI-команды — часть хоста: `dotnet Api.dll <команда>` собирает хост как обычно, но веб-сервер не запускает; база уже должна быть мигрирована работающим API. Сейчас команда одна: `invite-code generate` (новый код приглашения) и `invite-code show` (текущий код), код печатается в stdout, логи — в stderr. Локально код генерирует ресурс `invite-code` в Aspire Dashboard (запуск вручную, код — в его логе).
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
+- Вне слоя `Api` ASP.NET Core запрещён. Исключение — `Microsoft.AspNetCore.Identity` в слое `Infrastructure`: там хранилище пользователей модуля Identity (ADR-024).
 - Все эти правила проверяет `ArchitectureTests`.
 
 ### Тесты

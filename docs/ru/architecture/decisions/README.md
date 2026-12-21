@@ -29,3 +29,4 @@
 | 021 | [Аутентификация по cookie и защита от CSRF](ADR-021-cookie-auth-csrf.md) | Принято |
 | 022 | [Рассылка доменных событий до сохранения](ADR-022-domain-events-before-save.md) | Принято |
 | 023 | [Миграции БД при запуске приложения](ADR-023-migrations-at-startup.md) | Принято |
+| 024 | [Пользователь модуля Identity — `IdentityUser` в Infrastructure](ADR-024-identity-user.md) | Принято |

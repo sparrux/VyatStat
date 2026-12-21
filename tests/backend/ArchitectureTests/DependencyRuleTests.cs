@@ -100,17 +100,34 @@ public sealed class DependencyRuleTests
     }
 
     [Fact]
-    public void NonApiLayer_CheckingDependencies_DoesNotDependOnAspNetCore()
+    public void DomainApplicationOrContracts_CheckingDependencies_DoesNotDependOnAspNetCore()
     {
         // Given
         var projects = CheckedProjects
-            .Where(project => project.Layer is Layer.Domain or Layer.Application or Layer.Infrastructure or Layer.Contracts)
+            .Where(project => project.Layer is Layer.Domain or Layer.Application or Layer.Contracts)
             .ToList();
 
         // When
         var rule = Types().That().Are(TypesOf(projects)).Should()
-            .NotDependOnAnyTypesThat().ResideInNamespaceOrBelow("Microsoft.AspNetCore")
+            .NotDependOnAnyTypesThat().ResideInNamespaceOrBelow(AspNetCoreNamespace)
             .Because("only Kernel.Api, the module Api projects and the host work with HTTP");
+
+        // Then
+        rule.Check(Architecture);
+    }
+
+    // ASP.NET Core Identity keeps its types in Microsoft.AspNetCore.Identity, but its stores have nothing to do with
+    // HTTP: the Identity module keeps its users in Infrastructure (ADR-024).
+    [Fact]
+    public void Infrastructure_CheckingDependencies_DependsOnAspNetCoreOnlyForIdentity()
+    {
+        // Given
+        var projects = CheckedProjects.Where(project => project.Layer == Layer.Infrastructure).ToList();
+
+        // When
+        var rule = Types().That().Are(TypesOf(projects)).Should()
+            .NotDependOnAnyTypesThat().ResideInNamespaceMatching(AspNetCoreExceptIdentityPattern)
+            .Because("Infrastructure works with HTTP only through ASP.NET Core Identity's stores");
 
         // Then
         rule.Check(Architecture);
@@ -132,6 +149,10 @@ public sealed class DependencyRuleTests
         // Then
         rule.Check(Architecture);
     }
+
+    const string AspNetCoreNamespace = "Microsoft.AspNetCore";
+    // Microsoft.AspNetCore and every namespace below it, except Microsoft.AspNetCore.Identity and below.
+    const string AspNetCoreExceptIdentityPattern = @"^Microsoft\.AspNetCore(?!\.Identity(\.|$))(\..+)?$";
 
     static void CheckAll(IEnumerable<IArchRule> rules)
     {
