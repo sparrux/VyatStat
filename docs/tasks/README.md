@@ -29,4 +29,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/identity-registration`](feature/identity-registration/) | #15 | Done |
 | [`feature/identity-login`](feature/identity-login/) | #16 | Done |
 | [`feature/identity-profile`](feature/identity-profile/) | #17 | Done |
-| [`feature/events-domain-model`](feature/events-domain-model/) | #18 | In progress |
+| [`feature/events-domain-model`](feature/events-domain-model/) | #18 | Done |
