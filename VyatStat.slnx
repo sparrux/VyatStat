@@ -20,5 +20,6 @@
   </Folder>
   <Project Path="src\backend\Api\Api.csproj" />
   <Project Path="src\backend\AppHost\AppHost.csproj" />
+  <Project Path="src\backend\Modules\Events\Events.Domain\Events.Domain.csproj" />
   <Project Path="src\backend\ServiceDefaults\ServiceDefaults.csproj" />
 </Solution>

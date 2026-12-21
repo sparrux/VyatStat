@@ -1,0 +1,33 @@
+using VyatStat.Kernel.Domain;
+
+namespace VyatStat.Events.Domain.Events;
+
+/// <summary>A role inside one event. The three built-in roles are created with the event.</summary>
+public sealed class EventRole : Entity, ISoftDeletable
+{
+    EventRole(string name, EventRoleKind kind, EventPermissions permissions)
+    {
+        Name = name;
+        Kind = kind;
+        Permissions = permissions;
+    }
+
+    /// <summary>For a built-in role it is the name of <see cref="Kind"/>: the client shows its own text for it.</summary>
+    public string Name { get; private set; }
+
+    public EventRoleKind Kind { get; private set; }
+
+    public EventPermissions Permissions { get; private set; }
+
+    public DateTimeOffset? DeletedAt { get; private set; }
+
+    internal static EventRole Creator() => BuiltIn(EventRoleKind.Creator, EventPermissions.All);
+
+    internal static EventRole Organizer() =>
+        BuiltIn(EventRoleKind.Organizer, EventPermissions.All with { CanManageRoles = false });
+
+    internal static EventRole Participant() => BuiltIn(EventRoleKind.Participant, EventPermissions.None);
+
+    static EventRole BuiltIn(EventRoleKind kind, EventPermissions permissions) =>
+        new(kind.ToString(), kind, permissions);
+}
