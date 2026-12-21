@@ -1,4 +1,4 @@
-using Scalar.AspNetCore;
+using VyatStat.Api.ApiReference;
 using VyatStat.Api.Cli;
 using VyatStat.Identity.Api;
 using VyatStat.Identity.Api.Endpoints;
@@ -36,8 +36,7 @@ app.UseAuthorization();
 // The contract and its UI are for development only: other environments do not serve them.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapApiReference();
 }
 
 app.MapDefaultEndpoints();

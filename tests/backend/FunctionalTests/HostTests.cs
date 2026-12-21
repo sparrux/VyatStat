@@ -59,6 +59,7 @@ public sealed class HostTests(DevelopmentApiFactory development, ProductionApiFa
     [Theory]
     [InlineData("/openapi/v1.json")]
     [InlineData("/scalar")]
+    [InlineData("/scalar-config.js")]
     public async Task Production_RequestingContractOrScalar_ReturnsNotFound(string path)
     {
         // Given
