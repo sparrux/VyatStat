@@ -1,0 +1,301 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+using VyatStat.Events.Application.Features.Events.Abstractions;
+using VyatStat.Events.Domain.Events;
+using VyatStat.Events.Infrastructure;
+using VyatStat.Events.Infrastructure.Persistence;
+using VyatStat.Kernel.Infrastructure;
+using VyatStat.Kernel.Infrastructure.Persistence;
+
+namespace VyatStat.IntegrationTests.Events;
+
+// Starts a host with the Events module, which applies its migrations.
+public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLifetime
+{
+    static readonly DateTimeOffset _now = new(2027, 1, 1, 12, 0, 0, TimeSpan.Zero);
+    static readonly DateTime _localStart = new(2027, 1, 10, 18, 0, 0);
+
+    readonly Guid _creator = Guid.CreateVersion7();
+    IHost? _host;
+
+    static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync()
+    {
+        var builder = Host.CreateApplicationBuilder();
+        builder.Configuration[$"ConnectionStrings:{HostApplicationBuilderExtensions.DatabaseConnectionName}"] =
+            postgres.ConnectionString;
+        builder.AddEventsModule();
+
+        _host = builder.Build();
+
+        await _host.StartAsync(CancellationToken);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_host is not null)
+        {
+            await _host.StopAsync(CancellationToken.None);
+            _host.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task StartedHost_ComparingModelWithMigrations_HasNoPendingChanges()
+    {
+        // Given
+        await using var scope = _host!.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<EventsDbContext>();
+
+        // When
+        var pending = context.Database.HasPendingModelChanges();
+        var notApplied = await context.Database.GetPendingMigrationsAsync(CancellationToken);
+
+        // Then
+        pending.ShouldBeFalse("The Events model changed without a migration: run dotnet ef migrations add.");
+        notApplied.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task NewEvent_SavingAndFinding_ComesBackWhole()
+    {
+        // Given
+        var saved = await SaveNewEventAsync();
+
+        // When
+        var found = await FindAsync(saved.Id);
+
+        // Then
+        found.ShouldNotBeNull();
+        found.Name.ShouldBe("Hike");
+        found.Description.ShouldBe("Bring water");
+        found.Schedule.ShouldBe(saved.Schedule);
+        found.Status.ShouldBe(EventStatus.Draft);
+        found.Privacy.ShouldBe(EventPrivacy.Private);
+        found.RegistrationStatus.ShouldBe(EventRegistrationStatus.Closed);
+        found.RegistrationPolicy.ShouldBe(EventRegistrationPolicy.Auto);
+        found.CreatedAt.ShouldBe(_now);
+        found.DeletedAt.ShouldBeNull();
+        found.Roles.Select(role => (role.Id, role.Name, role.Kind, role.Permissions)).ShouldBe(
+            saved.Roles.Select(role => (role.Id, role.Name, role.Kind, role.Permissions)),
+            ignoreOrder: true);
+
+        var actor = found.Actors.ShouldHaveSingleItem();
+        actor.UserId.ShouldBe(_creator);
+        actor.JoinedAt.ShouldBe(_now);
+        actor.Roles.Select(assigned => assigned.Role.Kind).ShouldBe(
+            [EventRoleKind.Creator, EventRoleKind.Organizer],
+            ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task FoundEvent_ChangingAndSaving_ChangesStored()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        var schedule = ScheduleFrom(_localStart.AddDays(1));
+
+        // When
+        await InScopeAsync(async events =>
+        {
+            var item = await events.Find(id, CancellationToken);
+            item!.Publish(_creator, _now).IsError.ShouldBeFalse();
+            item.Edit(_creator, "Run", "", schedule, EventPrivacy.Public, EventRegistrationPolicy.Manual, _now)
+                .IsError.ShouldBeFalse();
+            await events.Save(CancellationToken);
+        });
+
+        // Then
+        var found = await FindAsync(id);
+        found.ShouldNotBeNull();
+        found.Name.ShouldBe("Run");
+        found.Description.ShouldBeEmpty();
+        found.Schedule.ShouldBe(schedule);
+        found.Status.ShouldBe(EventStatus.Published);
+        found.Privacy.ShouldBe(EventPrivacy.Public);
+        found.RegistrationPolicy.ShouldBe(EventRegistrationPolicy.Manual);
+    }
+
+    [Fact]
+    public async Task DeletedEvent_Finding_NotFoundButRowKept()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+
+        // When
+        await InScopeAsync(async events =>
+        {
+            var item = await events.Find(id, CancellationToken);
+            item!.Delete(_creator, _now).IsError.ShouldBeFalse();
+            await events.Save(CancellationToken);
+        });
+
+        // Then
+        (await FindAsync(id)).ShouldBeNull();
+        var deletedAt = await InContextAsync(context => context.Events
+            .IgnoreQueryFilters([QueryFilters.SoftDelete])
+            .Where(item => item.Id == id)
+            .Select(item => item.DeletedAt)
+            .SingleAsync(CancellationToken));
+        deletedAt.ShouldBe(_now);
+    }
+
+    [Fact]
+    public async Task DeletedRole_Finding_HiddenFromEventAndItsMember()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        await ExecuteAsync($"UPDATE events.event_roles SET deleted_at = now() WHERE event_id = {id} AND kind = 'Organizer'");
+
+        // When
+        var found = await FindAsync(id);
+
+        // Then
+        found.ShouldNotBeNull();
+        found.Roles.Select(role => role.Kind).ShouldBe(
+            [EventRoleKind.Creator, EventRoleKind.Participant],
+            ignoreOrder: true);
+        found.Actors.Single().Roles.Single().Role.Kind.ShouldBe(EventRoleKind.Creator);
+    }
+
+    [Fact]
+    public async Task EventChangedAfterLoading_Saving_ThrowsAndKeepsFirstChange()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+
+        await InScopeAsync(async events =>
+        {
+            var item = await events.Find(id, CancellationToken);
+            await InScopeAsync(async others =>
+            {
+                var same = await others.Find(id, CancellationToken);
+                same!.Publish(_creator, _now).IsError.ShouldBeFalse();
+                await others.Save(CancellationToken);
+            });
+            item!.Edit(
+                _creator, "Late", "", item.Schedule, item.Privacy, item.RegistrationPolicy, _now)
+                .IsError.ShouldBeFalse();
+
+            // When
+            await Should.ThrowAsync<DbUpdateConcurrencyException>(() => events.Save(CancellationToken));
+        });
+
+        // Then
+        var found = await FindAsync(id);
+        found.ShouldNotBeNull();
+        found.Name.ShouldBe("Hike");
+        found.Status.ShouldBe(EventStatus.Published);
+    }
+
+    [Fact]
+    public async Task CurrentMember_AddingSecondMembership_ViolatesUniqueIndex()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+
+        // When
+        var exception = await Should.ThrowAsync<PostgresException>(() => InsertMembershipAsync(id));
+
+        // Then
+        exception.SqlState.ShouldBe(PostgresErrorCodes.UniqueViolation);
+        exception.ConstraintName.ShouldBe("ix_event_actors_event_id_user_id");
+    }
+
+    [Fact]
+    public async Task FormerMember_AddingMembershipAgain_OnlyNewOneFound()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        await ExecuteAsync($"UPDATE events.event_actors SET deleted_at = now() WHERE event_id = {id}");
+
+        // When
+        var membershipId = await InsertMembershipAsync(id);
+
+        // Then
+        var found = await FindAsync(id);
+        found.ShouldNotBeNull();
+        found.Actors.ShouldHaveSingleItem().Id.ShouldBe(membershipId);
+    }
+
+    [Fact]
+    public async Task NewEvent_ReadingRow_EnumsStoredAsNames()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+
+        // When
+        var values = await InContextAsync(context => context.Database
+            .SqlQuery<string>($"""
+                SELECT concat_ws(' ', status, privacy, registration_status, registration_policy) AS "Value"
+                FROM events.events WHERE id = {id}
+                """)
+            .SingleAsync(CancellationToken));
+
+        // Then
+        values.ShouldBe("Draft Private Closed Auto");
+    }
+
+    static Schedule ScheduleFrom(DateTime localStart) =>
+        Schedule.Create(localStart, localStart.AddHours(2), "Europe/Moscow").Value;
+
+    async Task<Event> SaveNewEventAsync()
+    {
+        var item = Event.Create(
+            _creator,
+            "Hike",
+            "Bring water",
+            ScheduleFrom(_localStart),
+            EventPrivacy.Private,
+            EventRegistrationPolicy.Auto,
+            _now);
+
+        await InScopeAsync(async events =>
+        {
+            events.Add(item);
+            await events.Save(CancellationToken);
+        });
+
+        return item;
+    }
+
+    async Task<Event?> FindAsync(Guid id)
+    {
+        await using var scope = _host!.Services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<IEventRepository>().Find(id, CancellationToken);
+    }
+
+    // The domain has no methods that add or remove members yet (#23).
+    async Task<Guid> InsertMembershipAsync(Guid eventId)
+    {
+        var id = Guid.CreateVersion7();
+        await ExecuteAsync($"""
+            INSERT INTO events.event_actors (id, event_id, user_id, joined_at)
+            VALUES ({id}, {eventId}, {_creator}, now())
+            """);
+
+        return id;
+    }
+
+    Task<int> ExecuteAsync(FormattableString sql) =>
+        InContextAsync(context => context.Database.ExecuteSqlInterpolatedAsync(sql, CancellationToken));
+
+    // Each call is a new scope and a new DbContext, like one request.
+    async Task InScopeAsync(Func<IEventRepository, Task> action)
+    {
+        await using var scope = _host!.Services.CreateAsyncScope();
+
+        await action(scope.ServiceProvider.GetRequiredService<IEventRepository>());
+    }
+
+    async Task<T> InContextAsync<T>(Func<EventsDbContext, Task<T>> action)
+    {
+        await using var scope = _host!.Services.CreateAsyncScope();
+
+        return await action(scope.ServiceProvider.GetRequiredService<EventsDbContext>());
+    }
+}
