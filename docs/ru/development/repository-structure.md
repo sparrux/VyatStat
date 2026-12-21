@@ -109,6 +109,42 @@ VyatStat/
 └── CHANGELOG.md                   # изменения по версиям SemVer
 ```
 
+## Структура модуля
+
+Образец — модуль Identity. Новые модули повторяют её; папка создаётся, когда в ней появляется первый файл.
+
+```
+Identity/
+├── Identity.Domain/
+│   ├── Invites/                           # папка на агрегат или область: сущности, ограничения
+│   └── Users/
+├── Identity.Application/
+│   ├── IdentityErrorCodes.cs              # все коды ошибок модуля в одном месте
+│   └── Features/
+│       └── Users/                         # папка на область
+│           ├── UserErrors.cs              # ошибки ErrorOr области, коды — из IdentityErrorCodes
+│           ├── Abstractions/              # интерфейсы, которые реализует Infrastructure
+│           ├── Commands/
+│           │   └── RegisterUser/          # команда, обработчик и валидатор
+│           └── Queries/                   # запросы на чтение, так же по папке на запрос
+├── Identity.Infrastructure/
+│   ├── IdentityModule.cs                  # регистрация модуля в хосте
+│   ├── Models/                            # модели хранения, которых нет в домене
+│   ├── Persistence/                       # DbContext
+│   │   ├── Configurations/                # IEntityTypeConfiguration<T>
+│   │   └── Migrations/
+│   └── Services/                          # реализации интерфейсов из Abstractions
+└── Identity.Api/
+    └── Endpoints/
+        ├── IdentityEndpoints.cs           # MapIdentityEndpoints(): список эндпоинтов модуля
+        └── Users/                         # папка на область
+            ├── UsersEndpoint.cs           # эндпоинты области
+            ├── Requests/                  # тела запросов от пользователя
+            └── Responses/                 # ответы пользователю
+```
+
+- Папка `Abstractions` внутри `Application` — внутренние интерфейсы модуля. Публичный контракт для других модулей — отдельный проект `<Module>.Contracts`.
+
 ## Правила
 
 ### Бэкенд

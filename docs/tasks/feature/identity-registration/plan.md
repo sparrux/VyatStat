@@ -66,3 +66,10 @@ Decisions from the planning interview:
 - **What:** unit tests of the invite, the validator and the handler; FunctionalTests on PostgreSQL (Testcontainers,
   a database per host) for registration, CSRF and pending model changes.
 - **Commit:** see git log
+
+## 5. Module structure and error codes
+
+- **Status:** Done
+- **What:** the owner's folder structure of the module, the model for future modules (`repository-structure.md`,
+  ADR-012); every error code in `IdentityErrorCodes`.
+- **Commit:** see git log

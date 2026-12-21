@@ -10,12 +10,14 @@
 
 **Решение.**
 1. **При запуске.** `AddModuleDbContext<TContext>()` регистрирует hosted service, который в `StartAsync` применяет недостающие миграции контекста (`MigrateAsync`). Hosted services стартуют до веб-сервера, поэтому API не принимает запросы, пока БД не обновлена. Ошибка миграции останавливает запуск.
-2. **Миграции на модуль.** Миграции лежат в `<Модуль>.Infrastructure/Migrations`, таблица истории `__ef_migrations_history` — в схеме модуля. Имена в БД — snake_case.
+2. **Миграции на модуль.** Миграции лежат в `<Модуль>.Infrastructure/Persistence/Migrations`, таблица истории `__ef_migrations_history` — в схеме модуля. Имена в БД — snake_case.
 3. **Создание миграции** — инструментом `dotnet-ef`, версия закреплена в `.config/dotnet-tools.json`:
 
    ```bash
    dotnet ef migrations add <Имя> --project src/backend/Modules/<Модуль>/<Модуль>.Infrastructure --startup-project src/backend/Api
    ```
+
+   Для первой миграции модуля добавляется `--output-dir Persistence/Migrations`; следующие EF кладёт рядом с ней.
 
 4. **Совместимость.** Миграция не ломает работающую версию до конца выкладки: удаление и переименование столбцов делаются в два релиза.
 
