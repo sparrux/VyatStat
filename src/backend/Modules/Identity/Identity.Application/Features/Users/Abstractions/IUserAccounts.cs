@@ -1,5 +1,7 @@
 using ErrorOr;
 using VyatStat.Identity.Application.Features.Users.Queries.GetCurrentUser;
+using VyatStat.Identity.Application.Features.Users.Queries.GetUsers;
+using VyatStat.Kernel.Application.Pagination;
 
 namespace VyatStat.Identity.Application.Features.Users.Abstractions;
 
@@ -12,6 +14,23 @@ interface IUserAccounts
 
     /// <summary>Reads an existing user. Users are never deleted, so a missing one is an exception.</summary>
     Task<UserDetails> GetDetails(Guid id, CancellationToken cancellationToken);
+
+    /// <summary>Finds users by a part of the nickname ignoring case; every user if <paramref name="search"/> is empty.</summary>
+    Task<PagedResult<UserSummary>> Find(string? search, IPagedQuery paging, CancellationToken cancellationToken);
+
+    /// <summary>Changes the nickname of an existing user.</summary>
+    Task ChangeNickname(Guid id, string nickname, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Changes the password of an existing user, which ends every session of the user. A wrong current password counts
+    /// as a failed login.
+    /// </summary>
+    /// <returns>Success, or <see cref="UserErrors.CurrentPasswordInvalid"/> if it is wrong or the user is locked out.</returns>
+    Task<ErrorOr<Success>> ChangePassword(
+        Guid id,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>The data of a user to create.</summary>

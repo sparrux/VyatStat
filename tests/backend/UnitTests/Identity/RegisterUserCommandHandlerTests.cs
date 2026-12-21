@@ -6,7 +6,9 @@ using VyatStat.Identity.Application.Features.Users;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 using VyatStat.Identity.Application.Features.Users.Queries.GetCurrentUser;
+using VyatStat.Identity.Application.Features.Users.Queries.GetUsers;
 using VyatStat.Identity.Domain.Invites;
+using VyatStat.Kernel.Application.Pagination;
 
 namespace VyatStat.UnitTests.Identity;
 
@@ -132,6 +134,22 @@ public sealed class RegisterUserCommandHandlerTests
 
         public Task<UserDetails> GetDetails(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<PagedResult<UserSummary>> Find(
+            string? search,
+            IPagedQuery paging,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ChangeNickname(Guid id, string nickname, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<ErrorOr<Success>> ChangePassword(
+            Guid id,
+            string currentPassword,
+            string newPassword,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     sealed class FakeSessions : IUserSessions
@@ -146,6 +164,8 @@ public sealed class RegisterUserCommandHandlerTests
             Started.Add(userId);
             return Task.CompletedTask;
         }
+
+        public Task Renew(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task End(CancellationToken cancellationToken) => throw new NotSupportedException();
     }

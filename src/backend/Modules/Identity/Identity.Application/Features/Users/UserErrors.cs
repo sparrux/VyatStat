@@ -1,4 +1,5 @@
 using ErrorOr;
+using VyatStat.Kernel.Application.Pipeline;
 
 namespace VyatStat.Identity.Application.Features.Users;
 
@@ -7,6 +8,13 @@ static class UserErrors
     public static readonly Error LoginTaken = Error.Conflict(
         code: IdentityErrorCodes.Login.Taken,
         description: "Another user already has this login.");
+
+    // A validation error, not 401: the session is valid, and the form shows the error next to the field. A lockout
+    // gives the same error, as the login does.
+    public static readonly Error CurrentPasswordInvalid = Error.Validation(
+        code: IdentityErrorCodes.Password.CurrentInvalid,
+        description: "The current password is wrong, or the user is locked out.",
+        metadata: new Dictionary<string, object> { [ErrorMetadataKeys.Field] = "currentPassword" });
 
     // One error for a missing, wrong or replaced code: the response does not say which (USE_CASES).
     public static readonly Error InviteInvalid = Error.Forbidden(

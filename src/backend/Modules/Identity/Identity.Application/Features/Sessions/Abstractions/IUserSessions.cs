@@ -12,6 +12,9 @@ interface IUserSessions
     /// <summary>Starts a session of a user who has just registered, without a password check.</summary>
     Task Start(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Keeps the session of the current client after its user's security stamp has changed.</summary>
+    Task Renew(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Ends the session of the current client; other sessions of the user stay.</summary>
     Task End(CancellationToken cancellationToken);
 }

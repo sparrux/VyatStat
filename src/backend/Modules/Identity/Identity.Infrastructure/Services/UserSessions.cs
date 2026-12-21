@@ -42,11 +42,21 @@ sealed class UserSessions(
 
     public async Task Start(Guid userId, CancellationToken cancellationToken)
     {
-        var user = await userManager.FindByIdAsync(userId.ToString())
-            ?? throw new InvalidOperationException($"User {userId} does not exist.");
-
+        var user = await GetUser(userId);
         await signInManager.SignInAsync(user, isPersistent: true);
     }
 
+    // The new cookie has the new security stamp and the old expiration. The CSRF token stays valid: it is bound to the
+    // user id.
+    public async Task Renew(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await GetUser(userId);
+        await signInManager.RefreshSignInAsync(user);
+    }
+
     public Task End(CancellationToken cancellationToken) => signInManager.SignOutAsync();
+
+    async Task<User> GetUser(Guid id) =>
+        await userManager.FindByIdAsync(id.ToString())
+        ?? throw new InvalidOperationException($"User {id} does not exist.");
 }

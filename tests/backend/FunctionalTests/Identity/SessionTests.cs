@@ -54,7 +54,7 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
         var expires = cookie.Split("; ").Single(part => part.StartsWith("expires=", StringComparison.Ordinal))["expires=".Length..];
         var lifetime = DateTimeOffset.Parse(expires, System.Globalization.CultureInfo.InvariantCulture) - TimeProvider.System.GetUtcNow();
         lifetime.ShouldBe(TimeSpan.FromDays(30), tolerance: TimeSpan.FromMinutes(5));
-        (await StatusOfMe(client)).ShouldBe(HttpStatusCode.OK);
+        (await client.StatusOfMe()).ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
 
         // Then
         await ShouldBeInvalidCredentials(response);
-        (await StatusOfMe(client)).ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.StatusOfMe()).ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -181,7 +181,7 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
 
         // Then
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await StatusOfMe(client)).ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.StatusOfMe()).ShouldBe(HttpStatusCode.Unauthorized);
         // The logout response has replaced the CSRF token: no new request for it is needed.
         using var secondLogin = await client.LogIn(login);
         secondLogin.StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -218,7 +218,7 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
         using var newClient = restarted.CreateBrowserClient(cookies);
 
         // When
-        var status = await StatusOfMe(newClient);
+        var status = await newClient.StatusOfMe();
 
         // Then
         status.ShouldBe(HttpStatusCode.OK);
@@ -232,11 +232,11 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
             services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero)));
         using var client = await host.CreateCsrfClient();
         var login = await host.RegisterNewUser(client);
-        (await StatusOfMe(client)).ShouldBe(HttpStatusCode.OK);
+        (await client.StatusOfMe()).ShouldBe(HttpStatusCode.OK);
         await WithUser(login, (users, user) => users.UpdateSecurityStampAsync(user));
 
         // When
-        var status = await StatusOfMe(client);
+        var status = await client.StatusOfMe();
 
         // Then
         status.ShouldBe(HttpStatusCode.Unauthorized);
@@ -270,11 +270,5 @@ public sealed class SessionTests(DevelopmentApiFactory api) : IClassFixture<Deve
     {
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
         (await response.ReadErrorCode()).ShouldBe(InvalidCredentials);
-    }
-
-    static async Task<HttpStatusCode> StatusOfMe(HttpClient client)
-    {
-        using var response = await client.GetAsync(IdentityApi.Me, Cancellation);
-        return response.StatusCode;
     }
 }
