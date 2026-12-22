@@ -1,0 +1,68 @@
+# The committed OpenAPI contract and frontend API client must match the endpoints of the backend.
+# Called from ci.yml; the status check is "API client / Up to date".
+name: API client
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  up-to-date:
+    name: Up to date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+    defaults:
+      run:
+        working-directory: src/frontend
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: "nuget-${{ runner.os }}-${{ hashFiles('global.json', 'Directory.Packages.props', '**/*.csproj') }}"
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: src/frontend/package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/frontend/.node-version
+          cache: pnpm
+          cache-dependency-path: src/frontend/pnpm-lock.yaml
+
+      - name: Install packages
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate the client
+        run: pnpm api:generate
+
+      # "git add" makes the diff include new files
+      - name: Compare with the committed client
+        working-directory: .
+        run: |
+          git add --all
+          if ! git diff --cached --exit-code; then
+            echo '::error::The API client is out of date: run "pnpm api:generate" in src/frontend and commit the result.'
+            exit 1
+          fi

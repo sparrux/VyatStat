@@ -9,6 +9,7 @@ VyatStat/
 │   ├── workflows/
 │   │   ├── ci.yml                 # общий пайплайн PR и push в develop: вызывает backend и frontend
 │   │   ├── backend.yml            # форматирование, сборка и тесты .NET
+│   │   ├── api-client.yml         # API-клиент соответствует эндпоинтам бэкенда
 │   │   ├── frontend.yml           # сборка, lint и тесты Angular
 │   │   ├── code-quality.yml       # проверки безопасности (позже, см. BACKLOG)
 │   │   └── release.yml            # образы в GHCR и деплой на VPS

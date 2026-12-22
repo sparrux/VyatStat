@@ -27,5 +27,5 @@ Decisions from the planning interview:
 
 ## 3. CI check
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** a job that generates the client again and fails if it differs from the committed one.
