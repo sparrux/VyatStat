@@ -1,0 +1,18 @@
+# Everything is ignored except what the images are built from
+*
+!global.json
+!Directory.Build.props
+!Directory.Packages.props
+!BannedSymbols.txt
+!.editorconfig
+!src/
+
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.env
+**/*.env
+**/appsettings.Local.json
+**/appsettings.*.Local.json
+**/.DS_Store
