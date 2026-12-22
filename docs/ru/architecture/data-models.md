@@ -62,16 +62,16 @@
 
 **Registration** — заявка пользователя на участие в мероприятии. Сущность внутри Event (не отдельный агрегат, см. ADR-003).
 - `Id : Guid`, `UserId : Guid`, `Status : RegistrationStatus`, `CreatedAt : DateTimeOffset`, `ResolvedAt : DateTimeOffset?`, `RejectionReason : RejectionReason?`
-- Методы: `Cancel()`, `Approve()`, `Reject(reason)`
+- Меняют заявку методы `Event`: `SubmitRegistration`, `CancelRegistration`, `ApproveRegistration`, `RejectRegistration`. Решение по заявке принимается один раз.
 - У одного пользователя в мероприятии может быть несколько заявок (история), но не больше одной в статусе `Pending`.
 
-**RejectionReason** *(предложено)* — `ByOrganizer` (отклонил организатор), `EventStarted` (мероприятие началось), `EventCancelled` (мероприятие отменено). Нужен, чтобы пользователю было понятно, почему отклонена заявка.
+**RejectionReason** — `ByOrganizer` (отклонил организатор), `EventStarted` (мероприятие началось), `EventCancelled` (мероприятие отменено). Нужен, чтобы пользователю было понятно, почему отклонена заявка.
 
 **Методы Event, связанные со временем** (см. ADR-009): `Start(now)` и `Complete(now)` ничего не делают, если их время не пришло; `ApplyTimeTransitions(now)` применяет оба. `Start(now)` переводит в `Ongoing`, закрывает регистрацию и отклоняет заявки в `Pending`; `Complete(now)` переводит в `Completed`; `Cancel(userId, now)` переводит в `Cancelled` из `Published` или `Ongoing`, закрывает регистрацию и отклоняет заявки в `Pending`.
 
 **Методы, которые вызывает пользователь,** принимают его `userId`: агрегат сам проверяет права (ADR-025).
 
-**Методы регистрации:** `OpenRegistration(now)` — только в статусе `Published` и при `StartsAt > now`; `CloseRegistration()`.
+**Методы регистрации:** `OpenRegistration(userId, now)` — только в статусе `Published` и при `StartsAt > now`; `CloseRegistration(userId, now)` — прекращает приём новых заявок, заявки в `Pending` остаются. Повторный вызов обоих ничего не меняет.
 
 ## Value Objects и перечисления
 
@@ -93,11 +93,11 @@
 
 **EventPrivacy**:
 - `Public` (Публичное) — мероприятие доступно всем пользователям.
-- `Private` (Закрытое) — мероприятие доступно только его членам и пользователям, подавшим заявку на участие.
+- `Private` (Закрытое) — мероприятие доступно только его членам и пользователям, чья заявка на участие в статусе `Pending` (они подали её, пока мероприятие было публичным).
 
 **EventRegistrationStatus** — `Closed` (по умолчанию), `Open`.
 
-**EventRegistrationPolicy** — `Manual` (заявку подтверждает уполномоченный член), `Auto` (заявка подтверждается сразу).
+**EventRegistrationPolicy** — `Manual` (заявку подтверждает уполномоченный член), `Auto` (заявка подтверждается сразу). Новая политика действует только на новые заявки.
 
 **RegistrationStatus** — `Pending`, `Approved`, `Rejected`, `Cancelled`.
 
