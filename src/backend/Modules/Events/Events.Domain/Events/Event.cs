@@ -4,7 +4,7 @@ using VyatStat.Kernel.Domain;
 namespace VyatStat.Events.Domain.Events;
 
 /// <summary>
-/// An event of the group: the root of the aggregate with its members and roles.
+/// An event of the group: the root of the aggregate with its members, roles and applications.
 /// </summary>
 /// <remarks>
 /// Methods called by a user take the user's id and check their permissions here, so a command handler cannot forget
@@ -14,6 +14,7 @@ public sealed class Event : AggregateRoot, ISoftDeletable
 {
     readonly List<EventRole> _roles = [];
     readonly List<EventActor> _actors = [];
+    readonly List<Registration> _registrations = [];
 
     Event(
         string name,
@@ -66,6 +67,9 @@ public sealed class Event : AggregateRoot, ISoftDeletable
 
     public IReadOnlyCollection<EventActor> Actors => _actors.AsReadOnly();
 
+    /// <summary>All applications, the resolved ones too. A user has at most one pending application.</summary>
+    public IReadOnlyCollection<Registration> Registrations => _registrations.AsReadOnly();
+
     /// <summary>
     /// Creates a draft with the built-in roles. The user becomes its first member, the creator and an organizer.
     /// </summary>
@@ -88,15 +92,23 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         return created;
     }
 
-    /// <summary>Returns whether the user may know that the event exists.</summary>
+    /// <summary>
+    /// Returns whether the user may know that the event exists. An applicant sees an event that has become private
+    /// while the application is pending.
+    /// </summary>
     public bool IsVisibleTo(Guid userId) =>
         DeletedAt is null
-        && (FindActor(userId) is not null || (Privacy == EventPrivacy.Public && Status != EventStatus.Draft));
+        && (FindActor(userId) is not null
+            || FindPendingRegistration(userId) is not null
+            || (Privacy == EventPrivacy.Public && Status != EventStatus.Draft));
 
     /// <summary>
     /// Replaces the information about the event. What may differ from the current values depends on the status: in a
     /// draft and a published event everything, in an ongoing one only the description, later nothing.
     /// </summary>
+    /// <remarks>
+    /// A new registration policy is for new applications only: the pending ones still wait for a decision.
+    /// </remarks>
     public ErrorOr<Success> Edit(
         Guid userId,
         string name,
@@ -167,7 +179,9 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         return Result.Success;
     }
 
-    /// <summary>Cancels a published or ongoing event and closes the registration.</summary>
+    /// <summary>
+    /// Cancels a published or ongoing event, closes the registration and rejects the pending applications.
+    /// </summary>
     public ErrorOr<Success> Cancel(Guid userId, DateTimeOffset now)
     {
         ApplyTimeTransitions(now);
@@ -183,7 +197,7 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         }
 
         Status = EventStatus.Cancelled;
-        RegistrationStatus = EventRegistrationStatus.Closed;
+        EndRegistration(RejectionReason.EventCancelled, now);
 
         return Result.Success;
     }
@@ -203,13 +217,129 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         return Result.Deleted;
     }
 
-    /// <summary>Starts a published event whose start has come and closes the registration; otherwise does nothing.</summary>
+    /// <summary>Opens the registration of a published event; does nothing if it is already open.</summary>
+    public ErrorOr<Success> OpenRegistration(Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permissions => permissions.CanChangeRegistrationStatus)) is { } denied)
+        {
+            return denied;
+        }
+
+        if (Status != EventStatus.Published)
+        {
+            return EventErrors.NotPublished;
+        }
+
+        RegistrationStatus = EventRegistrationStatus.Open;
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Stops accepting new applications; does nothing if the registration is already closed. The pending applications
+    /// still wait for a decision.
+    /// </summary>
+    public ErrorOr<Success> CloseRegistration(Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permissions => permissions.CanChangeRegistrationStatus)) is { } denied)
+        {
+            return denied;
+        }
+
+        RegistrationStatus = EventRegistrationStatus.Closed;
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Submits an application of the user. With <see cref="EventRegistrationPolicy.Auto"/> it is approved at once.
+    /// </summary>
+    public ErrorOr<Registration> SubmitRegistration(Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (!IsVisibleTo(userId))
+        {
+            return EventErrors.NotFound;
+        }
+
+        if (FindActor(userId) is not null)
+        {
+            return RegistrationErrors.AlreadyMember;
+        }
+
+        if (FindPendingRegistration(userId) is not null)
+        {
+            return RegistrationErrors.AlreadyPending;
+        }
+
+        // It is open only while the event is published.
+        if (RegistrationStatus != EventRegistrationStatus.Open)
+        {
+            return RegistrationErrors.Closed;
+        }
+
+        var registration = new Registration(userId, now);
+        _registrations.Add(registration);
+
+        if (RegistrationPolicy == EventRegistrationPolicy.Auto)
+        {
+            Admit(registration, now);
+        }
+
+        return registration;
+    }
+
+    /// <summary>Withdraws a pending application. Only its author can do it, also when the registration is closed.</summary>
+    public ErrorOr<Success> CancelRegistration(Guid registrationId, Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (!IsVisibleTo(userId))
+        {
+            return EventErrors.NotFound;
+        }
+
+        var registration = FindRegistration(registrationId);
+        if (registration is null || registration.UserId != userId)
+        {
+            return RegistrationErrors.NotFound;
+        }
+
+        if (!registration.IsPending)
+        {
+            return RegistrationErrors.NotPending;
+        }
+
+        registration.Cancel(now);
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Approves a pending application, also when the registration is closed: the applicant becomes a participant.
+    /// </summary>
+    public ErrorOr<Success> ApproveRegistration(Guid registrationId, Guid userId, DateTimeOffset now) =>
+        Decide(registrationId, userId, now, registration => Admit(registration, now));
+
+    /// <summary>Rejects a pending application, also when the registration is closed.</summary>
+    public ErrorOr<Success> RejectRegistration(Guid registrationId, Guid userId, DateTimeOffset now) =>
+        Decide(registrationId, userId, now, registration => registration.Reject(RejectionReason.ByOrganizer, now));
+
+    /// <summary>
+    /// Starts a published event whose start has come, closes the registration and rejects the pending applications;
+    /// otherwise does nothing.
+    /// </summary>
     public void Start(DateTimeOffset now)
     {
         if (Status == EventStatus.Published && Schedule.StartsAt <= now)
         {
             Status = EventStatus.Ongoing;
-            RegistrationStatus = EventRegistrationStatus.Closed;
+            EndRegistration(RejectionReason.EventStarted, now);
         }
     }
 
@@ -229,8 +359,54 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         Complete(now);
     }
 
+    ErrorOr<Success> Decide(Guid registrationId, Guid userId, DateTimeOffset now, Action<Registration> decision)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permissions => permissions.CanManageRegistrations)) is { } denied)
+        {
+            return denied;
+        }
+
+        if (FindRegistration(registrationId) is not { } registration)
+        {
+            return RegistrationErrors.NotFound;
+        }
+
+        if (!registration.IsPending)
+        {
+            return RegistrationErrors.NotPending;
+        }
+
+        decision(registration);
+
+        return Result.Success;
+    }
+
+    void Admit(Registration registration, DateTimeOffset now)
+    {
+        registration.Approve(now);
+        var participant = _roles.Single(role => role.Kind == EventRoleKind.Participant);
+        _actors.Add(new EventActor(registration.UserId, [participant], now));
+    }
+
+    void EndRegistration(RejectionReason reason, DateTimeOffset now)
+    {
+        RegistrationStatus = EventRegistrationStatus.Closed;
+        foreach (var registration in _registrations.Where(registration => registration.IsPending))
+        {
+            registration.Reject(reason, now);
+        }
+    }
+
     EventActor? FindActor(Guid userId) =>
         _actors.SingleOrDefault(actor => actor.UserId == userId && actor.DeletedAt is null);
+
+    Registration? FindRegistration(Guid registrationId) =>
+        _registrations.SingleOrDefault(registration => registration.Id == registrationId);
+
+    Registration? FindPendingRegistration(Guid userId) =>
+        _registrations.SingleOrDefault(registration => registration.UserId == userId && registration.IsPending);
 
     // Null if the user is allowed to act.
     Error? Authorize(Guid userId, Func<EventActor, bool> isAllowed)

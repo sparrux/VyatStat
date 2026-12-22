@@ -21,6 +21,10 @@ public static class EventErrors
         code: EventsErrorCodes.Event.StartsInPast,
         description: "A published event must start in the future.");
 
+    public static readonly Error NotPublished = Error.Conflict(
+        code: EventsErrorCodes.Event.NotPublished,
+        description: "The registration can be opened only for a published event that has not started.");
+
     public static readonly Error NotCancellable = Error.Conflict(
         code: EventsErrorCodes.Event.NotCancellable,
         description: "Only a published or ongoing event can be cancelled.");

@@ -18,7 +18,7 @@ sealed class UpdateEventCommandHandler(ICurrentUser currentUser, IEventsDbContex
         }
 
         var item = await context.Events
-            .WithMembers()
+            .WithParts()
             .FirstOrDefaultAsync(found => found.Id == command.EventId, cancellationToken);
         if (item is null)
         {

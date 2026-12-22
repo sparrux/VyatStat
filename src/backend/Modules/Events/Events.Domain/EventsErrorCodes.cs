@@ -22,9 +22,22 @@ public static class EventsErrorCodes
         // 409
         public const string NotDraft = "Events.Event.NotDraft";
         public const string StartsInPast = "Events.Event.StartsInPast";
+        public const string NotPublished = "Events.Event.NotPublished";
         public const string NotCancellable = "Events.Event.NotCancellable";
         public const string ReadOnly = "Events.Event.ReadOnly";
         public const string OnlyDescriptionEditable = "Events.Event.OnlyDescriptionEditable";
+    }
+
+    public static class Registration
+    {
+        // 404
+        public const string NotFound = "Events.Registration.NotFound";
+
+        // 409
+        public const string Closed = "Events.Registration.Closed";
+        public const string AlreadyMember = "Events.Registration.AlreadyMember";
+        public const string AlreadyPending = "Events.Registration.AlreadyPending";
+        public const string NotPending = "Events.Registration.NotPending";
     }
 
     public static class Name

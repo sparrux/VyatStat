@@ -12,7 +12,7 @@ sealed class DeleteEventCommandHandler(ICurrentUser currentUser, IEventsDbContex
     public async Task<ErrorOr<Success>> Handle(DeleteEventCommand command, CancellationToken cancellationToken)
     {
         var item = await context.Events
-            .WithMembers()
+            .WithParts()
             .FirstOrDefaultAsync(found => found.Id == command.EventId, cancellationToken);
         if (item is null)
         {

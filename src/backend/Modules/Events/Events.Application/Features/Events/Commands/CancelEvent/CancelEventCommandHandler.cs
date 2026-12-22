@@ -12,7 +12,7 @@ sealed class CancelEventCommandHandler(ICurrentUser currentUser, IEventsDbContex
     public async Task<ErrorOr<Success>> Handle(CancelEventCommand command, CancellationToken cancellationToken)
     {
         var item = await context.Events
-            .WithMembers()
+            .WithParts()
             .FirstOrDefaultAsync(found => found.Id == command.EventId, cancellationToken);
         if (item is null)
         {

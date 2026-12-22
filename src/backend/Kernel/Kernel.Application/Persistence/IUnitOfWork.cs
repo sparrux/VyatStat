@@ -11,7 +11,7 @@ public interface IUnitOfWork
     /// <summary>
     /// Saves every added, changed and removed entity, or saves nothing and returns
     /// <see cref="PersistenceErrors.ConcurrentChange"/> if another request changed one of them after it was loaded
-    /// (ADR-026).
+    /// or has just added the same (ADR-026).
     /// </summary>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
     /// <returns>Success or the error; any other failure of the database is an exception.</returns>
