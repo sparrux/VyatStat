@@ -47,10 +47,17 @@ Buttons: 44 px high, compact 36 px for dense places on desktop.
 | No background | "Cancel" in dialogs, minor actions |
 | Round with an icon | Back, close, menu |
 
+Fields: sunken, 44 px high, radius 12 px, border `#4A4A4A`.
+
+- The label is always above the field; a placeholder is only an example. Search has an icon instead of a label.
+- Focus is a blue border. An error is a red border with an icon and a text that says what to fix.
+- A locked field is flat, with a lock icon and the reason.
+- A switch acts at once, a checkbox is saved with a button, segments switch between two or three sections. "On" is blue.
+
 ## 1. Agree the style
 
 - **Status:** In progress
-- **What:** palette, font, depth and buttons (done); fields, spacing, statuses, event card, navigation, complex components.
+- **What:** palette, font, depth, buttons and fields (done); spacing, statuses, event card, navigation, complex components.
 
 ## 2. Agree the screens
 
