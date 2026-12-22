@@ -2,6 +2,7 @@ using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 using VyatStat.Events.Application;
 using VyatStat.Events.Application.Features.Events;
@@ -34,6 +35,8 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
             new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.Configuration[$"ConnectionStrings:{HostApplicationBuilderExtensions.DatabaseConnectionName}"] =
             postgres.ConnectionString;
+        // Before the events start: otherwise the transitions job would change them.
+        builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
         builder.AddEventsModule();
         // The handlers need the user; the real one comes from the HTTP request (Kernel.Api).
         builder.Services.AddSingleton<ICurrentUser>(new FakeCurrentUser(_creator));
