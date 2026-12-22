@@ -59,6 +59,8 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <!-- Not referenced directly: Aspire 17.0.2 brings 18.1.0 with GHSA-r5w3-c3gf-w53h. Remove when Aspire updates it -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- Aspire: ServiceDefaults. Microsoft.Extensions.* stay on the 10.x line to match net10.0 -->
