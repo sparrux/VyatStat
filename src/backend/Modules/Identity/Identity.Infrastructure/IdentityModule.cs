@@ -6,6 +6,7 @@ using VyatStat.Identity.Application;
 using VyatStat.Identity.Application.Features.Sessions.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
+using VyatStat.Identity.Contracts;
 using VyatStat.Identity.Domain.Users;
 using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Identity.Infrastructure.Persistence;
@@ -69,6 +70,7 @@ public static class IdentityModule
             services.GetRequiredService<IdentityModuleDbContext>());
         builder.Services.AddScoped<IUserAccounts, UserAccounts>();
         builder.Services.AddScoped<IUserSessions, UserSessions>();
+        builder.Services.AddScoped<IUserDirectory, UserDirectory>();
         builder.Services.AddHandlers(typeof(RegisterUserCommand).Assembly);
 
         return builder;

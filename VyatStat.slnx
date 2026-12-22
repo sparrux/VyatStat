@@ -15,6 +15,7 @@
   <Folder Name="/Modules/Identity/">
     <Project Path="src\backend\Modules\Identity\Identity.Api\Identity.Api.csproj" />
     <Project Path="src\backend\Modules\Identity\Identity.Application\Identity.Application.csproj" />
+    <Project Path="src\backend\Modules\Identity\Identity.Contracts\Identity.Contracts.csproj" />
     <Project Path="src\backend\Modules\Identity\Identity.Domain\Identity.Domain.csproj" />
     <Project Path="src\backend\Modules\Identity\Identity.Infrastructure\Identity.Infrastructure.csproj" />
   </Folder>
