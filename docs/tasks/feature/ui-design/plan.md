@@ -63,7 +63,8 @@ Event card in the list: a separate raised card, all of it is a link.
 - **Right:** status on top, number of participants at the bottom; on phones both go to a bottom row.
   Later overlapping round avatars stand next to the number.
 - **Photo (0.2.0):** sharp, on the right, fading into the card. Without a photo the layout is the same.
-- **Own participation** ("participating" or "waiting for a decision") is marked with an icon; the look is being agreed.
+- **Own participation** is a line under the time, an icon with a caption: a green check "Участвую", an amber hourglass
+  "Жду решения". It is hidden in the lists of own events, where it would be the same on every card.
 - Finished and cancelled events are muted.
 
 The list API does not return the number of participants and own participation yet: a backend change for 0.1.0.
