@@ -25,7 +25,7 @@ before designing or changing anything.
 | `docs/ru/architecture/data-models.md` | Domain model |
 | `docs/ru/architecture/decisions/` | ADRs, one file per decision, index in `README.md` |
 | `docs/ru/api/conventions.md` | HTTP API conventions: routes, JSON, pagination, errors, authentication |
-| `docs/ru/development/` | Development workflow, C# coding standards, testing strategy, Git workflow, repository structure |
+| `docs/ru/development/` | Development workflow, C# and frontend coding standards, testing strategy, Git workflow, repository structure |
 | `docs/diagrams/` | draw.io diagrams |
 
 Rules:

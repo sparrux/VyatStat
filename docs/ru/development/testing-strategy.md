@@ -57,4 +57,17 @@ public void StartTimeInPast_Publishing_ReturnsStartTimeInPastError() { }
 
 ## Именование тестов TypeScript
 
-Определим при настройке фронтенда.
+`describe` называет проверяемый объект, `it` — поведение обычной английской фразой в настоящем времени, без `should`:
+
+```ts
+describe('EventStatus', () => {
+  it('opens registration for a published event', () => {
+    // Given
+    // When
+    // Then
+  });
+});
+```
+
+- Комментарии `// Given`, `// When`, `// Then` ставятся, если тест длиннее нескольких строк.
+- Правила границ слоёв проверяет отдельный тест `src/frontend/eslint/boundaries.test.mjs`: он запускает ESLint на временном проекте и сверяет разрешённые и запрещённые импорты.
