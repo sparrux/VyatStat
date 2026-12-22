@@ -32,9 +32,4 @@ public static class EventErrors
     public static readonly Error OnlyDescriptionEditable = Error.Conflict(
         code: EventsErrorCodes.Event.OnlyDescriptionEditable,
         description: "Only the description of an ongoing event can be changed.");
-
-    // Returned by the storage and not by the aggregate (ADR-026).
-    public static readonly Error ChangedConcurrently = Error.Conflict(
-        code: EventsErrorCodes.Event.ChangedConcurrently,
-        description: "Another request changed the event at the same time.");
 }

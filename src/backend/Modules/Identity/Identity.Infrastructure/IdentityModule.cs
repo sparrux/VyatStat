@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using VyatStat.Identity.Application;
 using VyatStat.Identity.Application.Features.Sessions.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
@@ -65,7 +65,8 @@ public static class IdentityModule
             .SetApplicationName("VyatStat")
             .PersistKeysToDbContext<IdentityModuleDbContext>();
 
-        builder.Services.AddScoped<IRegistrationInvites, RegistrationInvites>();
+        builder.Services.AddScoped<IIdentityDbContext>(services =>
+            services.GetRequiredService<IdentityModuleDbContext>());
         builder.Services.AddScoped<IUserAccounts, UserAccounts>();
         builder.Services.AddScoped<IUserSessions, UserSessions>();
         builder.Services.AddHandlers(typeof(RegisterUserCommand).Assembly);

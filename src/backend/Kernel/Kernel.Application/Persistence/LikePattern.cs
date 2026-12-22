@@ -1,4 +1,4 @@
-namespace VyatStat.Kernel.Infrastructure.Persistence;
+namespace VyatStat.Kernel.Application.Persistence;
 
 /// <summary>
 /// Patterns for <c>EF.Functions.ILike(column, pattern, LikePattern.Escape)</c>, the search ignoring letter case.

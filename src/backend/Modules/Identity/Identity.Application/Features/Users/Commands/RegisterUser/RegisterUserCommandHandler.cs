@@ -1,5 +1,5 @@
 using ErrorOr;
-using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using VyatStat.Identity.Application.Features.Sessions.Abstractions;
 using VyatStat.Identity.Application.Features.Users.Abstractions;
 using VyatStat.Kernel.Application.Pipeline.Commands;
@@ -7,7 +7,7 @@ using VyatStat.Kernel.Application.Pipeline.Commands;
 namespace VyatStat.Identity.Application.Features.Users.Commands.RegisterUser;
 
 sealed class RegisterUserCommandHandler(
-    IRegistrationInvites invites,
+    IIdentityDbContext context,
     IUserAccounts accounts,
     IUserSessions sessions
 ) : ICommandHandler<RegisterUserCommand, Guid>
@@ -15,7 +15,9 @@ sealed class RegisterUserCommandHandler(
     public async Task<ErrorOr<Guid>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
         // The invite goes first: without a valid code nobody learns whether a login is taken.
-        var invite = await invites.Find(cancellationToken);
+        var invite = await context.RegistrationInvites
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
 
         if (invite is null || !invite.Accepts(command.InviteCode))
         {

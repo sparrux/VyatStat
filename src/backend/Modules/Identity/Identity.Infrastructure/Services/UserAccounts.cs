@@ -8,7 +8,7 @@ using VyatStat.Identity.Application.Features.Users.Queries.GetCurrentUser;
 using VyatStat.Identity.Application.Features.Users.Queries.GetUsers;
 using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Kernel.Application.Pagination;
-using VyatStat.Kernel.Infrastructure.Persistence;
+using VyatStat.Kernel.Application.Persistence;
 
 namespace VyatStat.Identity.Infrastructure.Services;
 

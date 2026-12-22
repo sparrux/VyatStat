@@ -1,12 +1,11 @@
 using ErrorOr;
-using VyatStat.Events.Application.Features.Events.Abstractions;
 using VyatStat.Events.Domain.Events;
 using VyatStat.Kernel.Application;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 
 namespace VyatStat.Events.Application.Features.Events.Commands.CreateEvent;
 
-sealed class CreateEventCommandHandler(ICurrentUser currentUser, IEventRepository events, TimeProvider timeProvider)
+sealed class CreateEventCommandHandler(ICurrentUser currentUser, IEventsDbContext context, TimeProvider timeProvider)
     : ICommandHandler<CreateEventCommand, Guid>
 {
     public async Task<ErrorOr<Guid>> Handle(CreateEventCommand command, CancellationToken cancellationToken)
@@ -26,9 +25,9 @@ sealed class CreateEventCommandHandler(ICurrentUser currentUser, IEventRepositor
             command.RegistrationPolicy,
             timeProvider.GetUtcNow());
 
-        events.Add(created);
+        context.Events.Add(created);
 
-        var saved = await events.Save(cancellationToken);
+        var saved = await context.Save(cancellationToken);
         return saved.IsError ? saved.Errors : created.Id;
     }
 }

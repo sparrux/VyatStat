@@ -25,7 +25,6 @@ public static class EventsErrorCodes
         public const string NotCancellable = "Events.Event.NotCancellable";
         public const string ReadOnly = "Events.Event.ReadOnly";
         public const string OnlyDescriptionEditable = "Events.Event.OnlyDescriptionEditable";
-        public const string ChangedConcurrently = "Events.Event.ChangedConcurrently";
     }
 
     public static class Name

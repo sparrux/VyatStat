@@ -47,7 +47,9 @@ static class InviteCodeCli
 
         if (code.IsError)
         {
-            await Console.Error.WriteLineAsync($"No invite code yet: run '{Name} generate'.");
+            await Console.Error.WriteLineAsync(code.FirstError.Type == ErrorType.NotFound
+                ? $"No invite code yet: run '{Name} generate'."
+                : code.FirstError.Description);
             return 1;
         }
 
