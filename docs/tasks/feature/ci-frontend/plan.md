@@ -25,5 +25,5 @@ Out of scope: Storybook in CI (#31), E2E tests (#38).
 
 ## 2. Branch protection
 
-- **Status:** In progress
+- **Status:** Done
 - **What:** the two required checks on `develop` and `master`.

@@ -40,4 +40,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/infra-docker-compose`](feature/infra-docker-compose/) | #12 | Done |
 | [`feature/web-frontend-skeleton`](feature/web-frontend-skeleton/) | #26 | Done |
 | [`feature/web-api-client`](feature/web-api-client/) | #27 | Done |
-| [`feature/ci-frontend`](feature/ci-frontend/) | #28 | In review |
+| [`feature/ci-frontend`](feature/ci-frontend/) | #28 | Done |
