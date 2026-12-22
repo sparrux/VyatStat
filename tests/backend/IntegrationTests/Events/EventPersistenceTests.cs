@@ -10,6 +10,7 @@ using VyatStat.Events.Domain.Events;
 using VyatStat.Events.Infrastructure;
 using VyatStat.Events.Infrastructure.Persistence;
 using VyatStat.Kernel.Application;
+using VyatStat.Kernel.Application.Pipeline.Commands;
 using VyatStat.Kernel.Infrastructure;
 using VyatStat.Kernel.Infrastructure.Persistence;
 
@@ -28,10 +29,14 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
 
     public async ValueTask InitializeAsync()
     {
-        var builder = Host.CreateApplicationBuilder();
+        // Development checks at startup that every service can be constructed, wherever the tests run.
+        var builder = Host.CreateApplicationBuilder(
+            new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.Configuration[$"ConnectionStrings:{HostApplicationBuilderExtensions.DatabaseConnectionName}"] =
             postgres.ConnectionString;
         builder.AddEventsModule();
+        // The handlers need the user; the real one comes from the HTTP request (Kernel.Api).
+        builder.Services.AddSingleton<ICurrentUser>(new FakeCurrentUser(_creator));
 
         _host = builder.Build();
 
@@ -297,11 +302,8 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
     {
         await using var scope = _host!.Services.CreateAsyncScope();
 
-        var handler = new GetEventQueryHandler(
-            new FakeCurrentUser(_creator),
-            scope.ServiceProvider.GetRequiredService<IEventsDbContext>());
-
-        return await handler.Handle(new GetEventQuery(id), CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ICommandHandler<GetEventQuery, EventDetails>>()
+            .Handle(new GetEventQuery(id), CancellationToken);
     }
 
     // The domain has no methods that add or remove members yet (#23).
