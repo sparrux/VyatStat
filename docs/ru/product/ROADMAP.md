@@ -43,7 +43,7 @@
 
 ### Этапы
 
-Сначала делается и вливается весь бэкенд версии, затем фронтенд. Задачи этапов — Issues в milestone [0.1.0](https://github.com/sparrux/VyatStat/milestone/1), этап указан в поле Stage проекта [VyatStat](https://github.com/users/sparrux/projects/8).
+Сначала делается и вливается весь бэкенд версии, затем фронтенд. Подготовка VPS и бэкапы — в самом конце, перед релизом. Задачи этапов — Issues в milestone [0.1.0](https://github.com/sparrux/VyatStat/milestone/1), этап указан в поле Stage проекта [VyatStat](https://github.com/users/sparrux/projects/8).
 
 **A. Бэкенд**
 
@@ -55,7 +55,7 @@
 | A4. Registration & members | Регистрация и заявки, добавление, удаление и выход членов |
 | A5. Roles & permissions | Собственные роли, права, назначение ролей |
 | A6. Lists & search | Списки с пагинацией, поиск по названию, сортировки, диапазон дат, «мои мероприятия» |
-| A1. Deploy | Делается после A6: пока в API нет функциональности, выкладывать нечего. Docker, compose, Caddy, подготовка VPS, release workflow, бэкапы. На VPS работает API (Scalar — только в Development) |
+| A1. Deploy | Docker, compose и Caddy сделаны после A6 (#12). Подготовка VPS, release workflow (#13) и бэкапы (#14) отложены: сервера пока нет, они делаются после фронтенда, перед релизом. Scalar на VPS недоступен, он только в Development |
 
 **B. Фронтенд** — после слияния бэкенда
 
