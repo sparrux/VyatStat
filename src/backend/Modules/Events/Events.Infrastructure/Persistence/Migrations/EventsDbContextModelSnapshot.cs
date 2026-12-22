@@ -178,7 +178,8 @@ namespace VyatStat.Events.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("name");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Permissions", "VyatStat.Events.Domain.Events.EventRole.Permissions#EventPermissions", b1 =>

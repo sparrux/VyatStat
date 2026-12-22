@@ -19,6 +19,20 @@ public sealed record EventPermissions
         CanManageRoles = true,
     };
 
+    /// <summary>Every right, for the rules that compare whole sets. A new flag must be added here too.</summary>
+    internal static readonly IReadOnlyList<Func<EventPermissions, bool>> Rights =
+    [
+        permissions => permissions.CanEditInfo,
+        permissions => permissions.CanPublish,
+        permissions => permissions.CanCancel,
+        permissions => permissions.CanChangeRegistrationStatus,
+        permissions => permissions.CanManageRegistrations,
+        permissions => permissions.CanAddActors,
+        permissions => permissions.CanRemoveActors,
+        permissions => permissions.CanAssignRoles,
+        permissions => permissions.CanManageRoles,
+    ];
+
     /// <summary>Name, description, schedule, privacy and registration policy.</summary>
     public bool CanEditInfo { get; init; }
 

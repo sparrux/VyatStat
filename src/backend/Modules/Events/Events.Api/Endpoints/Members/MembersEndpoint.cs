@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using VyatStat.Events.Api.Endpoints.Members.Requests;
 using VyatStat.Events.Application.Features.Members.Commands.AddMember;
+using VyatStat.Events.Application.Features.Members.Commands.AssignRoles;
 using VyatStat.Events.Application.Features.Members.Commands.LeaveEvent;
 using VyatStat.Events.Application.Features.Members.Commands.RemoveMember;
 using VyatStat.Events.Application.Features.Members.Queries.GetMembers;
@@ -30,6 +31,10 @@ static class MembersEndpoint
         members.MapDelete("/{memberId:guid}", RemoveMember)
             .WithName("RemoveMember")
             .WithSummary("Removes a member from an event");
+
+        members.MapPut("/{memberId:guid}/roles", AssignRoles)
+            .WithName("AssignRoles")
+            .WithSummary("Replaces the roles of a member");
 
         events.MapPost("/{eventId:guid}/leave", LeaveEvent)
             .WithName("LeaveEvent")
@@ -64,6 +69,19 @@ static class MembersEndpoint
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(new RemoveMemberCommand(eventId, memberId), cancellationToken);
+        return result.ToNoContent();
+    }
+
+    static async Task<Results<NoContent, ProblemHttpResult>> AssignRoles(
+        Guid eventId,
+        Guid memberId,
+        AssignRolesRequest request,
+        ICommandHandler<AssignRolesCommand> handler,
+        CancellationToken cancellationToken)
+    {
+        var command = new AssignRolesCommand(eventId, memberId, request.RoleIds);
+
+        var result = await handler.Handle(command, cancellationToken);
         return result.ToNoContent();
     }
 

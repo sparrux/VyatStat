@@ -49,6 +49,28 @@ public static class EventsErrorCodes
         // 409
         public const string AlreadyMember = "Events.Member.AlreadyMember";
         public const string CreatorCannotLeave = "Events.Member.CreatorCannotLeave";
+
+        // Validation
+        public const string RolesRequired = "Events.Member.RolesRequired";
+    }
+
+    public static class Role
+    {
+        // 403
+        public const string BeyondOwnPermissions = "Events.Role.BeyondOwnPermissions";
+
+        // 404
+        public const string NotFound = "Events.Role.NotFound";
+
+        // 409
+        public const string NameTaken = "Events.Role.NameTaken";
+        public const string BuiltIn = "Events.Role.BuiltIn";
+        public const string CreatorFixed = "Events.Role.CreatorFixed";
+
+        // Validation
+        public const string NameRequired = "Events.Role.NameRequired";
+        public const string NameTooLong = "Events.Role.NameTooLong";
+        public const string PermissionsRequired = "Events.Role.PermissionsRequired";
     }
 
     public static class Name

@@ -11,4 +11,6 @@ public static class EventConstraints
 
     /// <summary>The description is optional: an event without one has an empty string.</summary>
     public const int DescriptionMaxLength = 10_000;
+
+    public const int RoleNameMaxLength = 50;
 }

@@ -28,12 +28,23 @@ public sealed class EventRole : Entity, ISoftDeletable
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
+    internal static EventRole Custom(string name, EventPermissions permissions) =>
+        new(name, EventRoleKind.Custom, permissions);
+
     internal static EventRole Creator() => BuiltIn(EventRoleKind.Creator, EventPermissions.All);
 
     internal static EventRole Organizer() =>
         BuiltIn(EventRoleKind.Organizer, EventPermissions.All with { CanManageRoles = false });
 
     internal static EventRole Participant() => BuiltIn(EventRoleKind.Participant, EventPermissions.None);
+
+    internal void Edit(string name, EventPermissions permissions)
+    {
+        Name = name;
+        Permissions = permissions;
+    }
+
+    internal void Delete(DateTimeOffset now) => DeletedAt = now;
 
     static EventRole BuiltIn(EventRoleKind kind, EventPermissions permissions) =>
         new(kind.ToString(), kind, permissions);

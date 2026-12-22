@@ -70,6 +70,8 @@ public sealed class Event : AggregateRoot, ISoftDeletable
     /// <summary>All applications, the resolved ones too. A user has at most one pending application.</summary>
     public IReadOnlyCollection<Registration> Registrations => _registrations.AsReadOnly();
 
+    EventRole ParticipantRole => _roles.Single(role => role.Kind == EventRoleKind.Participant);
+
     bool IsReadOnly => Status is EventStatus.Completed or EventStatus.Cancelled;
 
     /// <summary>
@@ -389,6 +391,178 @@ public sealed class Event : AggregateRoot, ISoftDeletable
     }
 
     /// <summary>
+    /// Creates a custom role. The user can give it only the rights they have, or the right to manage roles would give
+    /// every other one.
+    /// </summary>
+    /// <remarks>The name is unique among the current roles, ignoring case.</remarks>
+    public ErrorOr<EventRole> CreateRole(string name, EventPermissions permissions, Guid userId, DateTimeOffset now)
+    {
+        var authorized = AuthorizeRoleChange(userId, granted => granted.CanManageRoles, now);
+        if (authorized.IsError)
+        {
+            return authorized.Errors;
+        }
+
+        name = name.Trim();
+        if (IsRoleNameTaken(name))
+        {
+            return RoleErrors.NameTaken;
+        }
+
+        if (!authorized.Value.CanChange(EventPermissions.None, permissions))
+        {
+            return RoleErrors.BeyondOwnPermissions;
+        }
+
+        var role = EventRole.Custom(name, permissions);
+        _roles.Add(role);
+
+        return role;
+    }
+
+    /// <summary>
+    /// Replaces the name and the rights of a role; the user can switch only the rights they have. A built-in role
+    /// keeps its name, and the creator role cannot be changed at all.
+    /// </summary>
+    public ErrorOr<Success> EditRole(
+        Guid roleId,
+        string name,
+        EventPermissions permissions,
+        Guid userId,
+        DateTimeOffset now)
+    {
+        var authorized = AuthorizeRoleChange(userId, granted => granted.CanManageRoles, now);
+        if (authorized.IsError)
+        {
+            return authorized.Errors;
+        }
+
+        if (FindRole(roleId) is not { } role)
+        {
+            return RoleErrors.NotFound;
+        }
+
+        if (role.Kind == EventRoleKind.Creator)
+        {
+            return RoleErrors.CreatorFixed;
+        }
+
+        name = name.Trim();
+        if (role.Kind != EventRoleKind.Custom && name != role.Name)
+        {
+            return RoleErrors.BuiltIn;
+        }
+
+        if (IsRoleNameTaken(name, except: role))
+        {
+            return RoleErrors.NameTaken;
+        }
+
+        if (!authorized.Value.CanChange(role.Permissions, permissions))
+        {
+            return RoleErrors.BeyondOwnPermissions;
+        }
+
+        role.Edit(name, permissions);
+
+        return Result.Success;
+    }
+
+    /// <summary>
+    /// Deletes a custom role softly. The members who had no other role become participants.
+    /// </summary>
+    public ErrorOr<Deleted> DeleteRole(Guid roleId, Guid userId, DateTimeOffset now)
+    {
+        var authorized = AuthorizeRoleChange(userId, granted => granted.CanManageRoles, now);
+        if (authorized.IsError)
+        {
+            return authorized.Errors;
+        }
+
+        if (FindRole(roleId) is not { } role)
+        {
+            return RoleErrors.NotFound;
+        }
+
+        if (role.Kind != EventRoleKind.Custom)
+        {
+            return RoleErrors.BuiltIn;
+        }
+
+        if (!authorized.Value.CanChange(role.Permissions, EventPermissions.None))
+        {
+            return RoleErrors.BeyondOwnPermissions;
+        }
+
+        role.Delete(now);
+        foreach (var actor in _actors.Where(actor => actor.DeletedAt is null && actor.Roles.Count == 0))
+        {
+            actor.SetRoles([ParticipantRole]);
+        }
+
+        return Result.Deleted;
+    }
+
+    /// <summary>
+    /// Replaces the roles of a member. The user can give and take away only the roles whose rights they all have;
+    /// nobody can give or take away the creator role.
+    /// </summary>
+    /// <param name="actorId">The member, maybe the user themselves.</param>
+    /// <param name="roleIds">All roles the member must have, at least one.</param>
+    /// <param name="userId">The user who assigns.</param>
+    /// <param name="now">The current time.</param>
+    public ErrorOr<Success> AssignRoles(
+        Guid actorId,
+        IReadOnlyCollection<Guid> roleIds,
+        Guid userId,
+        DateTimeOffset now)
+    {
+        var authorized = AuthorizeRoleChange(userId, granted => granted.CanAssignRoles, now);
+        if (authorized.IsError)
+        {
+            return authorized.Errors;
+        }
+
+        if (roleIds.Count == 0)
+        {
+            return MemberErrors.RolesRequired;
+        }
+
+        if (_actors.SingleOrDefault(found => found.Id == actorId && found.DeletedAt is null) is not { } actor)
+        {
+            return MemberErrors.NotFound;
+        }
+
+        var roles = new HashSet<EventRole>();
+        foreach (var roleId in roleIds)
+        {
+            if (FindRole(roleId) is not { } role)
+            {
+                return RoleErrors.NotFound;
+            }
+
+            roles.Add(role);
+        }
+
+        var changed = roles.ToHashSet();
+        changed.SymmetricExceptWith(actor.Roles.Select(assigned => assigned.Role));
+
+        if (changed.Any(role => role.Kind == EventRoleKind.Creator))
+        {
+            return RoleErrors.CreatorFixed;
+        }
+
+        if (!changed.All(role => authorized.Value.CanChange(EventPermissions.None, role.Permissions)))
+        {
+            return RoleErrors.BeyondOwnPermissions;
+        }
+
+        actor.SetRoles(roles);
+
+        return Result.Success;
+    }
+
+    /// <summary>
     /// Starts a published event whose start has come, closes the registration and rejects the pending applications;
     /// otherwise does nothing.
     /// </summary>
@@ -450,8 +624,7 @@ public sealed class Event : AggregateRoot, ISoftDeletable
 
     EventActor AddParticipant(Guid userId, DateTimeOffset now)
     {
-        var participant = _roles.Single(role => role.Kind == EventRoleKind.Participant);
-        var actor = new EventActor(userId, [participant], now);
+        var actor = new EventActor(userId, [ParticipantRole], now);
         _actors.Add(actor);
 
         return actor;
@@ -488,6 +661,27 @@ public sealed class Event : AggregateRoot, ISoftDeletable
             registration.Reject(reason, now);
         }
     }
+
+    // What every change of the roles starts with. Returns the member who makes it.
+    ErrorOr<EventActor> AuthorizeRoleChange(Guid userId, Func<EventPermissions, bool> permission, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permission)) is { } denied)
+        {
+            return denied;
+        }
+
+        return IsReadOnly ? EventErrors.ReadOnly : FindActor(userId)!;
+    }
+
+    bool IsRoleNameTaken(string name, EventRole? except = null) =>
+        _roles.Any(role => role != except
+            && role.DeletedAt is null
+            && role.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    EventRole? FindRole(Guid roleId) =>
+        _roles.SingleOrDefault(role => role.Id == roleId && role.DeletedAt is null);
 
     EventActor? FindActor(Guid userId) =>
         _actors.SingleOrDefault(actor => actor.UserId == userId && actor.DeletedAt is null);
