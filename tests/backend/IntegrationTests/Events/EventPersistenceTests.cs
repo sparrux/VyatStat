@@ -284,19 +284,50 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
     }
 
     [Fact]
-    public async Task FormerMember_AddingMembershipAgain_OnlyNewOneFound()
+    public async Task MemberWhoLeft_AddingAgain_OnlyNewMembershipFoundAndOldRowKept()
     {
         // Given
         var id = (await SaveNewEventAsync()).Id;
-        await ExecuteAsync($"UPDATE events.event_actors SET deleted_at = now() WHERE event_id = {id}");
+        var user = Guid.CreateVersion7();
+        await ChangeAsync(id, item => item.AddActor(user, _creator, _now).IsError.ShouldBeFalse());
+        await ChangeAsync(id, item => item.Leave(user, _now).IsError.ShouldBeFalse());
+        (await FindAsync(id)).ShouldNotBeNull().Actors.ShouldHaveSingleItem().UserId.ShouldBe(_creator);
 
         // When
-        var membershipId = await InsertMembershipAsync(id);
+        await ChangeAsync(id, item => item.AddActor(user, _creator, _now).IsError.ShouldBeFalse());
 
         // Then
-        var found = await FindAsync(id);
-        found.ShouldNotBeNull();
-        found.Actors.ShouldHaveSingleItem().Id.ShouldBe(membershipId);
+        var current = (await FindAsync(id)).ShouldNotBeNull().Actors.Single(actor => actor.UserId == user);
+        current.Roles.ShouldHaveSingleItem().Role.Kind.ShouldBe(EventRoleKind.Participant);
+        var rows = await InContextAsync(context => context.Set<EventActor>()
+            .IgnoreQueryFilters([QueryFilters.SoftDelete])
+            .Where(actor => actor.UserId == user)
+            .Select(actor => actor.DeletedAt)
+            .ToListAsync(CancellationToken));
+        rows.ShouldBe([_now, null], ignoreOrder: true);
+    }
+
+    // Two organizers add the same user, or one adds a user who is being approved at the same moment.
+    [Fact]
+    public async Task SameUserAddedTwiceAtOnce_Saving_SecondReturnsConflict()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        var user = Guid.CreateVersion7();
+
+        await InScopeAsync(async context =>
+        {
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+            await ChangeAsync(id, same => same.AddActor(user, _creator, _now).IsError.ShouldBeFalse());
+            item.AddActor(user, _creator, _now).IsError.ShouldBeFalse();
+
+            // When
+            var result = await context.Save(CancellationToken);
+            result.FirstError.Code.ShouldBe("Common.ConcurrentChange");
+        });
+
+        // Then
+        (await FindAsync(id)).ShouldNotBeNull().Actors.Count(actor => actor.UserId == user).ShouldBe(1);
     }
 
     [Fact]
@@ -388,7 +419,7 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
             .Handle(new GetEventQuery(id), CancellationToken);
     }
 
-    // The domain has no methods that add or remove members yet (#23).
+    // Around the domain, which refuses a second membership itself.
     async Task<Guid> InsertMembershipAsync(Guid eventId)
     {
         var id = Guid.CreateVersion7();
@@ -402,6 +433,12 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
 
     Task<int> ExecuteAsync(FormattableString sql) =>
         InContextAsync(context => context.Database.ExecuteSqlInterpolatedAsync(sql, CancellationToken));
+
+    Task ChangeAsync(Guid id, Action<Event> change) => InScopeAsync(async context =>
+    {
+        change(await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken));
+        (await context.Save(CancellationToken)).IsError.ShouldBeFalse();
+    });
 
     // Each call is a new scope and a new DbContext, like one request.
     async Task InScopeAsync(Func<IEventsDbContext, Task> action)
