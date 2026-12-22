@@ -196,10 +196,6 @@ playwright/.auth/
 storybook-static/
 *storybook.log
 
-# Сгенерированный API-клиент (собирается из OpenAPI в tools/generators)
-# Раскомментировать, если решим не коммитить сгенерированный код:
-# src/frontend/projects/app/src/app/api/
-
 
 # -----------------------------------------------------------------------------
 # Docker / инфраструктура

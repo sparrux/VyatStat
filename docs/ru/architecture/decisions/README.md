@@ -33,3 +33,4 @@
 | 025 | [Права члена мероприятия проверяет агрегат Event](ADR-025-permissions-in-event-aggregate.md) | Принято |
 | 026 | [Одновременные изменения мероприятия: оптимистическая блокировка](ADR-026-optimistic-concurrency.md) | Принято |
 | 027 | [Обработчики работают с интерфейсом DbContext модуля](ADR-027-module-dbcontext-interfaces.md) | Принято |
+| 028 | [API-клиент фронтенда генерирует Orval](ADR-028-api-client-orval.md) | Принято |

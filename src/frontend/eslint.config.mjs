@@ -12,7 +12,8 @@ const selectors = (prefix) => ({
 });
 
 export default defineConfig(
-  globalIgnores(['.angular/', 'dist/', 'coverage/']),
+  // api/ is generated (tools/generators/api-client)
+  globalIgnores(['.angular/', 'dist/', 'coverage/', 'projects/app/src/app/api/']),
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     files: ['**/*.mjs'],
