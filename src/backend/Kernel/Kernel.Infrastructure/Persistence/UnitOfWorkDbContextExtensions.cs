@@ -1,5 +1,6 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using VyatStat.Kernel.Application.Persistence;
 
 namespace VyatStat.Kernel.Infrastructure.Persistence;
@@ -8,7 +9,7 @@ namespace VyatStat.Kernel.Infrastructure.Persistence;
 public static class UnitOfWorkDbContextExtensions
 {
     /// <summary>
-    /// Saves the changes and turns a concurrency conflict into <see cref="PersistenceErrors.ConcurrentChange"/>.
+    /// Saves the changes and turns a concurrency conflict or a violated unique index into <see cref="PersistenceErrors.ConcurrentChange"/>.
     /// </summary>
     /// <remarks>
     /// <see cref="ModuleDbContext"/> calls it in <see cref="IUnitOfWork.Save"/>; a context that cannot derive from it
@@ -30,6 +31,12 @@ public static class UnitOfWorkDbContextExtensions
         }
         catch (DbUpdateConcurrencyException)
         {
+            return PersistenceErrors.ConcurrentChange;
+        }
+        catch (DbUpdateException exception)
+            when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Handlers check uniqueness before they save, so another request has just inserted the same.
             return PersistenceErrors.ConcurrentChange;
         }
     }

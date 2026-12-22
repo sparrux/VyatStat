@@ -1,8 +1,10 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using VyatStat.Kernel.Api;
+using VyatStat.Kernel.Api.Requests;
 using VyatStat.Kernel.Api.Responses;
 
 namespace VyatStat.UnitTests.Kernel.Api;
@@ -24,6 +26,9 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
         _app.MapGet("/api/samples/{sampleId:guid}", (Guid sampleId) => TypedResults.Ok(new Sample(
                 sampleId, SampleStatus.InProgress, null, DateTimeOffset.UnixEpoch, null, 0)))
             .WithName("GetSample");
+        _app.MapGet("/api/samples", (EnumParameter<SampleStatus>? status = null, string? search = null) =>
+                TypedResults.Ok(status is null ? "none" : status.Value.Value.ToString()))
+            .WithName("GetSamples");
         await _app.StartAsync();
 
         var json = await _app.GetTestClient().GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative));
@@ -51,6 +56,41 @@ public sealed class OpenApiDocumentTests : IAsyncLifetime
 
         schema.GetProperty("type").GetString().ShouldBe("string");
         Strings(schema.GetProperty("enum")).ShouldBe(["draft", "inProgress"]);
+    }
+
+    [Fact]
+    public void EnumQueryParameter_Generating_IsStringSchemaWithCamelCaseValues()
+    {
+        var parameters = _document.GetProperty("paths").GetProperty("/api/samples").GetProperty("get")
+            .GetProperty("parameters").EnumerateArray()
+            .ToDictionary(item => item.GetProperty("name").GetString()!, item => item.GetProperty("schema"));
+
+        parameters["status"].GetProperty("type").GetString().ShouldBe("string");
+        Strings(parameters["status"].GetProperty("enum")).ShouldBe(["draft", "inProgress"]);
+        parameters["search"].TryGetProperty("enum", out _).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("", "\"none\"")]
+    [InlineData("?status=inProgress", "\"InProgress\"")]
+    public async Task EnumQueryParameter_Requesting_CamelCaseNameIsRead(string query, string expected)
+    {
+        var body = await _app.GetTestClient().GetStringAsync(
+            new Uri($"/api/samples{query}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        body.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("InProgress")]
+    [InlineData("1")]
+    [InlineData("lost")]
+    public async Task OtherTextOfEnumQueryParameter_Requesting_ReturnsBadRequest(string text)
+    {
+        using var response = await _app.GetTestClient().GetAsync(
+            new Uri($"/api/samples?status={text}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
