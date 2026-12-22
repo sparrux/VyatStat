@@ -14,7 +14,7 @@
 3. **Создание миграции** — инструментом `dotnet-ef`, версия закреплена в `.config/dotnet-tools.json`:
 
    ```bash
-   dotnet ef migrations add <Имя> --project src/backend/Modules/<Модуль>/<Модуль>.Infrastructure --startup-project src/backend/Api
+   dotnet ef migrations add <Имя> --project src/backend/Modules/<Модуль>/<Модуль>.Infrastructure --startup-project src/backend/Api --context <Контекст>
    ```
 
    Для первой миграции модуля добавляется `--output-dir Persistence/Migrations`; следующие EF кладёт рядом с ней.

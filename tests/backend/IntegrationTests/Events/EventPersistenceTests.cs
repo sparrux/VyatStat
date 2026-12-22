@@ -426,6 +426,28 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         values.ShouldBe("Draft Private Closed Auto");
     }
 
+    // The index serves the search only if its operator class fits ILIKE. A small table is read in other
+    // ways, so they are turned off; the settings are gone when the connection returns to the pool.
+    [Fact]
+    public async Task SearchByPartOfName_Explaining_UsesTrigramIndex()
+    {
+        // When
+        var plan = await InContextAsync(async context =>
+        {
+            await context.Database.OpenConnectionAsync(CancellationToken);
+            await context.Database.ExecuteSqlAsync(
+                $"SET enable_seqscan = off; SET enable_indexscan = off; SET enable_indexonlyscan = off",
+                CancellationToken);
+
+            return await context.Database
+                .SqlQuery<string>($"EXPLAIN SELECT id FROM events.events WHERE name ILIKE '%hike%'")
+                .ToListAsync(CancellationToken);
+        });
+
+        // Then
+        plan.ShouldContain(line => line.Contains("ix_events_name", StringComparison.Ordinal));
+    }
+
     static EventRole CustomRole(Event item) => item.Roles.Single(role => role.Kind == EventRoleKind.Custom);
 
     static Schedule ScheduleFrom(DateTime localStart) =>
