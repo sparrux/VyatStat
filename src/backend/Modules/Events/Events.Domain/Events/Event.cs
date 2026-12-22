@@ -70,6 +70,8 @@ public sealed class Event : AggregateRoot, ISoftDeletable
     /// <summary>All applications, the resolved ones too. A user has at most one pending application.</summary>
     public IReadOnlyCollection<Registration> Registrations => _registrations.AsReadOnly();
 
+    bool IsReadOnly => Status is EventStatus.Completed or EventStatus.Cancelled;
+
     /// <summary>
     /// Creates a draft with the built-in roles. The user becomes its first member, the creator and an organizer.
     /// </summary>
@@ -125,7 +127,7 @@ public sealed class Event : AggregateRoot, ISoftDeletable
             return denied;
         }
 
-        if (Status is EventStatus.Completed or EventStatus.Cancelled)
+        if (IsReadOnly)
         {
             return EventErrors.ReadOnly;
         }
@@ -331,6 +333,62 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         Decide(registrationId, userId, now, registration => registration.Reject(RejectionReason.ByOrganizer, now));
 
     /// <summary>
+    /// Adds a user as a participant without an application. A pending application of the user is approved.
+    /// </summary>
+    /// <param name="newUserId">The user to add. The caller checks that the user exists.</param>
+    /// <param name="userId">The user who adds.</param>
+    /// <param name="now">The current time.</param>
+    public ErrorOr<EventActor> AddActor(Guid newUserId, Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permissions => permissions.CanAddActors)) is { } denied)
+        {
+            return denied;
+        }
+
+        if (IsReadOnly)
+        {
+            return EventErrors.ReadOnly;
+        }
+
+        if (FindActor(newUserId) is not null)
+        {
+            return MemberErrors.AlreadyMember;
+        }
+
+        return FindPendingRegistration(newUserId) is { } registration
+            ? Admit(registration, now)
+            : AddParticipant(newUserId, now);
+    }
+
+    /// <summary>Removes any member except the creator. The user may apply again.</summary>
+    public ErrorOr<Deleted> RemoveActor(Guid actorId, Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, actor => actor.Can(permissions => permissions.CanRemoveActors)) is { } denied)
+        {
+            return denied;
+        }
+
+        return EndMembership(_actors.SingleOrDefault(actor => actor.Id == actorId && actor.DeletedAt is null), now);
+    }
+
+    /// <summary>Ends the membership of the user. The creator can only delete the event.</summary>
+    public ErrorOr<Deleted> Leave(Guid userId, DateTimeOffset now)
+    {
+        ApplyTimeTransitions(now);
+
+        if (Authorize(userId, _ => true) is { } denied)
+        {
+            return denied;
+        }
+
+        return EndMembership(FindActor(userId), now);
+    }
+
+    /// <summary>
     /// Starts a published event whose start has come, closes the registration and rejects the pending applications;
     /// otherwise does nothing.
     /// </summary>
@@ -383,11 +441,43 @@ public sealed class Event : AggregateRoot, ISoftDeletable
         return Result.Success;
     }
 
-    void Admit(Registration registration, DateTimeOffset now)
+    EventActor Admit(Registration registration, DateTimeOffset now)
     {
         registration.Approve(now);
+
+        return AddParticipant(registration.UserId, now);
+    }
+
+    EventActor AddParticipant(Guid userId, DateTimeOffset now)
+    {
         var participant = _roles.Single(role => role.Kind == EventRoleKind.Participant);
-        _actors.Add(new EventActor(registration.UserId, [participant], now));
+        var actor = new EventActor(userId, [participant], now);
+        _actors.Add(actor);
+
+        return actor;
+    }
+
+    ErrorOr<Deleted> EndMembership(EventActor? actor, DateTimeOffset now)
+    {
+        // The members of a finished event are its history.
+        if (IsReadOnly)
+        {
+            return EventErrors.ReadOnly;
+        }
+
+        if (actor is null)
+        {
+            return MemberErrors.NotFound;
+        }
+
+        if (actor.IsCreator)
+        {
+            return MemberErrors.CreatorCannotLeave;
+        }
+
+        actor.Delete(now);
+
+        return Result.Deleted;
     }
 
     void EndRegistration(RejectionReason reason, DateTimeOffset now)

@@ -33,4 +33,5 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/events-persistence`](feature/events-persistence/) | #19 | Done |
 | [`feature/events-lifecycle-api`](feature/events-lifecycle-api/) | #20 | Done |
 | [`feature/kernel-module-dbcontext-interfaces`](feature/kernel-module-dbcontext-interfaces/) | #54 | Done |
-| [`feature/events-registrations`](feature/events-registrations/) | #22 | In review |
+| [`feature/events-registrations`](feature/events-registrations/) | #22 | Done |
+| [`feature/events-members`](feature/events-members/) | #23 | In review |

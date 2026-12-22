@@ -73,6 +73,8 @@
 
 **Методы регистрации:** `OpenRegistration(userId, now)` — только в статусе `Published` и при `StartsAt > now`; `CloseRegistration(userId, now)` — прекращает приём новых заявок, заявки в `Pending` остаются. Повторный вызов обоих ничего не меняет.
 
+**Методы состава:** `AddActor(newUserId, userId, now)` — добавляет участника без заявки, а его заявку в `Pending` одобряет; `RemoveActor(actorId, userId, now)` — удаляет любого члена, кроме Создателя; `Leave(userId, now)` — выход. В статусах `Completed` и `Cancelled` состав не меняется. Существование добавляемого пользователя проверяет обработчик команды через `IUserDirectory`.
+
 ## Value Objects и перечисления
 
 **EventRoleKind** — `Creator`, `Organizer`, `Participant` (встроенные), `Custom` (созданные членами мероприятия).
