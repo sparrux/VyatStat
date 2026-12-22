@@ -24,6 +24,11 @@ if (InviteCodeCli.IsInvoked(args))
     InviteCodeCli.ConfigureLogging(builder.Logging);
 }
 
+if (ContractGeneration.IsRunning)
+{
+    ContractGeneration.RemoveHostedServices(builder.Services);
+}
+
 var app = builder.Build();
 
 if (InviteCodeCli.IsInvoked(args))

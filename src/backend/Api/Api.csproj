@@ -2,9 +2,12 @@
 
   <PropertyGroup>
     <RootNamespace>VyatStat.Api</RootNamespace>
+    <!-- Only tools/generators/api-client writes the OpenAPI document, not every build -->
+    <OpenApiGenerateDocumentsOnBuild Condition="'$(OpenApiGenerateDocumentsOnBuild)' == ''">false</OpenApiGenerateDocumentsOnBuild>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" PrivateAssets="all" />
     <PackageReference Include="Scalar.AspNetCore" />
     <!-- dotnet ef uses the host as the startup project of every module's migrations -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />

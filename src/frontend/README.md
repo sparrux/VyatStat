@@ -16,6 +16,9 @@ packages and starts the database, the API and this dev server on `http://localho
 | `pnpm build`        | Production build of the application and the library into `dist/`                |
 | `pnpm format`       | Formats the code with Prettier                                                  |
 | `pnpm format:check` | Checks the formatting                                                           |
+| `pnpm api:generate` | Regenerates the API client from the backend endpoints; needs the .NET SDK       |
+
+`projects/app/src/app/api` is generated: after a change of the API run `pnpm api:generate` and commit the result.
 
 The API issues only `Secure` cookies. Chrome and Firefox accept them on `http://localhost`, Safari does not: use another
 browser for development.

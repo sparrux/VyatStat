@@ -18,9 +18,10 @@
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
   </ItemGroup>
 
-  <!-- Kernel.Api and the host: the OpenAPI document (10.x matches net10.0) and the Scalar UI -->
+  <!-- Kernel.Api and the host: the OpenAPI document (10.x matches net10.0), its export for the API client and the Scalar UI -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
