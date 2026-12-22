@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using VyatStat.Events.Application.Features.Events;
 using VyatStat.Events.Domain.Events;
 using VyatStat.Events.Infrastructure.Persistence;
 using VyatStat.Kernel.Infrastructure.BackgroundJobs;
@@ -56,7 +57,9 @@ sealed class EventTransitionsJob(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var item = await context.Events.FirstOrDefaultAsync(found => found.Id == id, cancellationToken);
+        var item = await context.Events
+            .WithParts()
+            .FirstOrDefaultAsync(found => found.Id == id, cancellationToken);
         if (item is null)
         {
             return;

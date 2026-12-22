@@ -25,6 +25,7 @@ sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property<uint>("Version").HasColumnName("xmin").IsRowVersion();
 
         builder.HasMany(item => item.Roles).WithOne().HasForeignKey("EventId").IsRequired();
+        builder.HasMany(item => item.Registrations).WithOne().HasForeignKey("EventId").IsRequired();
         builder.HasMany(item => item.Actors).WithOne().HasForeignKey("EventId").IsRequired();
     }
 }

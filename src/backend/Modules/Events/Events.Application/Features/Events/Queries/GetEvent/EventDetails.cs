@@ -13,6 +13,7 @@ namespace VyatStat.Events.Application.Features.Events.Queries.GetEvent;
 /// <param name="RegistrationPolicy">How applications are approved.</param>
 /// <param name="CreatedAt">When the event was created.</param>
 /// <param name="Access">What the current user may do.</param>
+/// <param name="OwnRegistration">The latest application of the current user; null if there was none.</param>
 public sealed record EventDetails(
     Guid Id,
     string Name,
@@ -23,13 +24,27 @@ public sealed record EventDetails(
     EventRegistrationStatus RegistrationStatus,
     EventRegistrationPolicy RegistrationPolicy,
     DateTimeOffset CreatedAt,
-    EventAccess Access);
+    EventAccess Access,
+    OwnRegistration? OwnRegistration);
 
 /// <summary>The schedule: the moments in UTC and the time zone of the place (ADR-019).</summary>
 /// <param name="StartsAt">The start.</param>
 /// <param name="EndsAt">The end.</param>
 /// <param name="TimeZoneId">The IANA time zone of the place.</param>
 public sealed record EventSchedule(DateTimeOffset StartsAt, DateTimeOffset EndsAt, string TimeZoneId);
+
+/// <summary>An application of the current user.</summary>
+/// <param name="Id">The application id.</param>
+/// <param name="Status">The status.</param>
+/// <param name="CreatedAt">When the application was submitted.</param>
+/// <param name="ResolvedAt">When it was approved, rejected or cancelled; null while it is pending.</param>
+/// <param name="RejectionReason">Why it was rejected; null for any other status.</param>
+public sealed record OwnRegistration(
+    Guid Id,
+    RegistrationStatus Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ResolvedAt,
+    RejectionReason? RejectionReason);
 
 /// <summary>
 /// The rights of the current user in the event, from all of the user's roles. They do not depend on the status: a user

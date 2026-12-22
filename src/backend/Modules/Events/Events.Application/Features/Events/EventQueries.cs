@@ -9,19 +9,20 @@ static class EventQueries
     public static IQueryable<Event> VisibleTo(this IQueryable<Event> events, Guid userId) =>
         events.Where(item =>
             item.Actors.Any(actor => actor.UserId == userId)
+            || item.Registrations.Any(registration =>
+                registration.UserId == userId && registration.Status == RegistrationStatus.Pending)
             || (item.Privacy == EventPrivacy.Public && item.Status != EventStatus.Draft));
 
     /// <summary>
-    /// Loads the members with their roles. Every method of <see cref="Event"/> that checks the rights of a user needs
-    /// them: without them the user looks like a stranger and gets <see cref="EventErrors.NotFound"/> or
-    /// <see cref="EventErrors.Forbidden"/>.
+    /// Loads the whole aggregate: members, roles and applications. Every command needs it, whatever it does: without
+    /// the members the user looks like a stranger, and without the applications a due start (ADR-009) would leave them
+    /// pending.
     /// </summary>
-    /// <remarks>
-    /// <see cref="Event.Roles"/> then has only the roles some member has, not all roles of the event.
-    /// </remarks>
-    // Split: one query would repeat the event with its description for every role of every member.
-    public static IQueryable<Event> WithMembers(this IQueryable<Event> events) =>
+    // Split: one query would repeat the event with its description for every role, member and application.
+    public static IQueryable<Event> WithParts(this IQueryable<Event> events) =>
         events
+            .Include(item => item.Roles)
+            .Include(item => item.Registrations)
             .Include(item => item.Actors)
             .ThenInclude(actor => actor.Roles)
             .ThenInclude(assigned => assigned.Role)

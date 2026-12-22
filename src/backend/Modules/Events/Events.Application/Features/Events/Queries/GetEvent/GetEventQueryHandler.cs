@@ -33,6 +33,17 @@ sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext con
                     .SelectMany(actor => actor.Roles)
                     .Select(assigned => new UserRole(assigned.Role.Kind, assigned.Role.Permissions))
                     .ToList(),
+                OwnRegistration = item.Registrations
+                    .Where(registration => registration.UserId == userId)
+                    .OrderByDescending(registration => registration.CreatedAt)
+                    .ThenByDescending(registration => registration.Id)
+                    .Select(registration => new OwnRegistration(
+                        registration.Id,
+                        registration.Status,
+                        registration.CreatedAt,
+                        registration.ResolvedAt,
+                        registration.RejectionReason))
+                    .FirstOrDefault(),
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -48,7 +59,8 @@ sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext con
                 found.RegistrationStatus,
                 found.RegistrationPolicy,
                 found.CreatedAt,
-                AccessOf(found.Roles));
+                AccessOf(found.Roles),
+                found.OwnRegistration);
     }
 
     static EventAccess AccessOf(List<UserRole> roles)

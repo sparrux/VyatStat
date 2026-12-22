@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using VyatStat.Events.Api.Endpoints.Events;
+using VyatStat.Events.Api.Endpoints.Registrations;
 
 namespace VyatStat.Events.Api.Endpoints;
 
@@ -17,6 +18,8 @@ public static class EventsEndpoints
 
         EventEndpoint.Map(events);
         EventLifecycleEndpoint.Map(events);
+        RegistrationStatusEndpoint.Map(events);
+        RegistrationsEndpoint.Map(events);
 
         return api;
     }

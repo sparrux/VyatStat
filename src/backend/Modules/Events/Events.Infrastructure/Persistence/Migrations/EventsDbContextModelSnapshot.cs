@@ -231,6 +231,53 @@ namespace VyatStat.Events.Infrastructure.Persistence.Migrations
                     b.ToTable("event_roles", "events");
                 });
 
+            modelBuilder.Entity("VyatStat.Events.Domain.Events.Registration", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_registrations");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_registrations_event_id");
+
+                    b.HasIndex("EventId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_registrations_event_id_user_id")
+                        .HasFilter("status = 'Pending'");
+
+                    b.ToTable("registrations", "events");
+                });
+
             modelBuilder.Entity("VyatStat.Events.Domain.Events.EventActor", b =>
                 {
                     b.HasOne("VyatStat.Events.Domain.Events.Event", null)
@@ -270,9 +317,21 @@ namespace VyatStat.Events.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_event_roles_events_event_id");
                 });
 
+            modelBuilder.Entity("VyatStat.Events.Domain.Events.Registration", b =>
+                {
+                    b.HasOne("VyatStat.Events.Domain.Events.Event", null)
+                        .WithMany("Registrations")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_registrations_events_event_id");
+                });
+
             modelBuilder.Entity("VyatStat.Events.Domain.Events.Event", b =>
                 {
                     b.Navigation("Actors");
+
+                    b.Navigation("Registrations");
 
                     b.Navigation("Roles");
                 });
