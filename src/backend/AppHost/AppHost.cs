@@ -26,4 +26,11 @@ builder.AddDotnetProject("invite-code", "../Api/Api.csproj", options => options.
     .WaitFor(api)
     .WithExplicitStart();
 
+// The Angular dev server. Its proxy (proxy.conf.mjs) sends /api to the address of the API passed by the reference.
+builder.AddJavaScriptApp("web", "../../frontend", "start")
+    .WithPnpm()
+    .WithHttpEndpoint(port: 4200, env: "PORT")
+    .WithReference(api)
+    .WaitFor(api);
+
 builder.Build().Run();
