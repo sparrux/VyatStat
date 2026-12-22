@@ -8,7 +8,7 @@ using VyatStat.Identity.Application.Features.Users.Queries.GetCurrentUser;
 using VyatStat.Identity.Application.Features.Users.Queries.GetUsers;
 using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Kernel.Application.Pagination;
-using VyatStat.Kernel.Infrastructure.Persistence;
+using VyatStat.Kernel.Application.Persistence;
 
 namespace VyatStat.Identity.Infrastructure.Services;
 
@@ -45,7 +45,7 @@ sealed class UserAccounts(UserManager<User> userManager, ILogger<UserAccounts> l
             .AsNoTracking()
             .Where(user => user.Id == id)
             .Select(user => new UserDetails(user.Id, user.UserName!, user.Nickname, user.Email))
-            .SingleAsync(cancellationToken);
+            .FirstAsync(cancellationToken);
 
     public Task<PagedResult<UserSummary>> Find(
         string? search,

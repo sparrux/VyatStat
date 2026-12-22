@@ -1,7 +1,9 @@
+using ErrorOr;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using VyatStat.Identity.Application;
 using VyatStat.Identity.Domain.Invites;
 using VyatStat.Identity.Infrastructure.Models;
 using VyatStat.Kernel.Infrastructure.Persistence;
@@ -13,7 +15,7 @@ namespace VyatStat.Identity.Infrastructure.Persistence;
 /// Identity (users without roles) instead of <see cref="ModuleDbContext"/>, so it applies the module conventions itself.
 /// </summary>
 public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbContext> options)
-    : IdentityUserContext<User, Guid>(options), IModuleDbContext, IDataProtectionKeyContext
+    : IdentityUserContext<User, Guid>(options), IModuleDbContext, IIdentityDbContext, IDataProtectionKeyContext
 {
     /// <inheritdoc />
     public static string Schema => "identity";
@@ -21,7 +23,12 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     /// <summary>The Data Protection keys of the application (ADR-021).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-    internal DbSet<RegistrationInvite> RegistrationInvites => Set<RegistrationInvite>();
+    // Explicit: the context is public for the host, the invites are not.
+    DbSet<RegistrationInvite> IIdentityDbContext.RegistrationInvites => Set<RegistrationInvite>();
+
+    /// <inheritdoc />
+    public Task<ErrorOr<Success>> Save(CancellationToken cancellationToken) =>
+        this.SaveUnitOfWorkAsync(cancellationToken);
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder builder)

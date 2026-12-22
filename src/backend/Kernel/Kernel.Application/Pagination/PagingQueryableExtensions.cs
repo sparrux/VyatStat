@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using VyatStat.Kernel.Application.Pagination;
 
-namespace VyatStat.Kernel.Infrastructure.Persistence;
+namespace VyatStat.Kernel.Application.Pagination;
 
 /// <summary>Reads one page of a query.</summary>
 public static class PagingQueryableExtensions

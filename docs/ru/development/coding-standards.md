@@ -22,7 +22,7 @@
   Events.Application/
   └── Features/
       └── Events/
-          ├── Abstractions/
+          ├── EventQueries.cs
           ├── Commands/
           │   └── PublishEvent/
           │       ├── PublishEventCommand.cs
@@ -167,8 +167,12 @@
 
 ## EF Core
 
-- `DbContext` модуля наследует `ModuleDbContext` из `Kernel.Infrastructure` и реализует `IModuleDbContext` со своей схемой: `public static string Schema => "events";`, та же схема передаётся в конструктор `ModuleDbContext`. Регистрация — `builder.AddModuleDbContext<TContext>()`: строка подключения `vyatstat`, имена в snake_case, таблица истории миграций в схеме модуля, интерцепторы доменных событий и мягкого удаления, миграции при запуске (ADR-023). Контекст, который не может наследовать `ModuleDbContext` (Identity), реализует `IModuleDbContext`, сам задаёт схему и вызывает `modelBuilder.ApplyKernelConventions()`.
-- Изменения сохраняются только через `SaveChangesAsync`.
+- `DbContext` модуля наследует `ModuleDbContext` из `Kernel.Infrastructure` и реализует `IModuleDbContext` со своей схемой: `public static string Schema => "events";`, та же схема передаётся в конструктор `ModuleDbContext`. Регистрация — `builder.AddModuleDbContext<TContext>()`: строка подключения `vyatstat`, имена в snake_case, таблица истории миграций в схеме модуля, интерцепторы доменных событий и мягкого удаления, миграции при запуске (ADR-023). Контекст, который не может наследовать `ModuleDbContext` (Identity), реализует `IModuleDbContext`, сам задаёт схему, вызывает `modelBuilder.ApplyKernelConventions()` и реализует `IUnitOfWork.Save` через `SaveUnitOfWorkAsync()`.
+- Обработчики работают с интерфейсом `I<Module>DbContext` из `Application` (ADR-027), репозиториев нет. В интерфейсе — `DbSet` только для корней агрегатов.
+- Обработчик сохраняет изменения через `Save` и возвращает его ошибку. `SaveChangesAsync` вызывает только инфраструктура.
+- Что загрузить вместе с агрегатом, обработчик указывает явно методом расширения (`WithMembers()`), без `AutoInclude`. Методам `Event`, которые проверяют права, нужны члены с ролями.
+- Общие части запросов — методы расширения `IQueryable` в папке фичи (`EventQueries`).
+- Поиск по `Id` — `FirstOrDefaultAsync` (или `FirstAsync`, если запись обязана быть): ключ уникален, проверять это запросом незачем. `SingleOrDefaultAsync` — там, где запись должна быть одна, но БД этого не гарантирует (приглашение на регистрацию). `First` по неуникальному условию — только вместе с `OrderBy`.
 - Перечисления `ModuleDbContext` хранит строкой, поэтому переименование значения требует миграции данных.
 - `Id` сущностей создаёт домен, EF Core их не генерирует (`ApplyKernelConventions`).
 - Value object — `ComplexProperty`, а не owned-сущность. Конструктор EF Core такое значение не примет, поэтому сущности нужен закрытый конструктор без него.

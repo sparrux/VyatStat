@@ -1,4 +1,6 @@
+using ErrorOr;
 using Microsoft.EntityFrameworkCore;
+using VyatStat.Kernel.Application.Persistence;
 
 namespace VyatStat.Kernel.Infrastructure.Persistence;
 
@@ -24,15 +26,20 @@ namespace VyatStat.Kernel.Infrastructure.Persistence;
 /// <para>
 /// Register the context with <see cref="HostApplicationBuilderExtensions.AddModuleDbContext{TContext}"/>: it adds the
 /// interceptors that dispatch domain events and turn deletes into soft deletes. A context that cannot derive from this
-/// type (Identity derives from <c>IdentityDbContext</c>) implements <see cref="IModuleDbContext"/>, sets the default
-/// schema and calls <see cref="ModelBuilderExtensions.ApplyKernelConventions"/> itself.
+/// type (Identity derives from <c>IdentityUserContext</c>) implements <see cref="IModuleDbContext"/> and
+/// <see cref="IUnitOfWork"/>, sets the default schema and calls
+/// <see cref="ModelBuilderExtensions.ApplyKernelConventions"/> itself.
 /// </para>
 /// </remarks>
 /// <param name="options">The options of the derived context.</param>
 /// <param name="schema">The schema of the module, <see cref="IModuleDbContext.Schema"/> of the derived context.</param>
-public abstract class ModuleDbContext(DbContextOptions options, string schema) : DbContext(options)
+public abstract class ModuleDbContext(DbContextOptions options, string schema) : DbContext(options), IUnitOfWork
 {
     const int EnumMaxLength = 50;
+
+    /// <inheritdoc />
+    public Task<ErrorOr<Success>> Save(CancellationToken cancellationToken) =>
+        this.SaveUnitOfWorkAsync(cancellationToken);
 
     /// <summary>
     /// Stores every enum as its name: readable in SQL, and the order of the values in the code does not matter.

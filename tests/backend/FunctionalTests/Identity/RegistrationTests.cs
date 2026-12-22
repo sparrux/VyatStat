@@ -77,18 +77,45 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
     public async Task LoginTakenInOtherLetterCase_Registering_ReturnsLoginTaken()
     {
         // Given
+        using var owner = await api.CreateCsrfClient();
+        var login = await api.RegisterNewUser(owner);
         using var client = await api.CreateCsrfClient();
         var code = await api.GenerateInviteCode();
-        var login = IdentityApi.NewLogin();
-        using var first = await client.PostAsJsonAsync(IdentityApi.Register, IdentityApi.RegistrationForm(code, login), Cancellation);
 
         // When
         using var response = await client.PostAsJsonAsync(IdentityApi.Register, IdentityApi.RegistrationForm(code, login.ToUpperInvariant()), Cancellation);
 
         // Then
-        first.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await response.ReadErrorCode()).ShouldBe("Identity.Login.Taken");
+        (await client.StatusOfMe()).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    // An empty form field means no email.
+    [Theory]
+    [InlineData("user@example.com", "user@example.com")]
+    [InlineData("", null)]
+    public async Task OptionalEmail_Registering_IsStoredUnlessEmpty(string email, string? expected)
+    {
+        // Given
+        using var client = await api.CreateCsrfClient();
+        var code = await api.GenerateInviteCode();
+        var form = new
+        {
+            inviteCode = code,
+            login = IdentityApi.NewLogin(),
+            password = IdentityApi.Password,
+            nickname = "Тестер",
+            email,
+        };
+
+        // When
+        using var response = await client.PostAsJsonAsync(IdentityApi.Register, form, Cancellation);
+
+        // Then
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var me = await client.GetAsync(IdentityApi.Me, Cancellation);
+        (await me.ReadJson()).GetProperty("email").GetString().ShouldBe(expected);
     }
 
     [Fact]

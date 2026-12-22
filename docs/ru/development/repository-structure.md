@@ -46,7 +46,7 @@ VyatStat/
 │   │   ├── Api/                           # хост: точка сборки модулей, Program.cs, CLI-команды
 │   │   ├── Kernel/                        # общий фундамент, без бизнес-логики
 │   │   │   ├── Kernel.Domain/             # AggregateRoot, Entity, доменные события, ISoftDeletable
-│   │   │   ├── Kernel.Application/        # интерфейсы CQRS, pipeline, хелперы для ErrorOr
+│   │   │   ├── Kernel.Application/        # интерфейсы CQRS, pipeline, IUnitOfWork, страницы списков
 │   │   │   ├── Kernel.Infrastructure/     # база для EF, фоновые задачи
 │   │   │   └── Kernel.Api/                # ErrorOr → HTTP-ответы, фильтры, общие типы ответов (ADR-012)
 │   │   └── Modules/
@@ -120,6 +120,7 @@ Identity/
 │   └── Users/
 ├── Identity.Application/
 │   ├── IdentityErrorCodes.cs              # все коды ошибок модуля в одном месте
+│   ├── IIdentityDbContext.cs              # БД модуля для обработчиков (ADR-027)
 │   └── Features/
 │       └── Users/                         # папка на область
 │           ├── UserErrors.cs              # ошибки ErrorOr области, коды — из IdentityErrorCodes
@@ -144,7 +145,7 @@ Identity/
 ```
 
 - Если ошибки возвращает сам домен, `<Module>ErrorCodes.cs` лежит в корне `<Module>.Domain`, а `<Агрегат>Errors.cs` — рядом с агрегатом, как в модуле Events (ADR-025).
-- Папка `Abstractions` внутри `Application` — внутренние интерфейсы модуля. Публичный контракт для других модулей — отдельный проект `<Module>.Contracts`.
+- Папка `Abstractions` внутри `Application` — внутренние интерфейсы модуля к тому, что скрывает `Infrastructure` (например, ASP.NET Core Identity). Для запросов к БД они не нужны: обработчики работают с `I<Module>DbContext` (ADR-027). Публичный контракт для других модулей — отдельный проект `<Module>.Contracts`.
 
 ## Правила
 
@@ -159,6 +160,7 @@ Identity/
 - `Kernel` не содержит бизнес-логики и не зависит от модулей.
 - `Kernel.Api` — единственный проект Kernel, зависящий от ASP.NET Core. На него ссылаются хост и проекты `<Module>.Api`.
 - Вне слоя `Api` ASP.NET Core запрещён. Исключения — `Microsoft.AspNetCore.Identity` и `Microsoft.AspNetCore.DataProtection` в слое `Infrastructure`: там хранилище пользователей и ключей модуля Identity (ADR-024).
+- EF Core доступен в `Application` и `Infrastructure`, но не в `Domain` и `Contracts` (ADR-027).
 - Все эти правила проверяет `ArchitectureTests`.
 
 ### Тесты

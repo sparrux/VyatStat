@@ -1,29 +1,28 @@
 using ErrorOr;
-using VyatStat.Identity.Application.Features.Invites.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using VyatStat.Identity.Domain.Invites;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 
 namespace VyatStat.Identity.Application.Features.Invites.Commands.GenerateInviteCode;
 
-sealed class GenerateInviteCodeCommandHandler(IRegistrationInvites invites, TimeProvider timeProvider)
+sealed class GenerateInviteCodeCommandHandler(IIdentityDbContext context, TimeProvider timeProvider)
     : ICommandHandler<GenerateInviteCodeCommand, string>
 {
     public async Task<ErrorOr<string>> Handle(GenerateInviteCodeCommand command, CancellationToken cancellationToken)
     {
-        var invite = await invites.Find(cancellationToken);
+        var invite = await context.RegistrationInvites.SingleOrDefaultAsync(cancellationToken);
 
         if (invite is null)
         {
             invite = RegistrationInvite.Create(timeProvider);
-            invites.Add(invite);
+            context.RegistrationInvites.Add(invite);
         }
         else
         {
             invite.Regenerate(timeProvider);
         }
 
-        await invites.Save(cancellationToken);
-
-        return invite.Code;
+        var saved = await context.Save(cancellationToken);
+        return saved.IsError ? saved.Errors : invite.Code;
     }
 }

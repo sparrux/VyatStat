@@ -24,7 +24,7 @@
     <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
   </ItemGroup>
 
-  <!-- Kernel.Infrastructure: EF Core 10 and Npgsql 10 match net10.0; Aspire 17 brings Npgsql 10 on net10.0 -->
+  <!-- Kernel.Application (Relational) and Kernel.Infrastructure: EF Core 10 and Npgsql 10 match net10.0; Aspire 17 brings Npgsql 10 on net10.0 -->
   <ItemGroup>
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
@@ -59,6 +59,8 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <!-- Not referenced directly: Aspire 17.0.2 brings 18.1.0 with GHSA-r5w3-c3gf-w53h. Remove when Aspire updates it -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 
   <!-- Aspire: ServiceDefaults. Microsoft.Extensions.* stay on the 10.x line to match net10.0 -->

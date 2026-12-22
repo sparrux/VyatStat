@@ -8,13 +8,15 @@
 
 | Уровень | Проект | Что проверяет | Инструменты |
 |---|---|---|---|
-| Unit | `UnitTests` | Доменные правила и инварианты, обработчики команд без инфраструктуры | xUnit v3, Shouldly, `FakeTimeProvider` |
+| Unit | `UnitTests` | Доменные правила и инварианты, валидаторы, обработчики, которые не обращаются к БД | xUnit v3, Shouldly, `FakeTimeProvider` |
 | Integration | `IntegrationTests` | Работу с БД: маппинг EF Core, миграции, фильтры запросов, частичные индексы | xUnit v3, Testcontainers (PostgreSQL) |
 | Architecture | `ArchitectureTests` | Границы модулей и слоёв (см. [структуру репозитория](repository-structure.md)) | ArchUnitNET |
 | Functional | `FunctionalTests` | Сценарии через HTTP API: аутентификация, коды ответов, ProblemDetails | xUnit v3, `WebApplicationFactory`, Testcontainers |
 | Frontend unit | рядом с кодом (`*.spec.ts`) | Доменную логику фич, сторы, компоненты | Vitest |
 | UI-компоненты | `@vyat/ui` | Состояния компонентов и доступность | Storybook |
 | E2E | `tests/frontend/e2e` | Ключевые пользовательские сценарии целиком | Playwright |
+
+Обработчики, которые работают с `I<Module>DbContext`, проверяются через HTTP API в `FunctionalTests`, а то, чего через API не видно (конфликт сохранения, фильтры), — в `IntegrationTests`. Фейков `DbContext` и провайдера EF Core InMemory нет: они ведут себя не как PostgreSQL (ADR-027).
 
 Время в тестах управляется через `FakeTimeProvider`, а не через реальные часы (ADR-009).
 
