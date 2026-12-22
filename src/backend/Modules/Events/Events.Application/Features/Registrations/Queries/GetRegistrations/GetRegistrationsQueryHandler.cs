@@ -12,7 +12,8 @@ namespace VyatStat.Events.Application.Features.Registrations.Queries.GetRegistra
 sealed class GetRegistrationsQueryHandler(
     ICurrentUser currentUser,
     IEventsDbContext context,
-    IUserDirectory users) : ICommandHandler<GetRegistrationsQuery, PagedResult<RegistrationSummary>>
+    IUserDirectory users
+) : ICommandHandler<GetRegistrationsQuery, PagedResult<RegistrationSummary>>
 {
     public async Task<ErrorOr<PagedResult<RegistrationSummary>>> Handle(
         GetRegistrationsQuery query,
