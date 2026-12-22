@@ -83,7 +83,7 @@ VyatStat/
 │   │   └── frontend.Dockerfile
 │   ├── compose/
 │   │   ├── docker-compose.yml             # продакшен
-│   │   └── docker-compose.dev.yml         # переопределения для разработки
+│   │   └── docker-compose.dev.yml         # проверка продакшен-схемы на своей машине
 │   ├── caddy/
 │   │   └── Caddyfile                      # reverse proxy и HTTPS
 │   └── scripts/                           # бэкапы БД, обслуживание сервера
