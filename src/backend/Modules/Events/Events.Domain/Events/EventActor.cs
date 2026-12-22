@@ -34,4 +34,6 @@ public sealed class EventActor : Entity, ISoftDeletable
     /// <summary>Returns whether at least one role of the member has the permission.</summary>
     public bool Can(Func<EventPermissions, bool> permission) =>
         _roles.Any(assigned => permission(assigned.Role.Permissions));
+
+    internal void Delete(DateTimeOffset now) => DeletedAt = now;
 }

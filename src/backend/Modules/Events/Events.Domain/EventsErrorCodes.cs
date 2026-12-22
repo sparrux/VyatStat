@@ -40,6 +40,17 @@ public static class EventsErrorCodes
         public const string NotPending = "Events.Registration.NotPending";
     }
 
+    public static class Member
+    {
+        // 404
+        public const string NotFound = "Events.Member.NotFound";
+        public const string UserNotFound = "Events.Member.UserNotFound";
+
+        // 409
+        public const string AlreadyMember = "Events.Member.AlreadyMember";
+        public const string CreatorCannotLeave = "Events.Member.CreatorCannotLeave";
+    }
+
     public static class Name
     {
         // Validation
