@@ -1,0 +1,22 @@
+# Reverse proxy and HTTPS. Caddy gets and renews the certificate of SITE_ADDRESS by itself;
+# for localhost it signs one with its own local CA.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	log
+
+	header {
+		Strict-Transport-Security "max-age={$HSTS_MAX_AGE:31536000}"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# Only the API is public: /health and /alive are for Docker inside the server.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# The frontend goes here later.
+	handle {
+		respond 404
+	}
+}

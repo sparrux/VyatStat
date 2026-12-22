@@ -1,0 +1,15 @@
+# Runs the production setup on a developer machine: the API image is built from the working copy.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+name: vyatstat-local
+
+services:
+  caddy:
+    environment:
+      # HSTS for localhost would force HTTPS on every local port, Aspire included
+      HSTS_MAX_AGE: "0"
+
+  api:
+    image: vyatstat-api:local
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile

@@ -1,0 +1,104 @@
+# Production on one VPS (ADR-006), see docs/ru/deployment/docker.md. Settings and secrets come from .env.
+# Local development uses Aspire instead; docker-compose.dev.yml runs this file on a developer machine.
+name: vyatstat
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  # Docker never rotates json-file logs by default
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2.11.9-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    volumes:
+      # The folder, not the file: a bind-mounted file keeps its old content after git replaces it
+      - ../caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [public]
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 256m
+
+  api:
+    <<: *defaults
+    image: ghcr.io/sparrux/vyatstat-api:${VYATSTAT_VERSION:?set VYATSTAT_VERSION in .env}
+    environment:
+      ConnectionStrings__vyatstat: Host=postgres;Database=vyatstat;Username=vyatstat;Password=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Caddy ends HTTPS: without X-Forwarded-Proto the API sees plain HTTP and refuses to issue Secure CSRF cookies.
+      # Any proxy is trusted, so the API port must never be published.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Every SQL query is logged as information by default; traces have them anyway
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+      OTEL_SERVICE_NAME: api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4317
+    networks: [public, internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 768m
+
+  postgres:
+    <<: *defaults
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: vyatstat
+      POSTGRES_DB: vyatstat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      # Since version 18 the image keeps data in a version folder inside this one
+      - postgres-data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      # Over TCP: during the first start the init server listens only on the socket
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "vyatstat", "-d", "vyatstat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 1s
+    stop_grace_period: 1m
+    mem_limit: 1g
+
+  # Logs, metrics and traces. The API works without it, so nothing depends on it.
+  otel-lgtm:
+    <<: *defaults
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD in .env}
+      # The image lets anyone in as an admin by default
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # Loki keeps logs forever by default and would fill the disk. Traces: 14 days, the default of Tempo
+      LOKI_EXTRA_ARGS: -compactor.retention-enabled=true -compactor.delete-request-store=filesystem -store.retention=30d
+      PROMETHEUS_EXTRA_ARGS: --storage.tsdb.retention.time=30d
+    ports:
+      # Only from the server itself: open it through an SSH tunnel
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - otel-data:/data
+    networks: [internal]
+    mem_limit: 1280m
+
+networks:
+  public:
+  internal:
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  otel-data:
