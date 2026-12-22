@@ -54,6 +54,12 @@ Fields: sunken, 44 px high, radius 12 px, border `#4A4A4A`.
 - A locked field is flat, with a lock icon and the reason.
 - A switch acts at once, a checkbox is saved with a button, segments switch between two or three sections. "On" is blue.
 
+Event card, requirements of the owner (the look is being agreed):
+
+- The number of participants is on the card. The list API does not return it yet: a backend change is needed.
+- Room for later: the event photo (0.2.0), the location and overlapping round avatars of participants (BACKLOG).
+- The right side of the card must not be empty, with or without a photo.
+
 ## 1. Agree the style
 
 - **Status:** In progress
