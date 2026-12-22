@@ -45,7 +45,7 @@ sealed class UserAccounts(UserManager<User> userManager, ILogger<UserAccounts> l
             .AsNoTracking()
             .Where(user => user.Id == id)
             .Select(user => new UserDetails(user.Id, user.UserName!, user.Nickname, user.Email))
-            .SingleAsync(cancellationToken);
+            .FirstAsync(cancellationToken);
 
     public Task<PagedResult<UserSummary>> Find(
         string? search,

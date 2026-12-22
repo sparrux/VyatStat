@@ -13,7 +13,7 @@ sealed class PublishEventCommandHandler(ICurrentUser currentUser, IEventsDbConte
     {
         var item = await context.Events
             .WithMembers()
-            .SingleOrDefaultAsync(found => found.Id == command.EventId, cancellationToken);
+            .FirstOrDefaultAsync(found => found.Id == command.EventId, cancellationToken);
         if (item is null)
         {
             return EventErrors.NotFound;

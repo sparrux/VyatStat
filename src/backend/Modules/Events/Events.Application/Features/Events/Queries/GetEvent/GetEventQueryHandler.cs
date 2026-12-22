@@ -34,7 +34,7 @@ sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext con
                     .Select(assigned => new UserRole(assigned.Role.Kind, assigned.Role.Permissions))
                     .ToList(),
             })
-            .SingleOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         return found is null
             ? EventErrors.NotFound
