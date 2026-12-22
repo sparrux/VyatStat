@@ -93,7 +93,8 @@ VyatStat/
 │
 ├── tools/
 │   ├── scripts/                           # служебные скрипты разработки
-│   └── generators/                        # генерация API-клиента из OpenAPI
+│   └── generators/
+│       └── api-client/                    # контракт openapi.json и генерация API-клиента из него (ADR-028)
 │
 ├── .editorconfig
 ├── .gitignore
