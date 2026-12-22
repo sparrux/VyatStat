@@ -29,6 +29,10 @@ sealed class EventsDbContext(DbContextOptions<EventsDbContext> options)
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
+    // For the search by a part of the name. The extension belongs to the whole database, not to the schema of the module.
+    protected override void ConfigureModel(ModelBuilder modelBuilder) =>
+        modelBuilder.HasPostgresExtension("pg_trgm");
+
     // The version of the aggregate is that of the events row (ADR-026). A change of a member, a role or an application
     // alone does not touch the row, so it is updated on purpose: otherwise an application submitted while the event
     // starts would stay pending forever. A command changes one event, so every tracked one is the changed one.

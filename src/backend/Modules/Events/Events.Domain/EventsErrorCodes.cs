@@ -96,4 +96,11 @@ public static class EventsErrorCodes
         public const string EndsAtInvalid = "Events.Schedule.EndsAtInvalid";
         public const string EndsBeforeStart = "Events.Schedule.EndsBeforeStart";
     }
+
+    // The dates "from" and "to" of the event list.
+    public static class Period
+    {
+        // Validation
+        public const string EndsBeforeStart = "Events.Period.EndsBeforeStart";
+    }
 }

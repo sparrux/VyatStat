@@ -13,6 +13,9 @@ sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(item => item.Name).HasMaxLength(EventConstraints.NameMaxLength);
         builder.Property(item => item.Description).HasMaxLength(EventConstraints.DescriptionMaxLength);
 
+        // For the search by a part of the name: a usual index cannot serve ILIKE '%text%'.
+        builder.HasIndex(item => item.Name).HasMethod("gin").HasOperators("gin_trgm_ops");
+
         // The properties have no setters, so EF Core does not map them by itself.
         builder.ComplexProperty(item => item.Schedule, schedule =>
         {
