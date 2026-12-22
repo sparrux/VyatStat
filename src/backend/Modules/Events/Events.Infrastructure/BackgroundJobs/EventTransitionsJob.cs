@@ -11,7 +11,8 @@ namespace VyatStat.Events.Infrastructure.BackgroundJobs;
 sealed class EventTransitionsJob(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
-    ILogger<EventTransitionsJob> logger) : PeriodicJob(scopeFactory, timeProvider, logger)
+    ILogger<EventTransitionsJob> logger
+) : PeriodicJob(scopeFactory, timeProvider, logger)
 {
     readonly TimeProvider _timeProvider = timeProvider;
 
