@@ -1,5 +1,5 @@
 # The committed OpenAPI contract and frontend API client must match the endpoints of the backend.
-# Called from ci.yml; the status check is "API client / Up to date".
+# Called from ci.yml; the required status check is "API client / Up to date".
 name: API client
 
 on:
