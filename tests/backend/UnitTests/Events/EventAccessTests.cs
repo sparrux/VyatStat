@@ -52,5 +52,9 @@ public sealed class EventAccessTests
         item.Delete(Stranger, Before).FirstError.Code.ShouldBe(code);
         item.Edit(Stranger, "Run", "", DefaultSchedule, item.Privacy, item.RegistrationPolicy, Before)
             .FirstError.Code.ShouldBe(code);
+        item.OpenRegistration(Stranger, Before).FirstError.Code.ShouldBe(code);
+        item.CloseRegistration(Stranger, Before).FirstError.Code.ShouldBe(code);
+        item.ApproveRegistration(Guid.CreateVersion7(), Stranger, Before).FirstError.Code.ShouldBe(code);
+        item.RejectRegistration(Guid.CreateVersion7(), Stranger, Before).FirstError.Code.ShouldBe(code);
     }
 }

@@ -2,10 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
+using VyatStat.Events.Application.Features.Events;
 using VyatStat.Events.Domain.Events;
 using VyatStat.Events.Infrastructure;
 using VyatStat.Events.Infrastructure.BackgroundJobs;
 using VyatStat.Events.Infrastructure.Persistence;
+using VyatStat.Identity.Contracts;
 using VyatStat.Kernel.Application;
 using VyatStat.Kernel.Infrastructure;
 
@@ -33,6 +35,7 @@ public sealed class EventTransitionsJobTests(PostgresFixture postgres) : IAsyncL
         builder.Services.AddSingleton<TimeProvider>(_time);
         builder.AddEventsModule();
         builder.Services.AddSingleton<ICurrentUser>(new FakeCurrentUser(_creator));
+        builder.Services.AddSingleton<IUserDirectory>(new FakeUserDirectory());
 
         _host = builder.Build();
 
@@ -69,23 +72,28 @@ public sealed class EventTransitionsJobTests(PostgresFixture postgres) : IAsyncL
     }
 
     [Fact]
-    public async Task OpenRegistration_ReachingStart_RegistrationIsClosed()
+    public async Task OpenRegistrationWithPendingApplication_ReachingStart_IsClosedAndApplicationRejected()
     {
         // Given
-        var id = await SavePublishedEventAsync();
-        // The domain has no method that opens the registration yet (#22).
-        await InContextAsync(context => context.Database.ExecuteSqlAsync(
-            $"UPDATE events.events SET registration_status = 'Open' WHERE id = {id}", CancellationToken));
+        var id = await SaveEventAsync(item =>
+        {
+            item.Publish(_creator, _createdAt).IsError.ShouldBeFalse();
+            item.OpenRegistration(_creator, _createdAt).IsError.ShouldBeFalse();
+            item.SubmitRegistration(Guid.CreateVersion7(), _createdAt).IsError.ShouldBeFalse();
+        });
 
         // When
         await RunJobAtAsync(_startsAt);
 
         // Then
-        var status = await InContextAsync(context => context.Events
-            .Where(item => item.Id == id)
-            .Select(item => item.RegistrationStatus)
-            .SingleAsync(CancellationToken));
-        status.ShouldBe(EventRegistrationStatus.Closed);
+        var found = await InContextAsync(context => context.Events
+            .WithParts()
+            .SingleAsync(item => item.Id == id, CancellationToken));
+        found.RegistrationStatus.ShouldBe(EventRegistrationStatus.Closed);
+        var registration = found.Registrations.ShouldHaveSingleItem();
+        registration.Status.ShouldBe(RegistrationStatus.Rejected);
+        registration.RejectionReason.ShouldBe(RejectionReason.EventStarted);
+        registration.ResolvedAt.ShouldBe(_startsAt);
     }
 
     // The application was down for the whole event.
@@ -164,7 +172,7 @@ public sealed class EventTransitionsJobTests(PostgresFixture postgres) : IAsyncL
             "",
             Schedule.Create(_startsAt.DateTime, _endsAt.DateTime, "UTC").Value,
             EventPrivacy.Public,
-            EventRegistrationPolicy.Auto,
+            EventRegistrationPolicy.Manual,
             _createdAt);
         prepare(item);
 

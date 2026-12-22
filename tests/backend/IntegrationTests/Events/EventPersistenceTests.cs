@@ -10,6 +10,7 @@ using VyatStat.Events.Application.Features.Events.Queries.GetEvent;
 using VyatStat.Events.Domain.Events;
 using VyatStat.Events.Infrastructure;
 using VyatStat.Events.Infrastructure.Persistence;
+using VyatStat.Identity.Contracts;
 using VyatStat.Kernel.Application;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 using VyatStat.Kernel.Infrastructure;
@@ -40,6 +41,7 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         builder.AddEventsModule();
         // The handlers need the user; the real one comes from the HTTP request (Kernel.Api).
         builder.Services.AddSingleton<ICurrentUser>(new FakeCurrentUser(_creator));
+        builder.Services.AddSingleton<IUserDirectory>(new FakeUserDirectory());
 
         _host = builder.Build();
 
@@ -113,7 +115,7 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         // When
         await InScopeAsync(async context =>
         {
-            var item = await context.Events.WithMembers().SingleAsync(found => found.Id == id, CancellationToken);
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
             item.Publish(_creator, _now).IsError.ShouldBeFalse();
             item.Edit(_creator, "Run", "", schedule, EventPrivacy.Public, EventRegistrationPolicy.Manual, _now)
                 .IsError.ShouldBeFalse();
@@ -140,7 +142,7 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         // When
         await InScopeAsync(async context =>
         {
-            var item = await context.Events.WithMembers().SingleAsync(found => found.Id == id, CancellationToken);
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
             item.Delete(_creator, _now).IsError.ShouldBeFalse();
             await context.Save(CancellationToken);
         });
@@ -181,10 +183,10 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
 
         await InScopeAsync(async context =>
         {
-            var item = await context.Events.WithMembers().SingleAsync(found => found.Id == id, CancellationToken);
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
             await InScopeAsync(async others =>
             {
-                var same = await others.Events.WithMembers().SingleAsync(found => found.Id == id, CancellationToken);
+                var same = await others.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
                 same.Publish(_creator, _now).IsError.ShouldBeFalse();
                 await others.Save(CancellationToken);
             });
@@ -203,6 +205,68 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         found.ShouldNotBeNull();
         found.Name.ShouldBe("Hike");
         found.Status.ShouldBe(EventStatus.Published);
+    }
+
+    // An application alone does not change the events row, but the aggregate must still notice the change (ADR-026).
+    [Fact]
+    public async Task EventStartedAfterLoading_SavingApplication_ReturnsConflictAndNothingStored()
+    {
+        // Given
+        var id = await SaveOpenEventAsync();
+        var startsAt = ScheduleFrom(_localStart).StartsAt;
+
+        await InScopeAsync(async context =>
+        {
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+            await InScopeAsync(async others =>
+            {
+                var same = await others.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+                same.Start(startsAt);
+                (await others.Save(CancellationToken)).IsError.ShouldBeFalse();
+            });
+            item.SubmitRegistration(Guid.CreateVersion7(), _now).IsError.ShouldBeFalse();
+
+            // When
+            var result = await context.Save(CancellationToken);
+            result.FirstError.Code.ShouldBe("Common.ConcurrentChange");
+        });
+
+        // Then
+        var found = await FindAsync(id);
+        found.ShouldNotBeNull();
+        found.Status.ShouldBe(EventStatus.Ongoing);
+        found.Registrations.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(EventRegistrationPolicy.Manual)]
+    [InlineData(EventRegistrationPolicy.Auto)]
+    public async Task SameUserApplyingTwiceAtOnce_Saving_SecondReturnsConflict(EventRegistrationPolicy policy)
+    {
+        // Given
+        var id = await SaveOpenEventAsync(policy);
+        var user = Guid.CreateVersion7();
+
+        await InScopeAsync(async context =>
+        {
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+            await InScopeAsync(async others =>
+            {
+                var same = await others.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+                same.SubmitRegistration(user, _now).IsError.ShouldBeFalse();
+                (await others.Save(CancellationToken)).IsError.ShouldBeFalse();
+            });
+            item.SubmitRegistration(user, _now).IsError.ShouldBeFalse();
+
+            // When
+            var result = await context.Save(CancellationToken);
+            result.FirstError.Code.ShouldBe("Common.ConcurrentChange");
+        });
+
+        // Then
+        var found = await FindAsync(id);
+        found.ShouldNotBeNull();
+        found.Registrations.ShouldHaveSingleItem().UserId.ShouldBe(user);
     }
 
     [Fact]
@@ -291,13 +355,28 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         return item;
     }
 
+    async Task<Guid> SaveOpenEventAsync(EventRegistrationPolicy policy = EventRegistrationPolicy.Manual)
+    {
+        var item = Event.Create(
+            _creator, "Hike", "", ScheduleFrom(_localStart), EventPrivacy.Public, policy, _now);
+        item.Publish(_creator, _now).IsError.ShouldBeFalse();
+        item.OpenRegistration(_creator, _now).IsError.ShouldBeFalse();
+
+        await InScopeAsync(async context =>
+        {
+            context.Events.Add(item);
+            (await context.Save(CancellationToken)).IsError.ShouldBeFalse();
+        });
+
+        return item.Id;
+    }
+
     async Task<Event?> FindAsync(Guid id)
     {
         await using var scope = _host!.Services.CreateAsyncScope();
 
         return await scope.ServiceProvider.GetRequiredService<IEventsDbContext>().Events
-            .Include(item => item.Roles)
-            .WithMembers()
+            .WithParts()
             .SingleOrDefaultAsync(item => item.Id == id, CancellationToken);
     }
 
