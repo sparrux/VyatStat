@@ -1,3 +1,4 @@
+using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using VyatStat.Events.Application.Features.Events.Abstractions;
 using VyatStat.Events.Domain.Events;
@@ -19,5 +20,16 @@ sealed class EventRepository(EventsDbContext context) : IEventRepository
 
     public void Add(Event newEvent) => context.Events.Add(newEvent);
 
-    public Task Save(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
+    public async Task<ErrorOr<Success>> Save(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return Result.Success;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return EventErrors.ChangedConcurrently;
+        }
+    }
 }
