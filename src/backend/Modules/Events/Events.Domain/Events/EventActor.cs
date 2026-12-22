@@ -27,13 +27,29 @@ public sealed class EventActor : Entity, ISoftDeletable
 
     public DateTimeOffset? DeletedAt { get; private set; }
 
-    public IReadOnlyCollection<EventActorRole> Roles => _roles.AsReadOnly();
+    /// <summary>The current roles, without the deleted ones.</summary>
+    public IReadOnlyCollection<EventActorRole> Roles =>
+        [.. _roles.Where(assigned => assigned.Role.DeletedAt is null)];
 
-    public bool IsCreator => _roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Creator);
+    public bool IsCreator => Roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Creator);
 
     /// <summary>Returns whether at least one role of the member has the permission.</summary>
     public bool Can(Func<EventPermissions, bool> permission) =>
-        _roles.Any(assigned => permission(assigned.Role.Permissions));
+        Roles.Any(assigned => permission(assigned.Role.Permissions));
+
+    /// <summary>Returns whether the member has every right that differs between the two sets.</summary>
+    internal bool CanChange(EventPermissions from, EventPermissions to) =>
+        EventPermissions.Rights.All(right => right(from) == right(to) || Can(right));
+
+    /// <summary>Replaces the current roles. The assignments of deleted roles stay for the history (ADR-018).</summary>
+    internal void SetRoles(IReadOnlyCollection<EventRole> roles)
+    {
+        _roles.RemoveAll(assigned => assigned.Role.DeletedAt is null && !roles.Contains(assigned.Role));
+        _roles.AddRange(roles
+            .Where(role => _roles.All(assigned => assigned.RoleId != role.Id))
+            .Select(role => new EventActorRole(Id, role))
+            .ToList());
+    }
 
     internal void Delete(DateTimeOffset now) => DeletedAt = now;
 }

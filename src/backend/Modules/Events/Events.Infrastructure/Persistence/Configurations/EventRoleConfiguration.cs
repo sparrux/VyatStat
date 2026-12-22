@@ -10,6 +10,8 @@ sealed class EventRoleConfiguration : IEntityTypeConfiguration<EventRole>
     {
         builder.ToTable("event_roles");
 
+        builder.Property(role => role.Name).HasMaxLength(EventConstraints.RoleNameMaxLength);
+
         // One boolean column per right (ADR-004).
         builder.ComplexProperty(role => role.Permissions, permissions =>
         {
