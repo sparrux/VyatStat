@@ -23,14 +23,16 @@ Details: [ROADMAP](docs/ru/product/ROADMAP.md), [BACKLOG](docs/ru/product/BACKLO
 - **Frontend:** Angular, own UI library on Angular CDK, NgRx SignalStore, Storybook
 - **Infrastructure:** Docker Compose on a single VPS, Caddy, GitHub Actions
 
-## Running the backend
+## Running the project
 
 Prerequisites:
 
 - .NET SDK 10.0.302 or a later 10.0 feature band (pinned in [`global.json`](global.json));
+- Docker, for PostgreSQL;
+- Node.js 26 and [pnpm](https://pnpm.io/installation), for the frontend;
 - optionally the [Aspire CLI](https://aka.ms/aspire/cli).
 
-Start the Aspire AppHost: it runs the API and opens the Aspire Dashboard with logs, metrics and
+Start the Aspire AppHost: it runs the API and the Angular dev server and opens the Aspire Dashboard with logs, metrics and
 traces.
 
 ```bash
@@ -44,9 +46,11 @@ dotnet run --project src/backend/AppHost
 ```
 
 The dashboard link with a login token is printed to the console. The API answers on
-`http://localhost:5168`; `GET /health` and `GET /alive` return `Healthy`.
+`http://localhost:5168`, the web client on `http://localhost:4200`; `GET /health` and `GET /alive` return `Healthy`.
 
-Build and check formatting:
+Frontend commands are described in [`src/frontend/README.md`](src/frontend/README.md).
+
+Build the backend and check formatting:
 
 ```bash
 dotnet build VyatStat.slnx
@@ -64,6 +68,7 @@ The specification is written in Russian and lives in [`docs/ru`](docs/ru):
 - [Functional](docs/ru/requirements/FRS.md) and [non-functional](docs/ru/requirements/NFR.md) requirements, [use cases](docs/ru/requirements/USE_CASES.md)
 - [Architecture overview](docs/ru/architecture/overview.md) and [decision records (ADR)](docs/ru/architecture/decisions/README.md)
 - [Docker and production setup](docs/ru/deployment/docker.md)
+- [C#](docs/ru/development/coding-standards.md) and [frontend](docs/ru/development/frontend-standards.md) coding standards
 - [Repository structure](docs/ru/development/repository-structure.md) and [Git workflow](docs/ru/development/git-workflow.md)
 
 ## Contributing

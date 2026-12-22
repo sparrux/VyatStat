@@ -63,7 +63,10 @@ VyatStat/
 │       ├── projects/
 │       │   ├── app/                       # приложение (структура — в architecture/overview.md)
 │       │   └── ui/                        # собственная UI-библиотека @vyat/ui + Storybook
+│       ├── eslint/                        # границы слоёв (boundaries.mjs) и тест на них
 │       ├── angular.json
+│       ├── eslint.config.mjs
+│       ├── proxy.conf.mjs                 # dev-сервер: /api → API
 │       ├── package.json
 │       ├── tsconfig.json
 │       └── README.md

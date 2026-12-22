@@ -37,4 +37,5 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/events-members`](feature/events-members/) | #23 | Done |
 | [`feature/events-roles`](feature/events-roles/) | #24 | Done |
 | [`feature/events-lists`](feature/events-lists/) | #25 | Done |
-| [`feature/infra-docker-compose`](feature/infra-docker-compose/) | #12 | In review |
+| [`feature/infra-docker-compose`](feature/infra-docker-compose/) | #12 | Done |
+| [`feature/web-frontend-skeleton`](feature/web-frontend-skeleton/) | #26 | In review |
