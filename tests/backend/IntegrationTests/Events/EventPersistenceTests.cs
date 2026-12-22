@@ -307,6 +307,69 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         rows.ShouldBe([_now, null], ignoreOrder: true);
     }
 
+    [Fact]
+    public async Task RolesOfMember_ReplacingAndDeletingRole_StoredAndDeletedAssignmentKept()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+        var user = Guid.CreateVersion7();
+        await ChangeAsync(id, item => item.AddActor(user, _creator, _now).IsError.ShouldBeFalse());
+        var permissions = new EventPermissions { CanPublish = true };
+
+        // When: a new role replaces the only one, changes and is deleted.
+        await ChangeAsync(id, item =>
+        {
+            var role = item.CreateRole("Cook", EventPermissions.None, _creator, _now).Value;
+            var actor = item.Actors.Single(found => found.UserId == user);
+            item.AssignRoles(actor.Id, [role.Id], _creator, _now).IsError.ShouldBeFalse();
+        });
+        await ChangeAsync(id, item => item
+            .EditRole(CustomRole(item).Id, "Chef", permissions, _creator, _now).IsError.ShouldBeFalse());
+
+        // Then
+        var changed = (await FindAsync(id)).ShouldNotBeNull();
+        var assigned = changed.Actors.Single(actor => actor.UserId == user).Roles.ShouldHaveSingleItem().Role;
+        (assigned.Name, assigned.Kind, assigned.Permissions).ShouldBe(("Chef", EventRoleKind.Custom, permissions));
+
+        await ChangeAsync(id, item => item.DeleteRole(CustomRole(item).Id, _creator, _now).IsError.ShouldBeFalse());
+        var found = (await FindAsync(id)).ShouldNotBeNull();
+        found.Roles.ShouldAllBe(role => role.Kind != EventRoleKind.Custom);
+        var member = found.Actors.Single(actor => actor.UserId == user);
+        member.Roles.ShouldHaveSingleItem().Role.Kind.ShouldBe(EventRoleKind.Participant);
+
+        var rows = await InContextAsync(context => context.Set<EventActorRole>()
+            .IgnoreQueryFilters([QueryFilters.SoftDelete])
+            .Where(row => row.ActorId == member.Id)
+            .Select(row => row.Role.Kind)
+            .ToListAsync(CancellationToken));
+        rows.ShouldBe([EventRoleKind.Custom, EventRoleKind.Participant], ignoreOrder: true);
+    }
+
+    // The unique name has no index: the version of the aggregate covers two requests at once (ADR-026).
+    [Fact]
+    public async Task SameRoleNameCreatedTwiceAtOnce_Saving_SecondReturnsConflict()
+    {
+        // Given
+        var id = (await SaveNewEventAsync()).Id;
+
+        await InScopeAsync(async context =>
+        {
+            var item = await context.Events.WithParts().SingleAsync(found => found.Id == id, CancellationToken);
+            await ChangeAsync(id, same => Create(same));
+            Create(item);
+
+            // When
+            var result = await context.Save(CancellationToken);
+            result.FirstError.Code.ShouldBe("Common.ConcurrentChange");
+        });
+
+        // Then
+        (await FindAsync(id)).ShouldNotBeNull().Roles.Count(role => role.Name == "Cook").ShouldBe(1);
+
+        void Create(Event item) =>
+            item.CreateRole("Cook", EventPermissions.None, _creator, _now).IsError.ShouldBeFalse();
+    }
+
     // Two organizers add the same user, or one adds a user who is being approved at the same moment.
     [Fact]
     public async Task SameUserAddedTwiceAtOnce_Saving_SecondReturnsConflict()
@@ -362,6 +425,8 @@ public sealed class EventPersistenceTests(PostgresFixture postgres) : IAsyncLife
         // Then
         values.ShouldBe("Draft Private Closed Auto");
     }
+
+    static EventRole CustomRole(Event item) => item.Roles.Single(role => role.Kind == EventRoleKind.Custom);
 
     static Schedule ScheduleFrom(DateTime localStart) =>
         Schedule.Create(localStart, localStart.AddHours(2), "Europe/Moscow").Value;
