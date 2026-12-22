@@ -1,4 +1,4 @@
-# Entry point of the pipeline: runs the backend checks (and later the frontend ones) for pull requests
+# Entry point of the pipeline: runs the backend, API client and frontend checks for pull requests
 # and for every push to develop, see docs/ru/development/workflow.md
 name: CI
 
@@ -25,3 +25,7 @@ jobs:
   api-client:
     name: API client
     uses: ./.github/workflows/api-client.yml
+
+  frontend:
+    name: Frontend
+    uses: ./.github/workflows/frontend.yml
