@@ -26,10 +26,31 @@ Dark theme palette:
 Event statuses: draft is gray, published blue, in progress green, finished violet, cancelled red.
 Amber is for warnings and pending applications, pink is in reserve.
 
+Font: Geologica, weights 400 and 500, served from the project and not from Google.
+
+Depth has three levels, and each has a meaning:
+
+- **Raised:** cards, buttons, menus. An element inside a card has a weaker shadow than the card.
+- **Flat:** the background and list rows.
+- **Sunken:** input fields and pressed buttons.
+
+Radius: 20 px for cards, 12 px for buttons. Every raised or sunken element has a thin border, because shadows alone
+do not show its edge well enough. Keyboard focus is a blue outline.
+
+Buttons: 44 px high, compact 36 px for dense places on desktop.
+
+| Kind | Use |
+|---|---|
+| Light | The main action, one per screen or dialog |
+| Gray | Other actions |
+| Gray with red text | Deleting, cancelling an event |
+| No background | "Cancel" in dialogs, minor actions |
+| Round with an icon | Back, close, menu |
+
 ## 1. Agree the style
 
 - **Status:** In progress
-- **What:** palette (done), font and spacing, depth, buttons, fields, statuses, event card, navigation, complex components.
+- **What:** palette, font, depth and buttons (done); fields, spacing, statuses, event card, navigation, complex components.
 
 ## 2. Agree the screens
 
