@@ -54,16 +54,24 @@ Fields: sunken, 44 px high, radius 12 px, border `#4A4A4A`.
 - A locked field is flat, with a lock icon and the reason.
 - A switch acts at once, a checkbox is saved with a button, segments switch between two or three sections. "On" is blue.
 
-Event card, requirements of the owner (the look is being agreed):
+Event card in the list: a separate raised card, all of it is a link.
 
-- The number of participants is on the card. The list API does not return it yet: a backend change is needed.
-- Room for later: the event photo (0.2.0), the location and overlapping round avatars of participants (BACKLOG).
-- The right side of the card must not be empty, with or without a photo.
+- **Left:** a sunken date tile of a fixed width. One day `16 Jan`, a period `8 – 10 Jan`, across months two lines
+  `30 Jan` / `2 Feb`. An event shorter than 24 hours counts as one day, even past midnight.
+- **Middle:** name, then time with days of the week and the duration in days; the year only if it is not the current one.
+  Dates are in the time zone of the user. Later the location is a line under the time.
+- **Right:** status on top, number of participants at the bottom; on phones both go to a bottom row.
+  Later overlapping round avatars stand next to the number.
+- **Photo (0.2.0):** sharp, on the right, fading into the card. Without a photo the layout is the same.
+- **Own participation** ("participating" or "waiting for a decision") is marked with an icon; the look is being agreed.
+- Finished and cancelled events are muted.
+
+The list API does not return the number of participants and own participation yet: a backend change for 0.1.0.
 
 ## 1. Agree the style
 
 - **Status:** In progress
-- **What:** palette, font, depth, buttons and fields (done); spacing, statuses, event card, navigation, complex components.
+- **What:** palette, font, depth, buttons, fields, statuses and event card (done); spacing, navigation, complex components.
 
 ## 2. Agree the screens
 
