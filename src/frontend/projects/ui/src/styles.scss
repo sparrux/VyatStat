@@ -1,0 +1,24 @@
+// Global styles of @vyat/ui: the font, the design tokens of all themes and the base of a page.
+@use '@fontsource-variable/inter';
+@use 'tokens/common';
+@use 'tokens/themes/light';
+@use 'tokens/themes/dark';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: var(--font-weight-medium) var(--font-size-body) / var(--line-height-body) var(--font-family);
+  letter-spacing: var(--letter-spacing-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}

@@ -11,8 +11,8 @@ packages and starts the database, the API and this dev server on `http://localho
 | ------------------- | ------------------------------------------------------------------------------- |
 | `pnpm install`      | Installs the packages                                                           |
 | `pnpm start`        | Dev server only; `/api` goes to the API started with its `https` launch profile |
-| `pnpm lint`         | ESLint, including the layer boundaries                                          |
-| `pnpm test`         | Unit tests (Vitest) and the test of the layer boundaries                        |
+| `pnpm lint`         | ESLint, including the layer boundaries, and Stylelint                           |
+| `pnpm test`         | Unit tests (Vitest), the tests of the layer boundaries and of the themes        |
 | `pnpm build`        | Production build of the application and the library into `dist/`                |
 | `pnpm format`       | Formats the code with Prettier                                                  |
 | `pnpm format:check` | Checks the formatting                                                           |

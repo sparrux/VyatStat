@@ -33,6 +33,13 @@ export default defineConfig(
     rules: {
       // Components are often classes with a decorator and no members
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Decorator[expression.callee.name='Component'] Property[key.name='styles']",
+          message: 'Put the styles into a file (styleUrl): stylelint does not check inline styles.',
+        },
+      ],
     },
   },
   { files: ['projects/app/**/*.ts'], rules: selectors('app') },
