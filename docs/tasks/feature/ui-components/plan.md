@@ -22,7 +22,7 @@ Issue: #31. The components that the pages of 0.1.0 need, in `@vyat/ui` and Story
 
 ## 2. Components
 
-- **Status:** Done, waits for the owner to check the look
+- **Status:** Done
 - **What:**
   - tokens: colors, font, spacing and radii, shadows;
   - basic elements: button, icon, field, text, password and search inputs, checkbox, segmented control, select, time zone,
@@ -32,4 +32,6 @@ Issue: #31. The components that the pages of 0.1.0 need, in `@vyat/ui` and Story
 
 ## 3. Review, tests, documentation
 
-- **Status:** In progress
+- **Status:** Done
+- **What:** the review fixed the focus after a click outside the popover, a question over the popover, a date erased while
+  it is typed, and the slow list of time zones. Stories cover the behaviour in a browser, unit tests cover the logic.

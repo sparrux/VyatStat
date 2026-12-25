@@ -1,4 +1,4 @@
-<div class="card" role="dialog" cdkTrapFocus cdkTrapFocusAutoCapture [attr.aria-label]="heading()">
+<div class="card" role="dialog" cdkTrapFocus [attr.aria-label]="heading()">
   <header>
     <h2>{{ heading() }}</h2>
     <button vyatButton type="button" variant="quiet" size="small" round aria-label="Закрыть" (click)="closed.emit()">

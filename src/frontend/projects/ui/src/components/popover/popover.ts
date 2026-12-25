@@ -75,8 +75,7 @@ export class Popover {
       }
     });
     overlay.outsidePointerEvents().subscribe(({ target }) => {
-      // The button closes the card by itself
-      if (!this.trigger.nativeElement.contains(target as Node)) {
+      if (!this.keepsOpen(target as Element)) {
         this.close();
       }
     });
@@ -84,9 +83,24 @@ export class Popover {
   }
 
   close(): void {
-    // The focus trap of the card returns the focus to the button
-    this.overlay?.dispose();
+    if (!this.overlay) {
+      return;
+    }
+    // A click outside may have moved the focus to another control: it stays there
+    const focused = document.activeElement;
+    const returnsFocus = !focused || focused === document.body || this.overlay.overlayElement.contains(focused);
+    this.overlay.dispose();
     this.overlay = undefined;
     this.opened.set(false);
+    if (returnsFocus) {
+      this.trigger.nativeElement.focus();
+    }
+  }
+
+  /** The button closes the card by itself; a question or a list opened from the card is over it, not outside. */
+  private keepsOpen(target: Element): boolean {
+    const trigger = this.trigger.nativeElement;
+    const layer = target.closest('.cdk-overlay-container > *');
+    return trigger.contains(target) || (!!layer && !layer.contains(trigger));
   }
 }

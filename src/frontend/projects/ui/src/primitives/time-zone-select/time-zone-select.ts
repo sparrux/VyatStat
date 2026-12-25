@@ -1,7 +1,7 @@
 import { booleanAttribute, Component, computed, input, model, output } from '@angular/core';
 
 import { Select } from '../select/select';
-import { timeZoneOptions } from './time-zones';
+import { isListed, timeZoneOptions } from './time-zones';
 
 /** An IANA time zone (`Europe/Moscow`). It is found by its name in Russian, by the offset and by its id. */
 @Component({
@@ -28,5 +28,10 @@ export class TimeZoneSelect {
   readonly label = input<string>();
   readonly touch = output();
 
-  protected readonly options = computed(() => timeZoneOptions(this.at(), this.value()));
+  // The list is slow to build, so another choice from it must not build it again
+  private readonly unlisted = computed(() => {
+    const value = this.value();
+    return value && !isListed(value) ? value : undefined;
+  });
+  protected readonly options = computed(() => timeZoneOptions(this.at(), this.unlisted()));
 }

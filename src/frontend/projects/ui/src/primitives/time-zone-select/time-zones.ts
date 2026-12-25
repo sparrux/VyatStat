@@ -17,9 +17,14 @@ const offset = (timeZone: string, at: Date) => {
   return { total, text };
 };
 
-/** Every time zone of the browser and `current`, which may be an old name that the browser does not list. */
-export function timeZoneOptions(at: Date, current?: string): Option<string>[] {
-  return [...new Set([...Intl.supportedValuesOf('timeZone'), ...(current ? [current] : [])])]
+const listed: ReadonlySet<string> = new Set(Intl.supportedValuesOf('timeZone'));
+
+/** `UTC` and old names such as `Asia/Calcutta` are valid, but the browser may leave them out of its list. */
+export const isListed = (timeZone: string): boolean => listed.has(timeZone);
+
+/** Every time zone of the browser and `extra` that it does not list. */
+export function timeZoneOptions(at: Date, extra?: string): Option<string>[] {
+  return [...listed, ...(extra && !isListed(extra) ? [extra] : [])]
     .map((id) => {
       const { total, text } = offset(id, at);
       const name = zoneName(id, 'shortGeneric', at);

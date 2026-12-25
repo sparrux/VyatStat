@@ -1,6 +1,6 @@
-import { A11yModule } from '@angular/cdk/a11y';
+import { A11yModule, CdkTrapFocus } from '@angular/cdk/a11y';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, input, output, TemplateRef } from '@angular/core';
+import { afterNextRender, Component, input, output, TemplateRef, viewChild } from '@angular/core';
 
 import { Button } from '../../primitives/button/button';
 import { Icon } from '../../primitives/icon/icon';
@@ -27,4 +27,13 @@ export class PopoverCard {
       this.closed.emit();
     },
   };
+
+  private readonly trap = viewChild.required(CdkTrapFocus);
+
+  constructor() {
+    // `Popover` returns the focus: the automatic capture of the trap would take it from where the user has clicked
+    afterNextRender(() => {
+      this.trap().focusTrap.focusInitialElement();
+    });
+  }
 }
