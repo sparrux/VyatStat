@@ -22,6 +22,13 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
 
+  // The height of buttons and fields: 44 px is a comfortable target for a finger.
+  --size-control: 2.75rem;
+  --size-control-small: 2.25rem;
+
+  --duration-fast: 0.14s;
+  --duration-normal: 0.22s;
+
   --radius-small: 9px;
   --radius-medium: 14px;
   --radius-large: 22px;
@@ -39,4 +46,11 @@
     inset -1px -1px 1px var(--shadow-color-light);
   --shadow-accent-hover: inset 1px 1px 2px var(--shadow-color-accent-hover);
   --shadow-accent-pressed: inset 2.5px 2.5px 5px var(--shadow-color-accent-pressed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0s;
+    --duration-normal: 0s;
+  }
 }

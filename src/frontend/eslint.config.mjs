@@ -7,13 +7,20 @@ import tseslint from 'typescript-eslint';
 import { boundariesConfig } from './eslint/boundaries.mjs';
 
 const selectors = (prefix) => ({
-  '@angular-eslint/component-selector': ['error', { type: 'element', prefix, style: 'kebab-case' }],
+  // A component on a native element (button, input) is an attribute: the element keeps its own behaviour
+  '@angular-eslint/component-selector': [
+    'error',
+    [
+      { type: 'element', prefix, style: 'kebab-case' },
+      { type: 'attribute', prefix, style: 'camelCase' },
+    ],
+  ],
   '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix, style: 'camelCase' }],
 });
 
 export default defineConfig(
   // api/ is generated (tools/generators/api-client)
-  globalIgnores(['.angular/', 'dist/', 'coverage/', 'projects/app/src/app/api/']),
+  globalIgnores(['.angular/', 'dist/', 'coverage/', 'storybook-static/', 'projects/app/src/app/api/']),
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
   {
     files: ['**/*.mjs'],

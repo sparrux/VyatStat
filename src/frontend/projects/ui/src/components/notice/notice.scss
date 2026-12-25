@@ -1,0 +1,27 @@
+@use '../../styles/mixins';
+
+// At the top: the bottom corner of a phone belongs to the button of the user
+:host {
+  position: fixed;
+  inset: var(--space-4) var(--space-4) auto;
+  z-index: 10;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.notice {
+  @include mixins.popup;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-inline-size: 32rem;
+  min-block-size: 3.25rem;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  pointer-events: auto;
+}
+
+.text {
+  padding-inline-end: var(--space-2);
+}

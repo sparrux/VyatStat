@@ -1,4 +1,8 @@
 {
     "printWidth": 120,
-    "singleQuote": true
+    "singleQuote": true,
+    "overrides": [
+        { "files": "projects/ui/**/*.html", "options": { "parser": "angular" } },
+        { "files": "projects/app/src/app/**/*.html", "options": { "parser": "angular" } }
+    ]
 }

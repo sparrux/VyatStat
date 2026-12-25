@@ -43,3 +43,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/ci-frontend`](feature/ci-frontend/) | #28 | Done |
 | [`feature/ui-design`](feature/ui-design/) | #29 | Done |
 | [`feature/ui-themes`](feature/ui-themes/) | #30 | Done |
+| [`feature/ui-components`](feature/ui-components/) | #31 | In progress |

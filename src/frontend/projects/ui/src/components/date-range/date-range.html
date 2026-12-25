@@ -1,0 +1,6 @@
+<vyat-field label="С">
+  <input #start vyatInput type="date" [max]="to()" [value]="from()" (input)="from.set(start.element.value)" />
+</vyat-field>
+<vyat-field label="По" [error]="invalid() ? 'Раньше начала промежутка' : undefined">
+  <input #end vyatInput type="date" [min]="from()" [value]="to()" (input)="to.set(end.element.value)" />
+</vyat-field>

@@ -61,6 +61,7 @@ VyatStat/
 │   │           └── ...                    # те же 5 проектов
 │   │
 │   └── frontend/                          # Angular workspace
+│       ├── .storybook/                    # настройки Storybook
 │       ├── projects/
 │       │   ├── app/                       # приложение (структура — в architecture/overview.md)
 │       │   └── ui/                        # собственная UI-библиотека @vyat/ui + Storybook
@@ -69,6 +70,7 @@ VyatStat/
 │       ├── angular.json
 │       ├── eslint.config.mjs
 │       ├── stylelint.config.mjs
+│       ├── vitest.config.ts               # тесты правил и историй Storybook
 │       ├── proxy.conf.mjs                 # dev-сервер: /api → API
 │       ├── package.json
 │       ├── tsconfig.json

@@ -1,0 +1,18 @@
+<label>
+  <span class="box">
+    <input
+      #control
+      type="checkbox"
+      [attr.aria-describedby]="description() ? descriptionId : null"
+      [checked]="checked()"
+      [disabled]="disabled()"
+      (change)="checked.set(control.checked)"
+      (blur)="touch.emit()"
+    />
+    <vyat-icon name="check" />
+  </span>
+  <span class="text"><ng-content /></span>
+</label>
+@if (description()) {
+  <p [id]="descriptionId">{{ description() }}</p>
+}

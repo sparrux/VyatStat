@@ -1,0 +1,84 @@
+<button
+  #trigger
+  #origin="cdkOverlayOrigin"
+  cdkOverlayOrigin
+  type="button"
+  role="combobox"
+  aria-haspopup="listbox"
+  [id]="id"
+  [disabled]="disabled()"
+  [attr.aria-label]="field ? null : label()"
+  [attr.aria-describedby]="field?.describedBy()"
+  [attr.aria-invalid]="field?.invalid() || null"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? listId : null"
+  [attr.aria-activedescendant]="searchable() ? null : activeId()"
+  (click)="open() ? close() : show()"
+  (keydown)="onKeydown($event)"
+>
+  @if (selected(); as option) {
+    <span class="label">{{ option.label }}</span>
+    <span class="description">{{ option.description }}</span>
+  } @else {
+    <span class="label placeholder">{{ placeholder() }}</span>
+  }
+  <vyat-icon name="chevron-down" />
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayMinWidth]="width()"
+  [cdkConnectedOverlayViewportMargin]="12"
+  [cdkConnectedOverlayPush]="true"
+  (overlayOutsideClick)="close()"
+  (detach)="onDetach()"
+>
+  <div class="popup">
+    @if (searchable()) {
+      <input
+        #search
+        vyatInput
+        class="search"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        aria-label="Поиск в списке"
+        aria-autocomplete="list"
+        [attr.aria-expanded]="visible().length > 0"
+        placeholder="Поиск"
+        [attr.aria-controls]="visible().length > 0 ? listId : null"
+        [attr.aria-activedescendant]="activeId()"
+        (input)="find(search.element.value)"
+        (keydown)="onKeydown($event)"
+      />
+    }
+    @if (visible().length > 0) {
+      <div #list class="list" role="listbox" [id]="listId" [attr.aria-label]="field?.label() ?? label()">
+        @for (option of visible(); track option.value) {
+          <!-- The keyboard is handled by the element with the focus: the button or the search -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            class="option"
+            role="option"
+            [id]="optionId($index)"
+            [class.active]="$index === active()"
+            [attr.aria-selected]="option.value === value()"
+            (click)="choose(option)"
+            (pointermove)="active.set($index)"
+          >
+            <span class="label">{{ option.label }}</span>
+            <span class="description">{{ option.description }}</span>
+            @if (option.value === value()) {
+              <vyat-icon name="check" />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <p class="empty" role="status">Ничего не найдено</p>
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,11 @@
+<div class="card" role="dialog" cdkTrapFocus cdkTrapFocusAutoCapture [attr.aria-label]="heading()">
+  <header>
+    <h2>{{ heading() }}</h2>
+    <button vyatButton type="button" variant="quiet" size="small" round aria-label="Закрыть" (click)="closed.emit()">
+      <vyat-icon name="close" />
+    </button>
+  </header>
+  <div class="content">
+    <ng-container [ngTemplateOutlet]="content()" [ngTemplateOutletContext]="context" />
+  </div>
+</div>

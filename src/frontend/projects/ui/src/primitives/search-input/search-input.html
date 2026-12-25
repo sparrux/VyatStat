@@ -1,0 +1,24 @@
+<vyat-icon class="icon" name="search" />
+<input
+  #control
+  vyatInput
+  type="search"
+  autocomplete="off"
+  [attr.aria-label]="label()"
+  [placeholder]="label()"
+  [value]="value()"
+  (input)="value.set(control.element.value)"
+/>
+@if (value()) {
+  <button
+    vyatButton
+    type="button"
+    variant="quiet"
+    size="small"
+    round
+    aria-label="Очистить"
+    (click)="value.set(''); control.element.focus()"
+  >
+    <vyat-icon name="close" />
+  </button>
+}

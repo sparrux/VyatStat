@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../out-tsc/storybook",
+    "rootDir": "..",
+    "types": ["vite/client"]
+  },
+  "include": ["./*.ts", "../projects/**/*.stories.ts"]
+}

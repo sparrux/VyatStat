@@ -1,0 +1,36 @@
+@use '../../styles/mixins';
+
+:host {
+  @include mixins.popup;
+
+  display: block;
+  inline-size: min(26rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: var(--space-6);
+  overflow: auto;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+}
+
+p {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+button {
+  flex: 1 1 auto;
+}
