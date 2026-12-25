@@ -1,0 +1,21 @@
+// Values of the light theme. Every theme declares the same tokens; components use only the tokens.
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-surface: oklch(92.5% 0.006 260deg);
+  --color-surface-raised: oklch(97.2% 0.004 260deg);
+  --color-surface-pressed: oklch(87.9% 0.006 260deg);
+  --color-text-primary: oklch(27% 0.015 260deg);
+  --color-text-secondary: oklch(46% 0.015 260deg);
+  --color-accent: oklch(36% 0.02 260deg);
+  --color-accent-pressed: oklch(31% 0.02 260deg);
+  --color-on-accent: oklch(99% 0 0deg);
+  --color-divider: oklch(86% 0.008 260deg);
+  --color-outline: oklch(57% 0.01 260deg);
+  --color-focus: oklch(27% 0.015 260deg);
+  --color-danger: oklch(50% 0.18 25deg);
+  --shadow-color-light: oklch(100% 0 0deg / 95%);
+  --shadow-color-dark: oklch(62% 0.025 260deg / 42%);
+  --shadow-color-accent-hover: oklch(0% 0 0deg / 45%);
+  --shadow-color-accent-pressed: oklch(0% 0 0deg / 75%);
+}

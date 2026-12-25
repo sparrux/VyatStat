@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VyatStat: варианты стиля</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Neutrals have no hue. Color belongs to small marks and to what happens now. */
+.panel[data-theme=light] {
+  --bg: oklch(.955 0 0);
+  --canvas: oklch(.976 0 0);
+  --surface: oklch(.994 0 0);
+  --hover: oklch(.955 0 0);
+  --border: oklch(.905 0 0);
+  --field-border: oklch(.61 0 0);
+  --text: oklch(.2 0 0);
+  --text-2: oklch(.49 0 0);
+  --main: oklch(.23 0 0);
+  --on-main: oklch(.99 0 0);
+  --pink: oklch(.86 .125 325);   --pink-border: oklch(.77 .13 325);  --on-pink: oklch(.28 .12 325);
+  --blue: oklch(.915 .045 245);  --blue-border: oklch(.84 .065 245); --on-blue: oklch(.36 .09 250);
+  --green: oklch(.93 .06 160);   --green-border: oklch(.84 .08 160); --on-green: oklch(.36 .075 160);
+  --danger: oklch(.54 .19 25);
+  --button: linear-gradient(oklch(.965 0 0), oklch(.94 0 0));
+  --button-shadow: 0 1px 1px oklch(0 0 0 / .06), inset 0 1px 0 oklch(1 0 0 / .8);
+  --card-shadow: 0 1px 2px oklch(0 0 0 / .04);
+  --menu-shadow: 0 1px 1px oklch(0 0 0 / .1), 0 10px 24px -6px oklch(0 0 0 / .14), 0 28px 48px -16px oklch(0 0 0 / .1);
+}
+.panel[data-theme=dark] {
+  --bg: oklch(.165 0 0);
+  --canvas: oklch(.2 0 0);
+  --surface: oklch(.24 0 0);
+  --hover: oklch(.295 0 0);
+  --border: oklch(.32 0 0);
+  --field-border: oklch(.58 0 0);
+  --text: oklch(.955 0 0);
+  --text-2: oklch(.74 0 0);
+  --main: oklch(.95 0 0);
+  --on-main: oklch(.2 0 0);
+  --pink: oklch(.8 .135 325);    --pink-border: oklch(.87 .1 325);   --on-pink: oklch(.25 .11 325);
+  --blue: oklch(.36 .055 250);   --blue-border: oklch(.45 .065 250); --on-blue: oklch(.9 .04 245);
+  --green: oklch(.35 .05 160);   --green-border: oklch(.44 .06 160); --on-green: oklch(.9 .06 160);
+  --danger: oklch(.74 .14 24);
+  --button: linear-gradient(oklch(.31 0 0), oklch(.28 0 0));
+  --button-shadow: 0 1px 2px oklch(0 0 0 / .4), inset 0 1px 0 oklch(1 0 0 / .07);
+  --card-shadow: 0 1px 2px oklch(0 0 0 / .2);
+  --menu-shadow: 0 1px 1px oklch(0 0 0 / .4), 0 12px 28px -6px oklch(0 0 0 / .5), 0 28px 48px -16px oklch(0 0 0 / .4);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 500 15px/1.45 var(--font); letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+[data-font=inter] { --font: "Inter", system-ui, sans-serif; }
+[data-font=iosevka] { --font: "Iosevka Charon Mono", ui-monospace, monospace; }
+[data-font=huninn] { --font: "Huninn", system-ui, sans-serif; }
+button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+h2, h3, p { margin: 0; }
+svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.controls { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 6px 20px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #ccc; color: #222; font-size: 14px; }
+.controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); min-height: calc(100vh - 42px); }
+main[data-show=light] [data-theme=dark], main[data-show=dark] [data-theme=light] { display: none; }
+
+.panel { container-type: inline-size; min-width: 0; padding: 12px; background: var(--bg); color: var(--text); }
+.panel :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.canvas { max-width: 1040px; height: 100%; margin: 0 auto; padding: 16px; background: var(--canvas); border: 1px solid var(--border); border-radius: 28px; }
+.muted { color: var(--text-2); font-weight: 400; }
+.card, .menu { background: var(--surface); border: 1px solid var(--border); border-radius: 22px; }
+.card { min-width: 0; padding: 20px; box-shadow: var(--card-shadow); }
+
+.row { display: flex; align-items: center; gap: 10px; }
+.top { position: relative; margin-bottom: 14px; }
+.search { position: relative; flex: 0 1 300px; margin-right: auto; }
+.search svg { position: absolute; left: 14px; top: 12px; color: var(--text-2); }
+.search .field { padding-left: 42px; border-radius: 22px; }
+.field { width: 100%; height: 44px; padding: 0 14px; background: var(--surface); border: 1px solid var(--field-border); border-radius: 14px; font-weight: 400; }
+.field::placeholder { color: var(--text-2); opacity: 1; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; background: var(--button); border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--button-shadow); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.btn:hover { background: var(--hover); }
+.btn.main { background: var(--main); border-color: var(--main); color: var(--on-main); box-shadow: var(--card-shadow); }
+.btn.main:hover { opacity: .88; }
+.btn.round { position: relative; width: 44px; padding: 0; }
+.btn:disabled { background: var(--hover); box-shadow: none; color: var(--text-2); cursor: not-allowed; }
+.dot { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; background: var(--pink); border: 1px solid var(--pink-border); border-radius: 50%; color: var(--on-pink); }
+.dot svg { width: 13px; height: 13px; stroke-width: 2.3; }
+.me { flex: none; width: 46px; height: 46px; padding: 2px; border: 0; border-radius: 50%; background: conic-gradient(from 45deg, #f9b83d, #f59a6b, #f472b6, #f472b6, #f59a6b, #f9b83d); cursor: pointer; }
+.me span { display: grid; place-items: center; width: 100%; height: 100%; background: var(--hover); border: 3px solid var(--canvas); border-radius: 50%; font-weight: 600; }
+
+.menu { width: 270px; max-width: 100%; box-shadow: var(--menu-shadow); }
+.menu .group { padding: 7px; }
+.menu .group + .group { border-top: 1px solid var(--border); }
+.item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 44px; padding: 0 12px; background: none; border: 0; border-radius: 15px; text-align: left; cursor: pointer; }
+.item:hover, .item.on { background: var(--hover); }
+.item .badge { margin-left: auto; }
+.item.danger, .error { color: var(--danger); }
+.pop { position: absolute; z-index: 3; top: 58px; right: 0; }
+.pop[hidden] { display: none; }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; background: var(--hover); border: 1px solid var(--border); border-radius: 9px; color: var(--text-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.badge svg, .bar svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.running { background: var(--pink) !important; border-color: var(--pink-border) !important; color: var(--on-pink) !important; }
+.published { background: var(--blue) !important; border-color: var(--blue-border) !important; color: var(--on-blue) !important; }
+.open { background: var(--green); border-color: var(--green-border); color: var(--on-green); }
+.draft { background: var(--surface) !important; border: 1px dashed var(--field-border) !important; }
+.cancelled span { text-decoration: line-through; }
+
+.timeline { margin-bottom: 14px; padding: 0; overflow: hidden; }
+.dates { display: grid; grid-template-columns: repeat(7, 1fr); padding-top: 6px; border-bottom: 1px solid var(--border); color: var(--text-2); font-size: 13px; text-align: center; }
+.dates span { padding: 6px 0 8px; }
+.dates .now { color: var(--text); font-weight: 600; }
+.lanes { position: relative; height: 146px; }
+.lanes::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 2px; background: var(--text); }
+.bar { position: absolute; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 11px; background: var(--hover); border: 1px solid var(--border); border-radius: 13px; color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.bar span { overflow: hidden; text-overflow: ellipsis; }
+.selected { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+
+.body { display: grid; gap: 14px; align-items: start; }
+@container (min-width: 600px) { .body { grid-template-columns: 5fr 3fr; } .info .more, .info .pop { display: none; } }
+/* The actions are a block of their own on a wide screen and the "⋯" menu on a phone. */
+@container (max-width: 599.9px) { aside .menu { display: none; } }
+aside .menu { width: auto; box-shadow: var(--card-shadow) !important; }
+.info .row { position: relative; }
+.info .pop { top: 52px; right: auto; left: 0; }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.info h2 { margin: 14px 0 3px; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.025em; }
+.description { display: grid; gap: 12px; margin-top: 20px; }
+.info > .muted { margin-bottom: 16px; }
+.info p { font-weight: 400; max-width: 60ch; }
+.info a { color: inherit; font-weight: 500; text-underline-offset: 3px; }
+h3 { font-size: 16px; font-weight: 600; }
+.members .btn { margin-left: auto; width: 36px; height: 36px; }
+.member { padding-top: 12px; }
+.member .muted { margin-left: auto; font-size: 14px; }
+.avatar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; background: var(--hover); border-radius: 50%; font-size: 13px; font-weight: 600; }
+.form { display: grid; gap: 14px; }
+.form label { display: grid; gap: 6px; font-size: 14px; }
+.bad { border-color: var(--danger); }
+.stack { display: grid; gap: 14px; min-width: 0; }
+
+/* Neumorphism: everything is made of one surface, the shape is drawn only by a light and a dark shadow. */
+[data-style=neo] .panel[data-theme=light] {
+  --bg: oklch(.925 .006 260); --canvas: var(--bg); --surface: var(--bg); --hover: oklch(.9 .007 260);
+  --border: transparent; --line: oklch(.86 .008 260); --text: oklch(.27 .015 260); --text-2: oklch(.46 .015 260);
+  --main: oklch(.36 .02 260); --danger: oklch(.5 .18 25);
+  --pink: var(--main); --pink-border: var(--main); --on-pink: var(--on-main);
+  --blue: oklch(.972 .004 260); --blue-border: transparent; --on-blue: var(--text);
+  --green: var(--blue); --green-border: transparent; --on-green: var(--text);
+  --light: oklch(1 0 0 / .95); --dark: oklch(.62 .025 260 / .42);
+}
+[data-style=neo] .panel[data-theme=dark] {
+  --bg: oklch(.275 .008 260); --canvas: var(--bg); --surface: var(--bg); --hover: oklch(.31 .009 260);
+  --border: transparent; --line: oklch(.34 .009 260); --text-2: oklch(.77 .008 260);
+  --main: oklch(.9 .008 260);
+  --pink: var(--main); --pink-border: var(--main); --on-pink: var(--on-main);
+  --blue: oklch(.365 .012 260); --blue-border: transparent; --on-blue: var(--text);
+  --green: var(--blue); --green-border: transparent; --on-green: var(--text);
+  --light: oklch(.42 .012 260 / .5); --dark: oklch(.13 .006 260 / .75);
+}
+[data-style=neo] .panel {
+  /* The light comes from the top left: a thin light edge there, the shadow goes only to the bottom right. */
+  --raised: -1px -1px 2px var(--light), 6px 6px 10px -2px var(--dark);
+  --raised-s: -1px -1px 1px var(--light), 4px 4px 6px -1px var(--dark);
+  --pressed: inset 2.5px 2.5px 4.5px -.5px var(--dark), inset 1px 1px 2px var(--dark), inset -1px -1px 1px var(--light);
+  --button: var(--surface); --button-shadow: var(--raised-s); --card-shadow: var(--raised); --menu-shadow: var(--raised);
+}
+[data-style=neo] .body, [data-style=neo] .stack { gap: 26px; }
+[data-style=neo] .top, [data-style=neo] .timeline { margin-bottom: 26px; }
+[data-style=neo] .row { gap: 14px; }
+/* A field is pressed exactly like a button that is held down. */
+[data-style=neo] .field { border-width: 0; background: var(--down); box-shadow: var(--pressed); }
+[data-style=neo] .field.bad { border-width: 1px; }
+[data-style=neo] .btn.main { box-shadow: var(--raised-s); }
+/* Three depths of a button: it stands out, sinks a little under the pointer and deeper when pressed. Disabled is flat. */
+[data-style=neo] .panel {
+  --press-1: inset 1px 1px 2px -.5px var(--dark), inset -1px -1px 1px var(--light);
+  --down: color-mix(in oklab, var(--surface) 95%, black);
+}
+[data-style=neo] .panel[data-theme=light] { --main-1: inset 1px 1px 2px oklch(0 0 0 / .45); --main-2: inset 2.5px 2.5px 5px oklch(0 0 0 / .75); --main-down: oklch(.31 .02 260); }
+[data-style=neo] .panel[data-theme=dark] { --main-1: inset 1px 1px 2px oklch(0 0 0 / .3); --main-2: inset 2.5px 2.5px 5px oklch(0 0 0 / .5); --main-down: oklch(.82 .01 260); }
+[data-style=neo] :is(.btn, .item, .me) { transition: box-shadow .14s, background-color .14s; }
+[data-style=neo] .btn { border: 0; }
+[data-style=neo] .btn:not(.main) { background: var(--surface); }
+[data-style=neo] .btn.main:hover { opacity: 1; }
+[data-style=neo] .item.on, [data-style=neo] .item.is-hover { background: var(--surface); box-shadow: var(--press-1); }
+@media (hover: hover) {
+  [data-style=neo] :is(.btn, .item, .me):hover { background: var(--surface); box-shadow: var(--press-1); }
+  [data-style=neo] .btn.main:hover { background: var(--main); box-shadow: var(--main-1); }
+}
+[data-style=neo] .btn.is-hover { box-shadow: var(--press-1); }
+[data-style=neo] .btn.main.is-hover { box-shadow: var(--main-1); }
+[data-style=neo] :is(.btn, .item, .me):is(:active, .is-active, [aria-expanded=true]) { background: var(--down); box-shadow: var(--pressed); transition-duration: .05s; }
+[data-style=neo] .btn.main:is(:active, .is-active) { background: var(--main-down); box-shadow: var(--main-2); }
+[data-style=neo] .btn:disabled:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+@media (prefers-reduced-motion: reduce) { [data-style=neo] :is(.btn, .item, .me) { transition: none; } }
+[data-style=neo] .menu .group + .group, [data-style=neo] .dates { border-color: var(--line); }
+[data-style=neo] .pop { box-shadow: 0 0 0 1px var(--line), 8px 8px 16px -2px var(--dark); }
+[data-style=neo] .avatar { background: var(--surface); box-shadow: var(--raised-s); }
+[data-style=neo] .me { box-shadow: var(--raised-s); }
+[data-style=neo] .lanes { box-shadow: inset 4px 4px 6px -3px var(--dark); }
+[data-style=neo] .bar:not(.draft, .selected) { box-shadow: var(--raised-s); }
+/* No color for a status: what is ahead stands out of the surface, what is over is pressed into it, what runs now is filled. */
+[data-style=neo] .panel :is(.bar, .badge):is(.completed, .cancelled) { background: var(--surface); box-shadow: var(--pressed); }
+[data-style=neo] .badge:is(.published, .open) { box-shadow: var(--raised-s); }
+[data-style=neo] .item.danger { color: inherit; }
+[data-style=neo] .me { background: var(--surface); }
+
+/* Monochrome: no hue at all, importance is brightness. The edge of a card catches light from the top left. */
+.stats { display: none; }
+[data-style=mono] .panel[data-theme=dark] {
+  --bg: linear-gradient(oklch(.2 0 0), oklch(.1 0 0) 70%); --canvas: transparent; --surface: oklch(.235 0 0); --hover: oklch(.32 0 0);
+  --border: oklch(.36 0 0); --edge: linear-gradient(145deg, oklch(.78 0 0), oklch(.42 0 0) 35%, oklch(.3 0 0) 65%, oklch(.5 0 0));
+  --text: oklch(.985 0 0); --text-2: oklch(.72 0 0); --main: oklch(.985 0 0); --on-main: oklch(.17 0 0);
+  --pink: oklch(.985 0 0); --pink-border: oklch(.985 0 0); --on-pink: oklch(.17 0 0);
+  --blue: oklch(.36 0 0); --blue-border: oklch(.62 0 0); --on-blue: oklch(.985 0 0);
+  --green: oklch(.235 0 0); --green-border: oklch(.8 0 0); --on-green: oklch(.985 0 0);
+  --glow: 0 0 20px oklch(1 0 0 / .38); --point: oklch(.39 0 0);
+}
+[data-style=mono] .panel[data-theme=light] {
+  --bg: linear-gradient(oklch(.985 0 0), oklch(.925 0 0) 70%); --canvas: transparent; --surface: oklch(.995 0 0); --hover: oklch(.94 0 0);
+  --border: oklch(.87 0 0); --edge: linear-gradient(145deg, oklch(.6 0 0), oklch(.84 0 0) 35%, oklch(.91 0 0) 65%, oklch(.78 0 0));
+  --text: oklch(.17 0 0); --text-2: oklch(.48 0 0); --main: oklch(.17 0 0); --on-main: oklch(.99 0 0);
+  --pink: oklch(.17 0 0); --pink-border: oklch(.17 0 0); --on-pink: oklch(.99 0 0);
+  --blue: oklch(.9 0 0); --blue-border: oklch(.6 0 0); --on-blue: oklch(.17 0 0);
+  --green: oklch(.995 0 0); --green-border: oklch(.4 0 0); --on-green: oklch(.17 0 0);
+  --glow: 0 5px 16px oklch(0 0 0 / .3); --point: oklch(.84 0 0);
+}
+[data-style=mono] .canvas { border: 0; }
+[data-style=mono] .card, [data-style=mono] .menu, [data-style=mono] .btn:not(.main) {
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, var(--edge) border-box;
+  border: 1px solid transparent;
+}
+[data-style=mono] .card, [data-style=mono] .menu { border-radius: 20px; }
+[data-style=mono] .btn:not(.round), [data-style=mono] .search .field { border-radius: 15px; }
+[data-style=mono] .field { border-radius: 9px; }
+[data-style=mono] .card { box-shadow: none; }
+[data-style=mono] .btn:not(.main) { box-shadow: none; }
+[data-style=mono] .btn:not(.main, :disabled):hover { background: linear-gradient(var(--hover), var(--hover)) padding-box, var(--edge) border-box; }
+[data-style=mono] .btn:disabled { border-color: var(--border); background: transparent; }
+[data-style=mono] svg { stroke-width: 1.5; }
+[data-style=mono] .item { border-radius: 13px; }
+[data-style=mono] .me { background: var(--edge); }
+[data-style=mono] .me span { border-width: 0; background: var(--surface); }
+[data-style=mono] .dot, [data-style=mono] .bar.running { box-shadow: var(--glow); }
+[data-style=mono] .bar { border-radius: 12px; }
+[data-style=mono] .bar.completed, [data-style=mono] .bar.cancelled { background: var(--surface); }
+[data-style=mono] .badge { border-radius: 9px; padding: 0 11px; }
+[data-style=mono] .lanes { background: radial-gradient(circle, var(--point) 1.3px, transparent 1.8px) 0 0 / calc(100% / 28) 14.6px; }
+[data-style=mono] .lanes::before { box-shadow: var(--glow); }
+[data-style=mono] .info h2 { font-size: 32px; font-weight: 500; letter-spacing: -.04em; }
+[data-style=mono] h3 { font-weight: 500; }
+[data-style=mono] .btn { font-weight: 500; }
+[data-style=mono] .stats { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 18px 0; }
+.stats > div { display: flex; align-items: center; gap: 12px; }
+.ring { position: relative; display: grid; place-items: center; width: 54px; height: 54px; font-size: 21px; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+[data-style=mono] .ring circle { stroke: var(--border); stroke-width: 2; }
+[data-style=mono] .ring circle + circle { stroke: var(--text); }
+.stats b { font-size: 34px; font-weight: 500; letter-spacing: -.04em; line-height: 1; }
+.stats small { font-size: 14px; }
+
+/* Test pictures. A cover gets more blurred along --to: down in the card, to the left in a timeline bar. */
+.avatar, .me span { position: relative; overflow: hidden; }
+.avatar img, .me img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover { display: none; }
+[data-pictures=off] .avatar img, [data-pictures=off] .me img { display: none; }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) :is(.info, [data-bars=on] .bar) .cover { display: block; position: absolute; inset: 0; z-index: -1; border-radius: inherit; clip-path: inset(0 round var(--round)); }
+.cover > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover img { object-fit: cover; }
+.cover i { backdrop-filter: blur(var(--blur)); -webkit-mask-image: linear-gradient(var(--to), transparent var(--from), #000 calc(var(--from) + 20%)); mask-image: linear-gradient(var(--to), transparent var(--from), #000 calc(var(--from) + 20%)); }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) .info { --to: to bottom; --round: 19px; position: relative; isolation: isolate; padding-top: 190px; }
+/* The height is fixed, so a long description does not stretch the picture: it dissolves into the card. */
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) .info .cover { bottom: auto; height: min(100%, 640px); -webkit-mask-image: linear-gradient(#000 80%, transparent 99%); mask-image: linear-gradient(#000 80%, transparent 99%); }
+.info .cover b { background: linear-gradient(to bottom, transparent 14%, color-mix(in oklab, var(--surface) 64%, transparent) 36%, color-mix(in oklab, var(--surface) 84%, transparent) 62%, var(--surface)); }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) .info .muted { color: color-mix(in oklab, var(--text) 82%, var(--text-2)); }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) [data-bars=on] .bar { --to: to left; --round: 11px; color: color-mix(in oklab, var(--text) 70%, var(--text-2)); --tint: var(--surface); isolation: isolate; height: 38px; }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) [data-bars=on] .bar.running { --tint: var(--pink); color: var(--on-pink); }
+[data-pictures=on]:is([data-style=mono], [data-style=neo]) [data-bars=on] .bar.published { --tint: var(--blue); color: var(--on-blue); }
+.bar .cover b { background: linear-gradient(to left, transparent, color-mix(in oklab, var(--tint) 74%, transparent) 40%, color-mix(in oklab, var(--tint) 88%, transparent) 75%); }
+.bar.completed .cover img, .bar.cancelled .cover img { filter: grayscale(1); opacity: .55; }
+.bar.draft .cover img { opacity: .4; }
+[data-style=mono][data-pictures=on] .avatar { width: 40px; height: 40px; }
+
+[data-style=neo][data-pictures=on] .info { --round: 22px; }
+[data-style=neo][data-pictures=on] [data-bars=on] .bar { --round: 12px; }
+/* The picture ends near the title: the text lies on the clean surface, as everything in this style does. */
+[data-style=neo][data-pictures=on] .info { padding-top: 216px; }
+[data-style=neo][data-pictures=on] .info .cover { inset: -1px -1px auto; height: 350px; }
+[data-style=neo] .info .cover b { background: linear-gradient(to bottom, transparent 38%, color-mix(in oklab, var(--surface) 72%, transparent) 62%, color-mix(in oklab, var(--surface) 93%, transparent) 78%, var(--surface) 92%); }
+[data-style=neo] .member { gap: 10px; }
+[data-style=neo] .member .muted { font-size: 13px; }
+
+/* Huninn has one weight: no imitated bold, headings differ by size and brightness. */
+[data-font=huninn] { font-synthesis: none; letter-spacing: 0; }
+[data-font=huninn] .panel :is(.info h2, .stats b) { letter-spacing: -.02em; }
+
+/* Every character has the same width, so negative letter spacing would only squeeze the text. */
+[data-font=iosevka] { letter-spacing: 0; }
+[data-font=iosevka] .panel :is(.info h2, .stats b) { letter-spacing: -.02em; }
+</style>
+</head>
+<body data-style="neo" data-pictures="on" data-font="inter">
+<form class="controls">
+  <label><input type="radio" name="style" value="soft">Мягкий минимализм</label>
+  <label><input type="radio" name="style" value="neo" checked>Неоморфизм</label>
+  <label><input type="radio" name="style" value="mono">Монохром</label>
+  <label><input type="checkbox" name="pictures" checked>Картинки</label>
+  <label><input type="checkbox" name="bars">Обложки на таймлайне</label>
+  <span style="border-left:1px solid #ccc"></span>
+  <label><input type="radio" name="font" value="huninn">Huninn</label>
+  <label><input type="radio" name="font" value="iosevka">Iosevka Charon Mono</label>
+  <label><input type="radio" name="font" value="inter" checked>Inter</label>
+  <span style="border-left:1px solid #ccc"></span>
+  <label><input type="radio" name="show" value="both" checked>Обе темы</label>
+  <label><input type="radio" name="show" value="light">Светлая</label>
+  <label><input type="radio" name="show" value="dark">Тёмная</label>
+</form>
+<main data-show="both" data-bars="off"></main>
+
+<script>
+const svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+const icon = {
+  search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  more: svg('<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>'),
+  user: svg('<circle cx="12" cy="7" r="3.5"/><path d="M4.5 18c0-3 3.4-4.5 7.500-4.500s7.500 1.500 7.500 4.500c0 1.700-1.300 2.500-3 2.500h-9c-1.700 0-3-.8-3-2.500z"/>'),
+  theme: svg('<rect x="2.500" y="6" width="19" height="12" rx="6"/><circle cx="8.500" cy="12" r="6"/>'),
+  exit: svg('<path d="M14 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2M10 12h11M18 9l3 3-3 3"/>'),
+  requests: svg('<path d="M4 13l2.500-7.500A2 2 0 0 1 8.400 4h7.200a2 2 0 0 1 1.900 1.500L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h4.500l1.500 2.500h4l1.500-2.500H20"/>'),
+  roles: svg('<path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/>'),
+  trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
+  draft: svg('<path d="M4 20l1-4.500L16 4.500a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/>'),
+  published: svg('<rect x="3.500" y="5" width="17" height="15.500" rx="3.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>'),
+  running: svg('<path d="M8 5.500v13l10.500-6.500z"/>'),
+  completed: svg('<path d="M5 12.500l4.500 4.500L19 7.500"/>'),
+  cancelled: svg('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'),
+};
+const cover = (picture, blurs) =>
+  `<div class="cover" aria-hidden="true"><img src="images/${picture}.jpg" alt="">${blurs.map((blur, i) => `<i style="--blur:${blur}px;--from:${10 + i * 18}%"></i>`).join('')}<b></b></div>`;
+const bar = (status, name, picture, left, width, lane, extra = '') =>
+  `<div class="bar ${status} ${extra}" title="${name}" style="left:${left}%;width:${width}%;top:${12 + lane * 44}px">${cover(picture, [1, 2, 4, 8])}${icon[status]}<span>${name}</span></div>`;
+const badge = (status, name) => `<span class="badge ${status}">${icon[status]}<span>${name}</span></span>`;
+const member = (letter, name, role, picture) =>
+  `<div class="row member"><div class="avatar">${letter}<img src="images/${picture}.jpg" alt=""></div>${name}<span class="muted">${role}</span></div>`;
+const item = (name, label, extra = '', end = '') => `<button class="item ${extra}">${icon[name]}${label}${end}</button>`;
+
+const userMenu = `
+  <div class="group">${item('user', 'Профиль', 'on')}${item('theme', 'Тёмная тема')}</div>
+  <div class="group">${item('exit', 'Выйти')}</div>`;
+const eventMenu = `
+  <div class="group">
+    ${item('draft', 'Редактировать')}
+    ${item('requests', 'Заявки', '', '<span class="badge running">3</span>')}
+    ${item('roles', 'Роли и права')}
+  </div>
+  <div class="group">${item('cancelled', 'Отменить')}${item('trash', 'Удалить', 'danger')}</div>`;
+
+const workspace = (theme) => `
+<section class="panel" data-theme="${theme}"><div class="canvas">
+  <div class="row top">
+    <div class="search">${icon.search}<input class="field" placeholder="Поиск" aria-label="Поиск"></div>
+    <button class="btn">Создать ${icon.plus}</button>
+    <button class="me" aria-label="Меню пользователя" aria-expanded="false"><span>С<img src="images/sever.jpg" alt=""></span></button>
+    <div class="menu pop" hidden>${userMenu}</div>
+  </div>
+  <div class="card timeline">
+    <div class="dates"><span>21</span><span>22</span><span>23</span><span class="now">24 дек</span><span>25</span><span>26</span><span>27</span></div>
+    <div class="lanes">
+      ${bar('completed', 'Разбор осени', 'autumn', 2, 24, 0)}
+      ${bar('running', 'Зимний выезд', 'winter', 36, 25, 0)}
+      ${bar('published', 'Ориентирование', 'orienteering', 65, 32, 0, 'selected')}
+      ${bar('cancelled', 'Лыжный кросс', 'ski', 9, 24, 1)}
+      ${bar('published', 'Первая помощь', 'firstaid', 53, 26, 1)}
+      ${bar('draft', 'Планы на 2027', 'plans', 29, 26, 2)}
+    </div>
+  </div>
+  <div class="body">
+    <div class="card info">
+      ${cover('orienteering', [2, 6, 14, 28])}
+      <div class="wrap">${badge('published', 'Опубликовано')}<span class="badge">Регистрация закрыта</span></div>
+      <h2>Ориентирование</h2>
+      <div class="muted">25 декабря, 12:00 – 27 декабря, 16:00</div>
+      <div class="stats">
+        <div><span class="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><circle cx="12" cy="12" r="10.5" pathLength="7" stroke-dasharray="6 7"/></svg>1</span><small class="muted">день<br>до начала</small></div>
+        <div><b>52</b><small class="muted">часа<br>длительность</small></div>
+      </div>
+      <div class="row">
+        <button class="btn main">Открыть регистрацию</button>
+        <button class="btn round more" aria-label="Действия с мероприятием, есть новые заявки" aria-expanded="false">${icon.more}<span class="dot">${icon.requests}</span></button>
+        <div class="menu pop" hidden>${eventMenu}</div>
+      </div>
+      <div class="description">
+        <p>Учимся работать с картой и компасом на местности: определять азимут, считать пройденное расстояние и находить себя на карте без телефона. Подойдёт и новичкам, и тем, кто хочет освежить навыки.</p>
+        <p>В первый день разбираем теорию и проходим короткий маршрут вместе с инструктором. Во второй делимся на команды по три-четыре человека и ищем контрольные точки самостоятельно. В последний день подводим итоги и убираем лагерь.</p>
+        <p>Встречаемся в 11:30 на конечной остановке автобуса, оттуда идём пешком около четырёх километров. Если добираетесь на машине, напишите заранее: мест для парковки немного.</p>
+        <p>Ночью обещают до −12 °C, поэтому возьмите тёплый спальник, запасные носки и термос. Карты, компасы и палатки выдаём на месте. Полный <a href="#">список снаряжения</a> лучше проверить накануне.</p>
+        <p>Ужины готовим вместе, обеды каждый берёт с собой. Если есть аллергия или ограничения по здоровью, предупредите организатора до выезда.</p>
+      </div>
+    </div>
+    <aside class="stack">
+    <div class="menu">${eventMenu}</div>
+    <div class="card members">
+      <div class="row"><h3>Участники</h3><button class="btn round" aria-label="Добавить участника">${icon.plus}</button></div>
+      ${member('С', 'Север', 'Создатель', 'sever')}${member('Л', 'Лиса', 'Организатор', 'lisa')}${member('Т', 'Тихий', 'Участник', 'tihiy')}
+    </div>
+    </aside>
+    <div class="stack">
+      <div class="card form">
+        <h3>Поля формы</h3>
+        <label>Название<input class="field" value="Ориентирование"></label>
+        <label>Завершение<input class="field bad" value="24 декабря, 16:00"><span class="error">Завершение раньше начала</span></label>
+        <div class="wrap"><button class="btn main">Сохранить</button><button class="btn">Отмена</button><button class="btn" disabled>Недоступно</button></div>
+      </div>
+      <div class="card form states">
+        <h3>Состояния кнопок</h3>
+        ${['main', ''].map((kind) => `<div class="wrap">
+          <button class="btn ${kind}">Обычная</button><button class="btn ${kind} is-hover">Наведение</button><button class="btn ${kind} is-active">Нажатие</button>
+        </div>`).join('')}
+      </div>
+      <div class="card wrap">
+        ${badge('draft', 'Черновик')}${badge('published', 'Опубликовано')}${badge('running', 'Проводится')}${badge('completed', 'Завершено')}${badge('cancelled', 'Отменено')}<span class="badge open">Регистрация открыта</span>
+      </div>
+    </div>
+  </div>
+</div></section>`;
+
+const main = document.querySelector('main');
+main.innerHTML = workspace('light') + workspace('dark');
+document.querySelector('.controls').addEventListener('change', ({ target }) => {
+  if (target.name === 'pictures') return void (document.body.dataset.pictures = target.checked ? 'on' : 'off');
+  if (target.name === 'bars') return void (main.dataset.bars = target.checked ? 'on' : 'off');
+  (target.name === 'show' ? main : document.body).dataset[target.name] = target.value;
+});
+document.addEventListener('click', (event) => {
+  document.querySelectorAll('[aria-expanded]').forEach((button) => {
+    const menu = button.nextElementSibling;
+    menu.hidden = !(button.contains(event.target) && menu.hidden);
+    button.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+});
+</script>
+</body>
+</html>

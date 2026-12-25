@@ -1,0 +1,21 @@
+// Values of the dark theme. Every theme declares the same tokens; components use only the tokens.
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-surface: oklch(27.5% 0.008 260deg);
+  --color-surface-raised: oklch(36.5% 0.012 260deg);
+  --color-surface-pressed: oklch(26.1% 0.008 260deg);
+  --color-text-primary: oklch(95.5% 0 0deg);
+  --color-text-secondary: oklch(77% 0.008 260deg);
+  --color-accent: oklch(90% 0.008 260deg);
+  --color-accent-pressed: oklch(82% 0.01 260deg);
+  --color-on-accent: oklch(20% 0 0deg);
+  --color-divider: oklch(34% 0.009 260deg);
+  --color-outline: oklch(58% 0.01 260deg);
+  --color-focus: oklch(95.5% 0 0deg);
+  --color-danger: oklch(74% 0.14 24deg);
+  --shadow-color-light: oklch(42% 0.012 260deg / 50%);
+  --shadow-color-dark: oklch(13% 0.006 260deg / 75%);
+  --shadow-color-accent-hover: oklch(0% 0 0deg / 30%);
+  --shadow-color-accent-pressed: oklch(0% 0 0deg / 50%);
+}

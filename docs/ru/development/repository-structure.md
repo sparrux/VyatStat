@@ -65,8 +65,10 @@ VyatStat/
 │       │   ├── app/                       # приложение (структура — в architecture/overview.md)
 │       │   └── ui/                        # собственная UI-библиотека @vyat/ui + Storybook
 │       ├── eslint/                        # границы слоёв (boundaries.mjs) и тест на них
+│       ├── checks/                        # тест тем: набор токенов, контраст, запрет сырых цветов
 │       ├── angular.json
 │       ├── eslint.config.mjs
+│       ├── stylelint.config.mjs
 │       ├── proxy.conf.mjs                 # dev-сервер: /api → API
 │       ├── package.json
 │       ├── tsconfig.json

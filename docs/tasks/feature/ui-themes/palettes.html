@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VyatStat: палитры</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Manrope:wght@400;500;600&family=Onest:wght@400;500;600&display=swap">
+<style>
+/* A palette is three numbers: hue and chroma of the neutrals, hue of the accent. */
+[data-palette=sage]    { --hn: 140; --cn: .006; --ha: 155; }
+[data-palette=mist]    { --hn: 250; --cn: .008; --ha: 245; }
+[data-palette=heather] { --hn: 330; --cn: .006; --ha: 325; }
+
+.panel[data-theme=light] {
+  --bg: oklch(.962 var(--cn) var(--hn));
+  --surface: oklch(.992 calc(var(--cn) * .4) var(--hn));
+  --sunken: oklch(.94 var(--cn) var(--hn));
+  --border: oklch(.885 var(--cn) var(--hn));
+  --border-strong: oklch(.61 calc(var(--cn) * 1.5) var(--hn));
+  --text: oklch(.28 calc(var(--cn) * 1.5) var(--hn));
+  --text-2: oklch(.47 calc(var(--cn) * 1.5) var(--hn));
+  --accent: oklch(.49 .07 var(--ha));
+  --on-accent: oklch(.99 .003 var(--ha));
+  --accent-soft: oklch(.895 .045 var(--ha));
+  --accent-text: oklch(.41 .075 var(--ha));
+  --attention: oklch(.8 .145 70);
+  --on-attention: oklch(.26 .05 60);
+  --success-soft: oklch(.92 .05 165);
+  --success-text: oklch(.42 .07 165);
+  --danger: oklch(.53 .17 25);
+  --danger-soft: oklch(.92 .035 20);
+  --danger-text: oklch(.46 .11 22);
+  --shadow: 0 1px 2px oklch(.3 .02 var(--hn) / .06), 0 4px 16px oklch(.3 .02 var(--hn) / .05);
+}
+.panel[data-theme=dark] {
+  --bg: oklch(.205 var(--cn) var(--hn));
+  --surface: oklch(.248 var(--cn) var(--hn));
+  --sunken: oklch(.29 var(--cn) var(--hn));
+  --border: oklch(.345 var(--cn) var(--hn));
+  --border-strong: oklch(.58 calc(var(--cn) * 1.5) var(--hn));
+  --text: oklch(.93 var(--cn) var(--hn));
+  --text-2: oklch(.75 calc(var(--cn) * 1.5) var(--hn));
+  --accent: oklch(.79 .07 var(--ha));
+  --on-accent: oklch(.23 .03 var(--ha));
+  --accent-soft: oklch(.385 .045 var(--ha));
+  --accent-text: oklch(.87 .055 var(--ha));
+  --attention: oklch(.79 .135 70);
+  --on-attention: oklch(.24 .05 60);
+  --success-soft: oklch(.35 .045 165);
+  --success-text: oklch(.86 .07 165);
+  --danger: oklch(.72 .14 24);
+  --danger-soft: oklch(.345 .045 20);
+  --danger-text: oklch(.84 .065 20);
+  --shadow: 0 1px 2px oklch(.1 0 0 / .3), 0 4px 16px oklch(.1 0 0 / .2);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #ddd; color: #222; font: 14px/1.45 var(--font); }
+body[data-font=golos] { --font: "Golos Text", sans-serif; }
+body[data-font=onest] { --font: "Onest", sans-serif; }
+body[data-font=manrope] { --font: "Manrope", sans-serif; }
+button, input { font: inherit; color: inherit; }
+
+.controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #bbb; }
+.controls fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 0; border: 0; }
+.controls legend { float: left; margin-right: 12px; padding: 0; color: #666; }
+.controls label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 640px), 1fr)); }
+main[data-show=light] .panel[data-theme=dark], main[data-show=dark] .panel[data-theme=light] { display: none; }
+
+.panel { container-type: inline-size; min-width: 0; padding: 24px; background: var(--bg); color: var(--text); }
+.panel h2, .panel h3, .panel p { margin: 0; }
+.panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--text-2); }
+.card { padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.top { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.field { width: 100%; padding: 9px 12px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px; }
+.field::placeholder { color: var(--text-2); opacity: 1; }
+.top .field { max-width: 300px; }
+.a { position: relative; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.count { position: absolute; top: -4px; right: -6px; min-width: 19px; padding: 0 5px; border-radius: 10px; background: var(--attention); color: var(--on-attention); font-size: 12px; font-weight: 600; line-height: 19px; }
+
+.timeline { margin-bottom: 16px; padding: 0; overflow: hidden; }
+.dates { display: grid; grid-template-columns: repeat(7, 1fr); background: var(--sunken); color: var(--text-2); font-size: 12px; }
+.dates span { padding: 6px 8px; border-left: 1px solid var(--border); }
+.dates span:first-child { border-left: 0; }
+.dates .now { color: var(--text); font-weight: 600; }
+.lanes { position: relative; height: 136px; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), var(--border) calc(100% / 7 - 1px) calc(100% / 7)); }
+.lanes::before { content: ""; position: absolute; inset: 0 auto 0 48%; width: 2px; background: var(--text); }
+.bar { position: absolute; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; }
+.bar span { overflow: hidden; text-overflow: ellipsis; }
+.bar svg, .pill svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.published { background: var(--accent-soft); color: var(--accent-text); }
+.running { background: var(--attention); color: var(--on-attention); }
+.completed { background: var(--sunken); color: var(--text-2); border-color: var(--border); }
+.cancelled { background: var(--danger-soft); color: var(--danger-text); }
+.cancelled span { text-decoration: line-through; }
+.draft { background: var(--surface); color: var(--text-2); border: 1px dashed var(--border-strong); }
+.selected { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+
+.body { display: grid; gap: 16px; }
+@container (min-width: 600px) { .body { grid-template-columns: 5fr 3fr; } }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 7px; font-size: 12px; font-weight: 500; }
+.pill:not(.draft, .completed) { border: 1px solid transparent; }
+.open { background: var(--success-soft); color: var(--success-text); }
+.info h2 { margin: 12px 0 2px; font-size: 24px; font-weight: 600; line-height: 1.2; }
+.info p { margin-top: 12px; max-width: 62ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.btn { padding: 9px 16px; border: 1px solid transparent; border-radius: 10px; font-weight: 500; cursor: pointer; }
+.primary { background: var(--accent); color: var(--on-accent); }
+.secondary { background: var(--surface); border-color: var(--border-strong); }
+.delete { background: transparent; color: var(--danger); }
+.btn:disabled { background: var(--sunken); color: var(--text-2); cursor: not-allowed; }
+.members h3, .form h3 { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+.member { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.avatar { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sunken); color: var(--text-2); font-size: 12px; font-weight: 600; }
+.member .muted { margin-left: auto; font-size: 13px; }
+.form { display: grid; gap: 14px; }
+.form h3 { margin: 0; }
+.form label { display: grid; gap: 5px; font-size: 13px; }
+.bad { border-color: var(--danger); }
+.error { color: var(--danger); }
+a { color: var(--accent-text); }
+</style>
+</head>
+<body data-font="golos">
+<form class="controls">
+  <fieldset><legend>Палитра</legend>
+    <label><input type="radio" name="palette" value="sage" checked>Шалфей</label>
+    <label><input type="radio" name="palette" value="mist">Туман</label>
+    <label><input type="radio" name="palette" value="heather">Вереск</label>
+  </fieldset>
+  <fieldset><legend>Тема</legend>
+    <label><input type="radio" name="show" value="both" checked>Обе</label>
+    <label><input type="radio" name="show" value="light">Светлая</label>
+    <label><input type="radio" name="show" value="dark">Тёмная</label>
+  </fieldset>
+  <fieldset><legend>Шрифт</legend>
+    <label><input type="radio" name="font" value="golos" checked>Golos Text</label>
+    <label><input type="radio" name="font" value="onest">Onest</label>
+    <label><input type="radio" name="font" value="manrope">Manrope</label>
+  </fieldset>
+</form>
+<main data-show="both"></main>
+
+<script>
+const icon = {
+  published: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>',
+  running: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+  completed: '<svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></svg>',
+  cancelled: '<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  draft: '<svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>',
+};
+const bar = (status, name, left, width, lane, extra = '') =>
+  `<div class="bar ${status} ${extra}" title="${name}" style="left:${left}%;width:${width}%;top:${10 + lane * 42}px">${icon[status]}<span>${name}</span></div>`;
+const member = (letter, name, role) =>
+  `<div class="member"><div class="avatar">${letter}</div>${name}<span class="muted">${role}</span></div>`;
+
+const workspace = (theme) => `
+<section class="panel" data-palette="sage" data-theme="${theme}">
+  <div class="top">
+    <input class="field" placeholder="Поиск" aria-label="Поиск">
+    <button class="a" aria-label="Меню пользователя">А<span class="count">3</span></button>
+  </div>
+  <div class="card timeline">
+    <div class="dates"><span>21 дек</span><span>22</span><span>23</span><span class="now">24</span><span>25</span><span>26</span><span>27</span></div>
+    <div class="lanes">
+      ${bar('completed', 'Разбор осени', 2, 22, 0)}
+      ${bar('running', 'Зимний выезд', 36, 24, 0)}
+      ${bar('published', 'Ориентирование', 64, 32, 0, 'selected')}
+      ${bar('cancelled', 'Лыжный кросс', 8, 23, 1)}
+      ${bar('published', 'Первая помощь', 52, 24, 1)}
+      ${bar('draft', 'Планы на 2027', 30, 24, 2)}
+    </div>
+  </div>
+  <div class="body">
+    <div class="card info">
+      <div class="pills">
+        <span class="pill published">${icon.published}Опубликовано</span>
+        <span class="pill open">Регистрация открыта</span>
+      </div>
+      <h2>Ориентирование</h2>
+      <div class="muted">25 декабря, 12:00 – 27 декабря, 16:00</div>
+      <p>Учимся работать с картой и компасом на местности. Нужны тёплая одежда, фонарик и обед с собой. <a href="#">Список снаряжения</a></p>
+      <div class="actions">
+        <button class="btn primary">Участвовать</button>
+        <button class="btn secondary">Редактировать</button>
+        <button class="btn delete">Удалить</button>
+        <button class="btn" disabled>Недоступно</button>
+      </div>
+    </div>
+    <div class="card members">
+      <h3>Участники</h3>
+      ${member('С', 'Север', 'Создатель')}${member('Л', 'Лиса', 'Организатор')}${member('Т', 'Тихий', 'Участник')}
+    </div>
+    <div class="card form">
+      <h3>Поля формы</h3>
+      <label>Название<input class="field" value="Ориентирование"></label>
+      <label>Завершение<input class="field bad" value="24 декабря, 16:00"><span class="error">Завершение раньше начала</span></label>
+    </div>
+    <div class="card">
+      <div class="pills">
+        <span class="pill draft">${icon.draft}Черновик</span>
+        <span class="pill published">${icon.published}Опубликовано</span>
+        <span class="pill running">${icon.running}Проводится</span>
+        <span class="pill completed">${icon.completed}Завершено</span>
+        <span class="pill cancelled">${icon.cancelled}Отменено</span>
+      </div>
+    </div>
+  </div>
+</section>`;
+
+const main = document.querySelector('main');
+main.innerHTML = workspace('light') + workspace('dark');
+const controls = document.querySelector('.controls');
+controls.addEventListener('change', () => {
+  const values = Object.fromEntries(new FormData(controls));
+  main.dataset.show = values.show;
+  document.body.dataset.font = values.font;
+  document.querySelectorAll('.panel').forEach((panel) => (panel.dataset.palette = values.palette));
+});
+</script>
+</body>
+</html>
