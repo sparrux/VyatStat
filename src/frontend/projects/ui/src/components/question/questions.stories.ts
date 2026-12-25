@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, screen, waitFor } from 'storybook/test';
+import { expect, fireEvent, screen, waitFor } from 'storybook/test';
 
 import { Button } from '../../primitives/button/button';
 import { Question, Questions } from './questions';
@@ -46,7 +46,7 @@ export const Confirmation: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Спросить' }));
 
-    await expect(await screen.findByRole('alertdialog', { name: 'Отменить мероприятие?' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('alertdialog', { name: 'Отменить мероприятие?' })).toBeVisible());
     await waitFor(() => expect(screen.getByRole('button', { name: 'Не отменять' })).toHaveFocus());
   },
 };
@@ -72,7 +72,8 @@ export const UnsavedChanges: Story = {
 
     await userEvent.click(canvas.getByRole('button', { name: 'Спросить' }));
     await screen.findByRole('alertdialog');
-    await userEvent.keyboard('{Escape}');
+    // Angular CDK looks at `keyCode`, which `userEvent.keyboard` leaves empty
+    await fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', keyCode: 27 });
 
     await expect(await canvas.findByText('Ответ: нет')).toBeVisible();
   },

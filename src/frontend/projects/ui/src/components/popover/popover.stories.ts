@@ -60,7 +60,8 @@ export const Opened: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Изменить роли' }));
 
-    await expect(await screen.findByRole('dialog', { name: 'Роли участника' })).toBeVisible();
+    // The card appears smoothly: in its first frame it is still transparent
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Роли участника' })).toBeVisible());
   },
 };
 
@@ -126,7 +127,7 @@ export const QuestionOver: Story = {
     await userEvent.click(await screen.findByRole('button', { name: 'Покинуть' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Отмена' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    await expect(screen.getByRole('dialog', { name: 'Мероприятие' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Мероприятие' })).toBeVisible());
 
     await userEvent.click(screen.getByRole('button', { name: 'Покинуть' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Да, покинуть' }));

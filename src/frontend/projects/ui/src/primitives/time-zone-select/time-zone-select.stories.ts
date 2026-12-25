@@ -1,5 +1,5 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
-import { expect, fn, screen } from 'storybook/test';
+import { expect, fn, screen, waitFor } from 'storybook/test';
 
 import { Field } from '../field/field';
 import { TimeZoneSelect } from './time-zone-select';
@@ -46,6 +46,6 @@ export const NothingFound: Story = {
 
     await userEvent.type(await screen.findByRole('combobox', { name: 'Поиск в списке' }), 'Нарния');
 
-    await expect(screen.getByText('Ничего не найдено')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Ничего не найдено')).toBeVisible());
   },
 };
