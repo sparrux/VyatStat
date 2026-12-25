@@ -6,7 +6,7 @@ The result is [SCREENS](../../../ru/requirements/SCREENS.md); this file does not
 ## Significant decisions
 
 - The first style (dark neumorphism, 2026-12-22) was dropped on 2026-12-24 and does not apply.
-- Functionality first, design after it. Colors, components and the showcase page are the next tasks (#30, #31), so the
+- Functionality first, design after it. Colors, components and Storybook are the next tasks (#30, #31), so the
   issue covers only the pages.
 - The gray look of the timeline prototype is not a reference for the design. The owner checked its behaviour and
   accepted it on 2026-12-25.
