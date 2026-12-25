@@ -1,0 +1,11 @@
+<label class="label" [id]="labelId" [attr.for]="group() ? null : controlId">{{ label() }}</label>
+<ng-content />
+<div class="note" aria-live="polite" [class.error]="invalid()" [id]="noteId">
+  @if (disabledReason(); as reason) {
+    <vyat-icon name="lock" />{{ reason }}
+  } @else if (error()) {
+    <vyat-icon name="warning" />{{ error() }}
+  } @else {
+    {{ hint() }}
+  }
+</div>

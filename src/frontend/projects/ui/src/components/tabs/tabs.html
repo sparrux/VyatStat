@@ -1,0 +1,25 @@
+<div class="list" role="tablist" [attr.aria-label]="label()">
+  @for (tab of tabs(); track tab.key()) {
+    <button
+      #button
+      type="button"
+      role="tab"
+      [id]="id + '-tab-' + tab.key()"
+      [attr.aria-selected]="tab === current()"
+      [attr.aria-controls]="tab === current() ? id + '-panel' : null"
+      [tabIndex]="tab === current() ? 0 : -1"
+      (click)="selected.set(tab.key())"
+      (keydown)="onKeydown($event, $index)"
+    >
+      {{ tab.label() }}
+      @if (tab.count(); as count) {
+        <span class="count">{{ count }}</span>
+      }
+    </button>
+  }
+</div>
+@if (current(); as tab) {
+  <div role="tabpanel" tabindex="0" [id]="id + '-panel'" [attr.aria-labelledby]="id + '-tab-' + tab.key()">
+    <ng-container [ngTemplateOutlet]="tab.content()" />
+  </div>
+}

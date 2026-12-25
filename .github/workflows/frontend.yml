@@ -1,4 +1,4 @@
-# Angular checks: formatting, lint with the layer boundaries, production build, unit tests.
+# Angular checks: formatting, lint with the layer boundaries, production build, unit tests, stories of Storybook.
 # Called from ci.yml; the required status check is "Frontend / Build and test".
 name: Frontend
 
@@ -51,3 +51,10 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Install the browser for the stories
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      # Renders every story in both themes, runs its play function and checks the accessibility
+      - name: Test stories
+        run: pnpm test:stories

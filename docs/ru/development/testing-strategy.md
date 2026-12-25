@@ -13,7 +13,7 @@
 | Architecture | `ArchitectureTests` | Границы модулей и слоёв (см. [структуру репозитория](repository-structure.md)) | ArchUnitNET |
 | Functional | `FunctionalTests` | Сценарии через HTTP API: аутентификация, коды ответов, ProblemDetails | xUnit v3, `WebApplicationFactory`, Testcontainers |
 | Frontend unit | рядом с кодом (`*.spec.ts`) | Доменную логику фич, сторы, компоненты | Vitest |
-| UI-компоненты | `@vyat/ui` | Состояния компонентов и доступность | Storybook |
+| UI-компоненты | рядом с кодом (`*.stories.ts`) | Состояния и поведение компонентов, доступность (axe) — в каждой теме | Storybook, Vitest в Chromium |
 | E2E | `tests/frontend/e2e` | Ключевые пользовательские сценарии целиком | Playwright |
 
 Обработчики, которые работают с `I<Module>DbContext`, проверяются через HTTP API в `FunctionalTests`, а то, чего через API не видно (конфликт сохранения, фильтры), — в `IntegrationTests`. Фейков `DbContext` и провайдера EF Core InMemory нет: они ведут себя не как PostgreSQL (ADR-027).

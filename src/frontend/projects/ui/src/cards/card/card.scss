@@ -1,0 +1,27 @@
+:host {
+  display: block;
+  min-inline-size: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-raised);
+
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--size-control-small);
+  margin-block-end: var(--space-3);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+}

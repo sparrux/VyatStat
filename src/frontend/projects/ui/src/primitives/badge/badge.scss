@@ -1,0 +1,43 @@
+:host {
+  --icon-size: 0.9375rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-block-size: 1.625rem;
+  padding: 0 0.5625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-small);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+:host(.plain) {
+  border-color: var(--color-divider);
+}
+
+:host(.dashed) {
+  border: 1px dashed var(--color-outline);
+}
+
+:host(.raised) {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised-small);
+  color: var(--color-text-primary);
+}
+
+:host(.filled) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:host(.pressed) {
+  background: var(--color-surface-pressed);
+  box-shadow: var(--shadow-pressed);
+}
+
+:host(.struck) span {
+  text-decoration: line-through;
+}

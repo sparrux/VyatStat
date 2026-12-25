@@ -1,0 +1,34 @@
+@use '../../styles/mixins';
+
+:host {
+  @include mixins.field;
+
+  display: block;
+  appearance: none;
+
+  &::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 1;
+  }
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+
+  // Safari on a phone centers the date and makes an empty field lower
+  &::-webkit-date-and-time-value {
+    min-block-size: 1.45em;
+    text-align: start;
+  }
+}
+
+:host(textarea) {
+  min-block-size: 7rem;
+  padding-block: 0.625rem;
+  field-sizing: content;
+  resize: vertical;
+}

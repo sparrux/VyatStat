@@ -1,0 +1,23 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+input {
+  padding-inline: 2.75rem;
+  border-radius: var(--radius-full);
+}
+
+.icon {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.875rem;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+button {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.25rem;
+}

@@ -14,9 +14,14 @@ packages and starts the database, the API and this dev server on `http://localho
 | `pnpm lint`         | ESLint, including the layer boundaries, and Stylelint                           |
 | `pnpm test`         | Unit tests (Vitest), the tests of the layer boundaries and of the themes        |
 | `pnpm build`        | Production build of the application and the library into `dist/`                |
+| `pnpm storybook`    | Storybook, the catalog of the interface, on `http://localhost:6006`             |
+| `pnpm test:stories` | Stories in both themes: rendering, behaviour, accessibility; needs Chromium     |
 | `pnpm format`       | Formats the code with Prettier                                                  |
 | `pnpm format:check` | Checks the formatting                                                           |
 | `pnpm api:generate` | Regenerates the API client from the backend endpoints; needs the .NET SDK       |
+
+`pnpm test:stories` runs in CI. To run it locally, install the browser once: `pnpm exec playwright install --only-shell
+chromium`.
 
 `projects/app/src/app/api` is generated: after a change of the API run `pnpm api:generate` and commit the result.
 

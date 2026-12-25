@@ -1,0 +1,13 @@
+@for (option of options(); track option.value) {
+  <label>
+    <input
+      type="radio"
+      [name]="name"
+      [checked]="option.value === value()"
+      [disabled]="disabled()"
+      (change)="value.set(option.value)"
+      (blur)="touch.emit()"
+    />
+    <span>{{ option.label }}</span>
+  </label>
+}
