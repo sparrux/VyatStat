@@ -65,7 +65,7 @@ dotnet format VyatStat.slnx --verify-no-changes
 The specification is written in Russian and lives in [`docs/ru`](docs/ru):
 
 - [Product requirements (PRD)](docs/ru/product/PRD.md)
-- [Functional](docs/ru/requirements/FRS.md) and [non-functional](docs/ru/requirements/NFR.md) requirements, [use cases](docs/ru/requirements/USE_CASES.md)
+- [Functional](docs/ru/requirements/FRS.md) and [non-functional](docs/ru/requirements/NFR.md) requirements, [use cases](docs/ru/requirements/USE_CASES.md), [pages](docs/ru/requirements/SCREENS.md)
 - [Architecture overview](docs/ru/architecture/overview.md) and [decision records (ADR)](docs/ru/architecture/decisions/README.md)
 - [Docker and production setup](docs/ru/deployment/docker.md)
 - [C#](docs/ru/development/coding-standards.md) and [frontend](docs/ru/development/frontend-standards.md) coding standards

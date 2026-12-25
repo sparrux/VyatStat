@@ -19,7 +19,7 @@ before designing or changing anything.
 | Path | What |
 |---|---|
 | `docs/ru/product/` | `PRD.md`, `ROADMAP.md` (versions and scope), `BACKLOG.md` (deferred items) |
-| `docs/ru/requirements/` | `FRS.md`, `NFR.md`, `USE_CASES.md` |
+| `docs/ru/requirements/` | `FRS.md`, `NFR.md`, `USE_CASES.md`, `SCREENS.md` (pages and their behaviour) |
 | `docs/ru/architecture/overview.md` | Architecture overview and the full tech stack |
 | `docs/ru/architecture/modules.md` | Modules of the modular monolith |
 | `docs/ru/architecture/data-models.md` | Domain model |
@@ -73,7 +73,7 @@ Full description: `docs/ru/development/workflow.md`. Follow it for every task.
   EF Core 10 + PostgreSQL 18 with one schema per module, UUID v7 ids (ADR-002),
   `TimeProvider` for time (ADR-009), .NET Aspire for local run and observability (ADR-013).
 - **Frontend:** Angular (standalone, signals, zoneless), own UI library `@vyat/ui` on Angular CDK
-  with Storybook (ADR-014), NgRx SignalStore (ADR-015), themes via design tokens with dark default
+  with Storybook (ADR-014), NgRx SignalStore (ADR-015), light and dark themes via design tokens, system default
   (ADR-020), Mobile First, pnpm. Localization is postponed: 0.1.0 is Russian only (ADR-016).
 - **Infrastructure:** one VPS with Docker Compose and Caddy (ADR-006), GitHub Actions, GHCR.
 - **Tests:** xUnit v3, Testcontainers, Shouldly, ArchUnitNET; Vitest and Playwright on the frontend.

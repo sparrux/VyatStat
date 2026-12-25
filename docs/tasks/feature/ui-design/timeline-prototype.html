@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Прототип таймлайна</title>
+<meta name="claude:search" content="Серый прототип таймлайна мероприятий с выдуманными данными. Проверяются жесты: масштаб колесом и пальцами, прокрутка, выделение промежутка, группы, создание и перенос мероприятия в форме. Interactive timeline prototype, event calendar, Gantt-like zoomable time scale.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f2f2,#161616);--card:light-dark(#fff,#212121);--ink:light-dark(#1b1b1b,#ededed);
+--mute:light-dark(#646464,#a3a3a3);--line:light-dark(#d9d9d9,#383838);--faint:light-dark(#ececec,#2a2a2a);
+--bar:light-dark(#e2e2e2,#3a3a3a);--done:light-dark(#cfcfcf,#2d2d2d);--strong:light-dark(#2b2b2b,#e6e6e6);--onstrong:light-dark(#fff,#161616)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:12px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.btn.main{background:var(--strong);color:var(--onstrong);border-color:var(--strong)}
+.btn.ic{width:44px;padding:0;font-size:20px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input,textarea{border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px;padding:8px 12px;width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+
+.search{position:relative;max-width:420px;width:100%}
+#list{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:min(420px,55vh);overflow:auto;padding:6px;box-shadow:0 12px 32px #0004}
+#list button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;min-height:44px}
+#list button:hover,#list button:focus-visible{background:var(--faint)}
+#list small,.mute{color:var(--mute)}
+#list small{display:block;font-size:14px}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+.tools .sp{flex:1}
+.zoom{display:flex;gap:6px;align-items:center}
+#slider{width:130px;padding:0;min-height:44px;accent-color:var(--strong);border:0;background:none}
+#date{width:158px}
+#period{font-weight:600;padding:8px 14px 0;font-size:15px}
+
+#tl{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-radius:0 0 14px 14px}
+#axis{position:relative;height:52px;border-bottom:1px solid var(--line);cursor:col-resize;touch-action:none;overflow:hidden}
+#axis span{position:absolute;white-space:nowrap;pointer-events:none;font-size:13px;line-height:20px}
+#axis .up{top:4px;font-weight:600}
+#axis .lo{top:28px;color:var(--mute);transform:translateX(-50%)}
+#axis .lo.cell{transform:none;text-align:center}
+#axis i{position:absolute;bottom:0;width:1px;height:6px;background:var(--line)}
+#axis i.b{height:52px}
+#ticks.fade{animation:fade .25s}
+@keyframes fade{from{opacity:.2}}
+#rows{position:relative;height:148px;overflow:hidden;cursor:grab;touch-action:none}
+#rows.drag{cursor:grabbing}
+#grid i{position:absolute;top:0;bottom:0;width:1px;background:var(--faint)}
+#grid i.b{background:var(--line)}
+#grid b{position:absolute;top:0;bottom:0;background:var(--faint);opacity:.55}
+#now{position:absolute;top:0;bottom:16px;width:2px;background:var(--ink);pointer-events:none;z-index:3}
+#nowl{position:absolute;bottom:1px;transform:translateX(-50%);font-size:12px;line-height:16px;background:var(--strong);color:var(--onstrong);border-radius:6px;padding:0 6px;pointer-events:none}
+#sel{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ink) 16%,transparent);border-inline:2px solid var(--ink);pointer-events:none;z-index:5}
+#sel span{position:absolute;top:4px;left:6px;font-size:13px;white-space:nowrap;background:var(--strong);color:var(--onstrong);border-radius:6px;padding:0 8px}
+
+#evs{position:relative;z-index:2}
+.ev{position:absolute;left:0;top:0;height:34px;border-radius:17px;border:1.5px solid var(--mute);background:var(--bar);padding:0;display:flex;align-items:center;text-align:left;animation:pop .18s;transition:opacity .2s}
+@keyframes pop{from{opacity:0}}
+.ev .av{flex:none;width:27px;height:27px;margin-left:2px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:600}
+.ev .in{display:flex;align-items:center;gap:6px;overflow:hidden;width:100%;height:100%;border-radius:17px}
+.ev .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.ev .ics{display:flex;gap:3px;flex:none;margin-left:auto;padding-right:9px}
+.ev svg{width:14px;height:14px;display:block}
+.ev .bdg{position:absolute;right:-4px;top:-4px;width:17px;height:17px;border-radius:50%;background:var(--strong);color:var(--onstrong);display:grid;place-items:center}
+.ev .bdg svg{width:11px;height:11px}
+.ev.finished{background:var(--done);border-color:var(--line);color:var(--mute)}
+.ev.running{background:var(--strong);border-color:var(--strong);color:var(--onstrong)}
+.ev.running .av{color:var(--ink)}
+.ev.cancelled{background:repeating-linear-gradient(135deg,var(--card) 0 5px,var(--done) 5px 8px);border-color:var(--line);color:var(--mute)}
+.ev.cancelled .nm{text-decoration:line-through}
+.ev.draft{background:var(--card);border-style:dashed}
+.ev.on{outline:3px solid var(--ink);outline-offset:2px;z-index:2}
+.ev.dim{opacity:.18}
+.ev.grp{justify-content:center;font-weight:700;font-size:14px;background:var(--card);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--mute)}
+.ev.ghost{z-index:6;cursor:move;background:var(--card);border:2px dashed var(--ink);touch-action:none}
+.ev.ghost u{position:absolute;top:-4px;bottom:-4px;width:20px;cursor:ew-resize;touch-action:none}
+.ev.ghost u::after{content:"";position:absolute;top:10px;bottom:10px;left:8px;width:4px;border-radius:2px;background:var(--ink)}
+.ev.ghost u.l{left:-20px}.ev.ghost u.r{right:-20px}
+#more{position:absolute;right:10px;bottom:8px;z-index:7;min-height:32px;padding:0 12px;font-size:14px}
+#empty{position:absolute;inset:0;display:flex;gap:10px;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;z-index:4;pointer-events:none}
+#empty button{pointer-events:auto}
+
+#panel{padding:20px;min-height:220px}
+#panel h1{font-size:28px;line-height:1.15;margin:4px 0 8px;overflow-wrap:anywhere}
+#panel p{margin:0 0 10px;max-width:68ch}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+label{display:block;font-size:15px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 12px}
+details{padding:12px 16px}summary{cursor:pointer;font-weight:600;min-height:28px}
+li{margin:4px 0}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;max-width:min(420px,92vw)}
+dialog::backdrop{background:#0006}
+@media(max-width:640px){
+ main{padding:8px;gap:8px}
+ #rows{height:104px}
+ #slider,.zoom .btn{display:none}
+ .tools{gap:6px;padding:8px}.tools .btn{padding:0 12px}
+ #date{width:auto;flex:1}.tools .sp{display:none}
+ .search{max-width:none;order:2}#panel{order:3}main>details{order:4}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="search">
+    <input id="q" type="search" placeholder="Поиск" aria-label="Поиск мероприятий" autocomplete="off">
+    <div id="list" class="card" hidden></div>
+  </div>
+
+  <section class="card" aria-label="Таймлайн">
+    <div class="tools">
+      <button class="btn main" id="create">Создать</button>
+      <button class="btn" id="today">Сегодня</button>
+      <input type="date" id="date" aria-label="Перейти к дате">
+      <span class="sp"></span>
+      <div class="zoom">
+        <button class="btn ic" id="out" aria-label="Отдалить">−</button>
+        <input type="range" id="slider" min="0" max="1000" aria-label="Масштаб">
+        <button class="btn ic" id="in" aria-label="Приблизить">+</button>
+      </div>
+    </div>
+    <div id="period" aria-live="off"></div>
+    <div id="tl" tabindex="0" aria-label="Временная шкала: стрелки двигают, плюс и минус меняют масштаб">
+      <div id="axis"><div id="ticks"></div></div>
+      <div id="rows">
+        <div id="grid"></div><div id="now"></div><div id="nowl">сейчас</div><div id="evs"></div>
+        <div id="empty" hidden><span class="mute">Здесь нет мероприятий</span><button class="btn" id="prev">← Предыдущее</button><button class="btn" id="next">Следующее →</button></div>
+        <button class="btn" id="more" hidden></button>
+      </div>
+      <div id="sel" hidden><span></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="panel" aria-live="polite"></section>
+
+  <details class="card">
+    <summary>Что проверить</summary>
+    <ul>
+      <li><b>Масштаб:</b> колесо мыши, щипок на трекпаде или экране, «+», «−» и ползунок на ПК.</li>
+      <li><b>Прокрутка:</b> потяните дорожки влево или вправо; вверх и вниз, если дорожек больше, чем видно.</li>
+      <li><b>Выделение:</b> потяните по полосе с датами, откроется форма с этими датами.</li>
+      <li><b>Форма:</b> пока она открыта, полосу и её края можно тянуть.</li>
+      <li><b>Группа с числом:</b> нажмите, и она распадётся.</li>
+      <li><b>Поиск:</b> найденное остаётся ярким, остальное бледнеет.</li>
+    </ul>
+    <p class="mute">Все мероприятия выдуманы. Оформление черновое, изменения не сохраняются после перезагрузки.</p>
+  </details>
+</main>
+
+<dialog id="ask">
+  <p><b>Изменения не сохранены</b></p>
+  <div class="row"><button class="btn main" value="save">Сохранить</button><button class="btn" value="drop">Не сохранять</button><button class="btn" value="stay">Остаться</button></div>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id), H=36e5, D=24*H, Y=365.25*D;
+const MIN=D, MAX=10*Y, T0=+new Date(2008,0,1), T1=+new Date(2042,0,1);
+const ROW=44, PAD=10, BOX=34, SLOT=40;
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ---------- sample data ---------- */
+let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, pick=a=>a[Math.floor(rnd()*a.length)];
+const kinds=[
+ {n:['Вечерняя тренировка','Скалодром','Техника вязки узлов','Общая физподготовка'],h:18,len:()=>(2+Math.floor(rnd()*2))*H},
+ {n:['Занятие по топографии','Первая помощь: практика','День снаряжения','Кросс на 10 км'],h:10,len:()=>(6+Math.floor(rnd()*4))*H},
+ {n:['Выезд на скалы','Поход выходного дня','Полевые учения','Соревнования по ориентированию'],h:9,len:()=>(33+24*Math.floor(rnd()*2))*H},
+ {n:['Зимний поход','Летние сборы','Большой сплав','Горный лагерь'],h:8,len:()=>(4+Math.floor(rnd()*6))*D+10*H}];
+const NOW0=Date.now(), today=new Date().setHours(0,0,0,0);
+let events=[], uid=0;
+const add=(name,s,e,o={})=>{const ev={id:'e'+(++uid),name,s,e,closed:rnd()<.2,mine:rnd()<.45,off:rnd()<.05,own:false,desc:'Сбор за 20 минут до начала. Список снаряжения и план пришлёт организатор.\n\nЕсли не получается прийти, предупредите заранее.',...o};events.push(ev);return ev};
+{ const y=new Date().getFullYear(), m=new Date().getMonth();
+  for(let i=-8*12;i<=5;i++){ const cnt=1+Math.floor(rnd()*5);
+    for(let k=0;k<cnt;k++){ const r=rnd(), K=kinds[r<.4?0:r<.65?1:r<.92?2:3], d=new Date(y,m+i,1+Math.floor(rnd()*28),K.h);
+      if(Math.abs(d-NOW0)<6*D) continue; add(pick(K.n),+d,+d+K.len()); } }
+  const at=(d,h)=>{const x=new Date(today);x.setDate(x.getDate()+d);return x.setHours(h)};
+  add('Зимние сборы',at(-1,9),at(2,18),{mine:true,off:false,own:true});
+  add('Занятие по топографии',at(1,10),at(1,17),{mine:false,off:false});
+  add('Скалодром',at(1,12),at(1,15),{mine:true,closed:true,off:false});
+  add('Собрание организаторов',at(1,13),at(1,14),{mine:true,closed:true,off:false,own:true});
+  add('Поход выходного дня',at(5,9),at(7,18),{mine:true,off:false});
+}
+const status=e=>e.draft?'draft':e.off?'cancelled':Date.now()>=e.e?'finished':Date.now()>=e.s?'running':'published';
+const STAT={draft:'Черновик',cancelled:'Отменено',finished:'Завершено',running:'Проводится',published:'Опубликовано'};
+
+/* ---------- text ---------- */
+const F=o=>{const f=new Intl.DateTimeFormat('ru',o);return t=>f.format(t)};
+const fD=F({day:'numeric',month:'long'}), fT=F({hour:'2-digit',minute:'2-digit'}), fM=F({month:'long'}), fMs=F({month:'short'}), fW=F({weekday:'short'}), fWl=F({weekday:'short',day:'numeric',month:'long'});
+const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
+const yr=t=>{const y=new Date(t).getFullYear();return y===new Date().getFullYear()?'':' '+y};
+const range=(a,b)=>sameDay(a,b)?`${fD(a)}${yr(a)}, ${fT(a)} – ${fT(b)}`:`${fD(a)}${yr(a)===yr(b)?'':yr(a)}, ${fT(a)} – ${fD(b)}${yr(b)}, ${fT(b)}`;
+const plural=(n,a,b,c)=>{const x=n%10,y=n%100;return n+' '+(x===1&&y!==11?a:x>1&&x<5&&(y<12||y>14)?b:c)};
+const len=ms=>ms<D?plural(Math.max(1,Math.round(ms/H)),'час','часа','часов'):plural(Math.ceil(ms/D),'день','дня','дней');
+const left=e=>{const n=Date.now();return n<e.s?'начнётся через '+(e.s-n<D?len(e.s-n):plural(Math.round((e.s-n)/D),'день','дня','дней')):n<e.e?'идёт, осталось '+len(e.e-n):''};
+
+/* ---------- view ---------- */
+const tl=$('tl'), rows=$('rows'), axis=$('axis');
+let W=tl.clientWidth||800, span=(W<600?21:45)*D, t0=NOW0-span*.4, ty=0;
+let sel=null, form=null, query='', anim=null, zoom=null, glide=null, queued=false;
+const X=t=>(t-t0)/span*W, T=x=>t0+x/W*span;
+const setView=(s,t)=>{span=clamp(s,MIN,MAX);t0=clamp(t,T0,T1-span)};
+const stop=()=>{anim=zoom=glide=null};
+const draw=()=>{if(!queued){queued=true;requestAnimationFrame(frame)}};
+
+function frame(now){
+  queued=false; let go=false;
+  if(anim){ const p=clamp((now-anim.at)/anim.ms,0,1), k=1-(1-p)**3, s=anim.s0*(anim.s1/anim.s0)**k;
+    const m=Math.abs(anim.s1/anim.s0-1)<.01?k:(s-anim.s0)/(anim.s1-anim.s0), c=anim.c0+(anim.c1-anim.c0)*m;
+    setView(s,c-s/2); if(p<1) go=true; else anim=null; }
+  else if(zoom){ const r=zoom.to/span, done=Math.abs(Math.log(r))<.002, s=done||calm.matches?zoom.to:span*r**.28;
+    setView(s,zoom.t-zoom.x/W*s); if(done||calm.matches) zoom=null; else go=true; }
+  else if(glide){ const dt=Math.min(40,now-glide.at); glide.at=now; setView(span,t0-glide.v*dt/W*span); glide.v*=.992**dt; if(Math.abs(glide.v)>.02) go=true; else glide=null; }
+  render(); if(go) draw();
+}
+function fly(c1,s1=span){ glide=zoom=null; s1=clamp(s1,MIN,MAX);
+  if(calm.matches){anim=null;setView(s1,c1-s1/2)} else anim={at:performance.now(),ms:480,s0:span,s1,c0:t0+span/2,c1}; draw(); }
+function zoomAt(f,x){ anim=glide=null; const base=zoom?zoom.to:span; zoom={to:clamp(base*f,MIN,MAX),x,t:T(x)}; draw(); }
+
+/* ---------- axis ---------- */
+const level=()=>span>5*Y?'year':span>Y?'month':span>84*D?'week':span>7*D?'day':'hour';
+const UP={year:null,month:'year',week:'month',day:'month',hour:'day'};
+function floor(t,u,n=1){const d=new Date(t);if(u==='hour'){d.setHours(Math.floor(d.getHours()/n)*n,0,0,0);return d}d.setHours(0,0,0,0);
+  if(u==='week')d.setDate(d.getDate()-(d.getDay()+6)%7);if(u==='month')d.setDate(1);if(u==='year')d.setMonth(0,1);return d}
+function next(d,u,n=1){d=new Date(d);u==='hour'?d.setHours(d.getHours()+n):u==='day'?d.setDate(d.getDate()+n):u==='week'?d.setDate(d.getDate()+7*n):u==='month'?d.setMonth(d.getMonth()+n):d.setFullYear(d.getFullYear()+n);return d}
+function* ticks(u,n=1){for(let d=floor(t0,u,n);d<t0+span;){const e=next(d,u,n);yield[d,e];d=e}}
+let lastLevel='';
+function drawAxis(){
+  const L=level(), up=UP[L], px=ms=>ms/span*W; let a='', g='';
+  if(L==='hour'){
+    const step=[1,2,3,6,12].find(n=>px(n*H)>=44)||24;
+    if(step<24) for(const[d]of ticks('hour',step)){const x=X(+d);g+=`<i style="left:${x}px"></i>`;if(d.getHours())a+=`<i style="left:${x}px"></i><span class="lo" style="left:${x}px">${d.getHours()}:00</span>`}
+  } else {
+    const w=px({year:Y,month:Y/12,week:7*D,day:D}[L]);
+    for(const[d,e]of ticks(L)){ const x=X(+d), cw=X(+e)-x; let s='';
+      if(L==='year') s=d.getFullYear();
+      if(L==='month'){const n=[1,3,6].find(n=>w*n>=34);if(n&&d.getMonth()%n===0)s=fMs(d).replace('.','')}
+      if(L==='week'){const n=[1,2,4].find(n=>w*n>=26)||8;if(Math.round(+d/(7*D))%n===0)s=d.getDate()}
+      if(L==='day'){ if(w>=46)s=fW(d)+' '+d.getDate(); else if(w>=22||d.getDay()===1)s=d.getDate(); if(d.getDay()%6===0)g+=`<b style="left:${x}px;width:${cw}px"></b>` }
+      if(w>=5){a+=`<i style="left:${x}px"></i>`; if(w>=14)g+=`<i style="left:${x}px"></i>`}
+      if(s!=='') a+=L==='week'||cw<22?`<span class="lo" style="left:${x+(L==='week'?0:cw/2)}px">${s}</span>`:`<span class="lo cell" style="left:${x}px;width:${cw}px">${s}</span>`;
+    }
+  }
+  if(up) for(const[d,e]of ticks(up)){ const x=X(+d), x1=X(+e), full=up==='year'?''+d.getFullYear():up==='month'?fM(d)+' '+d.getFullYear():fWl(d);
+      const short=up==='month'?fMs(d).replace('.',''):up==='day'?fW(d)+' '+d.getDate():full;
+      const s=(x1-x)>full.length*8.5+14?full:short, sw=s.length*8.2+8;
+      a+=`<i class="b" style="left:${x}px"></i>`; g+=`<i class="b" style="left:${x}px"></i>`;
+      if(x1-x>sw) a+=`<span class="up" style="left:${Math.min(Math.max(x,0)+6,x1-sw)}px">${s}</span>`; }
+  $('ticks').innerHTML=a; $('grid').innerHTML=g;
+  if(L!==lastLevel){lastLevel=L;const t=$('ticks');t.classList.remove('fade');void t.offsetWidth;t.classList.add('fade')}
+}
+
+/* ---------- tracks and groups ---------- */
+let tracks=[], cache={};
+function layout(){ // stable tracks: depend on time only, not on the scale
+  const skip=form?.id; tracks=[];
+  for(const e of events.filter(e=>!e.draft&&e.id!==skip).sort((a,b)=>a.s-b.s||b.e-a.e)){
+    let k=tracks.findIndex(t=>t[t.length-1].e<=e.s); if(k<0){k=tracks.length;tracks.push([])} tracks[k].push(e); }
+  cache={};
+}
+function groups(){ // greedy, on half-octave steps of the scale, so groups do not flicker while zooming
+  const q=2**(Math.ceil(Math.log2(span/W)*2)/2); if(cache[q]) return cache[q];
+  return cache[q]=tracks.map(t=>{const out=[];for(const e of t){const g=out[out.length-1];g&&e.s<g[0].s+SLOT*q?g.push(e):out.push([e])}return out});
+}
+const CHECK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
+const LOCK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 015.6 0v2"/></svg>';
+const hit=e=>!query||e.name.toLowerCase().includes(query);
+const nodes=new Map();
+function put(key,make,x,w,row,cls,inner){
+  let n=nodes.get(key); if(!n){n=make();nodes.set(key,n);$('evs').append(n)}
+  n.seen=true; n.style.transform=`translate(${x}px,${PAD+row*ROW-ty}px)`; n.style.width=w+'px';
+  if(n.cls!==cls){n.className='ev '+cls;n.cls=cls} if(n.html!==inner){n.innerHTML=inner;n.html=inner}
+  return n;
+}
+const btn=(fn,title)=>()=>{const b=document.createElement('button');b.title=title;b.onclick=()=>{if(!moved)fn()};return b};
+function body(e,x,w){
+  const av=`<span class="av">${esc(e.name.trim()[0]||'?')}</span>`, wide=w>=88;
+  if(!wide) return av+(e.mine?`<span class="bdg">${CHECK}</span>`:e.closed?`<span class="bdg">${LOCK}</span>`:'');
+  const shift=clamp(-x,0,w-88), room=w-shift;
+  return `<span class="in" style="padding-left:${Math.round(shift)}px">${av}<span class="nm">${esc(e.name||'Без названия')}</span>${room>130&&(e.mine||e.closed)?`<span class="ics">${e.mine?CHECK:''}${e.closed?LOCK:''}</span>`:'<span style="width:10px;flex:none"></span>'}</span>`;
+}
+let rowsNeeded=0;
+function drawEvents(){
+  nodes.forEach(n=>n.seen=false); let shown=0, below=0, max=0; const view=rows.clientHeight;
+  const each=(x,w,k)=>{ if(x+w<-60||x>W+60) return false; if(x+w>0&&x<W){shown++;max=Math.max(max,k+1);if(PAD+k*ROW-ty+BOX/2>view)below++} return true };
+  const extra=form||(sel?.draft?sel:null), top=extra?1:0; // the open form or draft takes the first row, the others move down
+  groups().forEach((t,i)=>{ const k=i+top; for(const g of t){ const a=g[0], z=g[g.length-1], x=X(a.s), w=Math.max(BOX,X(z.e)-x);
+    if(!each(x,w,k)) continue;
+    if(g.length===1) put(a.id,btn(()=>choose(a),`${a.name}\n${range(a.s,a.e)}\n${STAT[status(a)]}`),x,w,k,status(a)+(sel===a?' on':'')+(hit(a)?'':' dim'),body(a,x,w));
+    else put('g'+a.id+'-'+z.id,btn(()=>fly((a.s+z.s)/2,(z.s-a.s)/.6),`Мероприятий: ${g.length}. Нажмите, чтобы приблизить`),x,w,k,'grp'+(g.includes(sel)?' on':'')+(g.some(hit)?'':' dim'),''+(query?g.filter(hit).length||g.length:g.length));
+  }});
+  if(extra){ const x=X(extra.s), w=Math.max(BOX,X(extra.e)-x), k=0;
+    if(each(x,w,k)) form? put('ghost',ghost,x,w,k,'ghost','<u class="l"></u><u class="r"></u>'+body({...extra,mine:false,closed:false,name:extra.name||'Новое'},x,w))
+      : put('draft',btn(()=>{},'Черновик'),x,w,k,'draft on',body(extra,x,w)); }
+  nodes.forEach((n,k)=>{if(!n.seen){n.remove();nodes.delete(k)}});
+  rowsNeeded=max; const lim=Math.max(0,PAD*2+max*ROW-view); if(ty>lim&&!drag){ty=lim;draw()}
+  rows.style.touchAction=lim>0||form?'none':'pan-y';
+  $('more').hidden=!below; $('more').textContent=`ещё ${below} ↓`; $('empty').hidden=shown>0;
+}
+function render(){
+  drawAxis(); drawEvents();
+  const n=X(Date.now()), on=n>=0&&n<=W; $('now').hidden=$('nowl').hidden=!on; $('now').style.left=n+'px'; $('nowl').style.left=clamp(n,28,W-28)+'px';
+  const a=t0,b=t0+span; $('period').textContent=span>Y?`${new Date(a).getFullYear()} – ${new Date(b).getFullYear()}`:`${fD(a)}${yr(a)===yr(b)?'':yr(a)} – ${fD(b)}${yr(b)}`;
+  if(document.activeElement!==$('slider')||!sliding) $('slider').value=1000*(1-Math.log(span/MIN)/Math.log(MAX/MIN));
+  if(range0){const x=X(range0.a),y=X(range0.b);$('sel').hidden=false;$('sel').style.left=x+'px';$('sel').style.width=Math.max(2,y-x)+'px';$('sel').firstChild.textContent=range0.label} else $('sel').hidden=true;
+}
+
+/* ---------- gestures ---------- */
+const pts=new Map(); let drag=null, moved=false, range0=null, sliding=false;
+const px=e=>e.clientX-tl.getBoundingClientRect().left;
+const snapUnit=()=>({hour:['hour',1],day:['day',1],week:['day',1],month:['day',1],year:['month',1]})[level()];
+const snap=t=>{const[u,n]=snapUnit(),a=floor(t,u,n),b=next(a,u,n);return t-a<b-t?+a:+b};
+// moves by whole hours when hours are visible, otherwise by whole days with the same time of day
+const shiftBy=(t,d)=>{if(level()==='hour')return snap(t+d);const o=new Date(t),r=new Date(t);r.setDate(o.getDate()+Math.round(d/D));return +r};
+function pinch(){const[a,b]=[...pts.values()];return{d:Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2}}
+
+rows.addEventListener('pointerdown',e=>{
+  if(e.button||e.target.closest('#more,#empty button')) return;
+  stop(); moved=false; pts.set(e.pointerId,{x:px(e),y:e.clientY});
+  if(pts.size===2){const p=pinch();drag={kind:'pinch',d:p.d,span,t:T(p.x)};moved=true;return}
+  const h=e.target.closest('.ghost');
+  if(h&&form){const u=e.target.closest('u');drag={kind:'bar',part:u?u.className:'m',x:px(e),s:form.s,e:form.e};rows.setPointerCapture(e.pointerId);return}
+  drag={kind:'pan',x:px(e),y:e.clientY,t0,ty,lx:px(e),lt:e.timeStamp,v:0};
+});
+axis.addEventListener('pointerdown',e=>{
+  if(e.button) return; stop(); moved=false; pts.set(e.pointerId,{x:px(e),y:e.clientY}); axis.setPointerCapture(e.pointerId);
+  if(pts.size===2){const p=pinch();range0=null;drag={kind:'pinch',d:p.d,span,t:T(p.x)};return}
+  drag={kind:'sel',x:px(e),t:T(px(e))};
+});
+addEventListener('pointermove',e=>{
+  if(!drag||!pts.has(e.pointerId)) return; const x=px(e); pts.set(e.pointerId,{x,y:e.clientY});
+  if(drag.kind==='pinch'){ if(pts.size<2) return; const p=pinch(), s=clamp(drag.span*drag.d/p.d,MIN,MAX); setView(s,drag.t-p.x/W*s); return draw() }
+  if(!moved&&Math.hypot(x-drag.x,drag.y===undefined?0:e.clientY-drag.y)<5) return;
+  if(!moved){moved=true;if(drag.kind==='pan'){rows.setPointerCapture(e.pointerId);rows.classList.add('drag')}}
+  if(drag.kind==='pan'){ setView(span,drag.t0-(x-drag.x)/W*span);
+    ty=clamp(drag.ty-(e.clientY-drag.y),0,Math.max(0,PAD*2+rowsNeeded*ROW-rows.clientHeight));
+    const dt=e.timeStamp-drag.lt; if(dt>0){drag.v=.7*(x-drag.lx)/dt+.3*drag.v;drag.lx=x;drag.lt=e.timeStamp} }
+  if(drag.kind==='bar'){ const d=(x-drag.x)/W*span, min=H;
+    if(drag.part==='m'){form.s=shiftBy(drag.s,d);form.e=form.s+(drag.e-drag.s)}
+    if(drag.part==='l')form.s=Math.min(shiftBy(drag.s,d),form.e-min); if(drag.part==='r')form.e=Math.max(shiftBy(drag.e,d),form.s+min);
+    form.dirty=true; syncForm(); }
+  if(drag.kind==='sel'){ const[u,n]=snapUnit(), lo=Math.min(drag.t,T(x)), hi=Math.max(drag.t,T(x)), a=+floor(lo,u,n), b=+next(floor(hi,u,n),u,n);
+    range0={a,b,u,label:u==='hour'?range(a,b):sameDay(a,b-1)?fD(a)+yr(a):`${fD(a)} – ${fD(b-1)}${yr(b)}`}; }
+  draw();
+});
+function up(e){
+  if(!pts.delete(e.pointerId)||!drag) return;
+  if(drag.kind==='pinch'){ const r=[...pts.values()][0]; drag=r?{kind:'pan',x:r.x,y:r.y,t0,ty,lx:r.x,lt:e.timeStamp,v:0}:null; return }
+  const d=drag; drag=null; rows.classList.remove('drag');
+  if(d.kind==='pan'&&moved&&e.type==='pointerup'&&e.timeStamp-d.lt<60&&Math.abs(d.v)>.1&&!calm.matches) glide={v:clamp(d.v,-2.5,2.5),at:performance.now()};
+  if(d.kind==='sel'&&range0){ const r=range0; range0=null; if(e.type==='pointerup') leave(()=>openForm(null,...(r.u==='hour'?[r.a,r.b]:[r.a+10*H,r.b-6*H]))) }
+  draw(); setTimeout(()=>moved=false);
+}
+addEventListener('pointerup',up); addEventListener('pointercancel',up);
+tl.addEventListener('wheel',e=>{ e.preventDefault(); const k=e.deltaMode===1?18:1, dx=(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX)*k, dy=e.deltaY*k;
+  if(!e.ctrlKey&&(e.shiftKey||Math.abs(dx)>Math.abs(dy))){stop();setView(span,t0+dx/W*span);return draw()}
+  zoomAt(Math.exp(clamp(dy,-240,240)*(e.ctrlKey&&Math.abs(dy)<50?.012:.0022)),px(e)); },{passive:false});
+tl.addEventListener('keydown',e=>{ if(e.target.closest('button')&&e.key.startsWith('Enter')) return; const k=e.key;
+  if(k==='ArrowLeft'||k==='ArrowRight') fly(t0+span/2+(k==='ArrowLeft'?-1:1)*span*.25);
+  else if(k==='+'||k==='=') zoomAt(.6,W/2); else if(k==='-') zoomAt(1/.6,W/2); else if(k==='Home') fly(Date.now()); else return; e.preventDefault(); });
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(range0){range0=null;drag=null;pts.clear();draw()}closeList()}});
+$('in').onclick=()=>zoomAt(.55,W/2); $('out').onclick=()=>zoomAt(1/.55,W/2);
+$('slider').onpointerdown=()=>sliding=true; $('slider').onchange=()=>sliding=false;
+$('slider').oninput=e=>{anim=glide=null;zoom={to:MIN*(MAX/MIN)**(1-e.target.value/1000),x:W/2,t:T(W/2)};draw()};
+$('today').onclick=()=>fly(Date.now());
+$('date').onchange=e=>{const v=e.target.value;if(v){const[y,m,d]=v.split('-').map(Number);fly(+new Date(y,m-1,d,12))}};
+$('more').onclick=()=>{ty=Math.max(0,PAD*2+rowsNeeded*ROW-rows.clientHeight);draw()};
+$('prev').onclick=()=>{const p=events.filter(e=>!e.draft&&e.e<=t0).sort((a,b)=>b.e-a.e)[0];p&&fly(p.s)};
+$('next').onclick=()=>{const p=events.filter(e=>!e.draft&&e.s>=t0+span).sort((a,b)=>a.s-b.s)[0];p&&fly(p.s)};
+
+/* ---------- selection, panel, form ---------- */
+function show(e){ const a=X(e.s), b=Math.max(a+BOX,X(e.e)); if(b<20||a>W-20) fly(e.s+span*.2) ; else draw() }
+function choose(e){ leave(()=>{sel=e;panel();show(e)}) }
+function panel(){
+  const e=sel; if(!e) return $('panel').innerHTML='<h1>Ничего не выбрано</h1><p class="mute">Выберите мероприятие на таймлайне или в поиске.</p>';
+  $('panel').innerHTML=`<div class="mute">${STAT[status(e)]}${e.closed?' · Закрытое':''}${e.mine?' · Вы участвуете':''}</div><h1>${esc(e.name)}</h1>
+  <p>${range(e.s,e.e)}<br><span class="mute">${[len(e.e-e.s),e.off||e.draft?'':left(e)].filter(Boolean).join(' · ')}</span></p>
+  ${e.draft||e.own?'<div class="row" style="margin-bottom:14px">'+(e.draft?'<button class="btn main" id="pub">Опубликовать</button>':'')+'<button class="btn" id="edit">Редактировать</button></div>':''}
+  ${e.desc.split(/\n+/).map(p=>`<p>${esc(p)}</p>`).join('')}`;
+  if($('edit')) $('edit').onclick=()=>openForm(e,e.s,e.e);
+  if($('pub')) $('pub').onclick=()=>{e.draft=false;layout();panel();draw()};
+}
+const iso=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+function openForm(e,s,f){
+  form={id:e?.id,name:e?.name||'',desc:e?.desc||'',s,e:f,dirty:!e}; if(!e) sel=null; layout();
+  $('panel').innerHTML=`<form id="f"><h1>${e?'Редактирование':'Новое мероприятие'}</h1>
+  <label>Название<input id="fn" required minlength="3" maxlength="100" value="${esc(form.name)}"></label>
+  <div class="two"><label>Начало<input id="fs" type="datetime-local" required></label><label>Завершение<input id="fe" type="datetime-local" required></label></div>
+  <label>Описание<textarea id="fd" rows="3">${esc(form.desc)}</textarea></label><p id="err" role="alert"></p>
+  <div class="row"><button class="btn main">Сохранить</button><button class="btn" type="button" id="cancel">Отмена</button></div></form>`;
+  syncForm(); const err=t=>$('err').textContent=t;
+  $('fn').oninput=v=>{form.name=v.target.value;form.dirty=true;draw()}; $('fd').oninput=v=>{form.desc=v.target.value;form.dirty=true};
+  $('fs').onchange=$('fe').onchange=()=>{const a=+new Date($('fs').value),b=+new Date($('fe').value);form.dirty=true;
+    if(!(b>a)) return err('Завершение должно быть позже начала.'); err(''); form.s=a;form.e=b;show(form)};
+  $('f').onsubmit=v=>{v.preventDefault();save()}; $('cancel').onclick=()=>{const back=form.id&&events.find(x=>x.id===form.id);closeForm();sel=back||nearest();panel();draw()};
+  ty=0; show(form);
+}
+function syncForm(){if($('fs')){$('fs').value=iso(form.s);$('fe').value=iso(form.e);$('err').textContent=''}}
+function closeForm(){form=null;layout()}
+function save(){
+  if(!$('f').reportValidity()) return false;
+  if(!(+new Date($('fe').value)>+new Date($('fs').value))){$('err').textContent='Завершение должно быть позже начала.';return false}
+  const v={name:form.name.trim(),desc:form.desc,s:form.s,e:form.e}; let e=events.find(x=>x.id===form.id);
+  if(e) Object.assign(e,v); else e=add(v.name,v.s,v.e,{...v,draft:true,own:true,mine:true,closed:false,off:false});
+  closeForm(); sel=e; panel(); draw(); return true;
+}
+function leave(go){
+  if(!form) return go(); if(!form.dirty){closeForm();return go()}
+  const d=$('ask'); d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();if(b.value==='save'){if(save())go()}else if(b.value==='drop'){closeForm();go()}}); d.showModal();
+}
+const ghost=()=>document.createElement('div');
+$('create').onclick=()=>leave(()=>{const c=t0+span/2, day=floor(Math.max(c,today+D),'day'); openForm(null,+day+10*H,+day+18*H)});
+const nearest=()=>events.filter(e=>e.mine&&!e.off&&!e.draft&&e.e>Date.now()).sort((a,b)=>a.s-b.s)[0]||null;
+
+/* ---------- search ---------- */
+let limit=40; const list=$('list'), closeList=()=>{list.hidden=true};
+function drawList(){
+  const found=events.filter(e=>!e.draft&&hit(e)).sort((a,b)=>b.s-a.s);
+  list.innerHTML=found.slice(0,limit).map(e=>`<button data-id="${e.id}">${esc(e.name)}<small>${range(e.s,e.e)} · ${STAT[status(e)]}</small></button>`).join('')||'<p class="mute" style="padding:0 10px">Ничего не найдено</p>'; list.hidden=false;
+}
+$('q').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeList()}};
+$('q').onfocus=()=>{limit=40;drawList()};
+$('q').oninput=e=>{query=e.target.value.trim().toLowerCase();limit=40;drawList();draw()};
+list.onscroll=()=>{if(list.scrollTop+list.clientHeight>list.scrollHeight-80&&limit<events.length){limit+=40;const y=list.scrollTop;drawList();list.scrollTop=y}};
+list.onclick=e=>{const b=e.target.closest('button');if(b){closeList();choose(events.find(x=>x.id===b.dataset.id))}};
+addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))closeList()});
+
+/* ---------- start ---------- */
+const sizes=new ResizeObserver(()=>{const w=tl.clientWidth;if(w&&w!==W){W=w;draw()}}); sizes.observe(tl);
+setInterval(draw,30000);
+layout(); sel=nearest(); panel(); draw();
+}
+</script>
+</body>
+</html>
