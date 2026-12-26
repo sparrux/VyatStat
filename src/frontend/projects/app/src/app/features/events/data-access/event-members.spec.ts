@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
+import { noPermissions } from '../domain/roles';
 import { EventMembers } from './event-members';
 import { Events } from './events';
 
@@ -121,6 +122,56 @@ describe('EventMembers', () => {
     await finish(people.assignRoles('forest-camp', memberNamed('Север')?.id ?? '', ['participant']));
 
     expect(events.find('forest-camp')?.access).toMatchObject({ canEditInfo: false, canAssignRoles: false });
+  });
+
+  it('creates a role without members', async () => {
+    await open('rafting');
+    const before = people.roles().length;
+
+    await finish(
+      people.saveRole('rafting', null, { name: 'Медик', permissions: { ...noPermissions, canAddActors: true } }),
+    );
+
+    expect(people.roles()).toHaveLength(before + 1);
+    expect(people.roles().at(-1)).toMatchObject({ name: 'Медик', kind: 'custom', permissions: { canAddActors: true } });
+  });
+
+  it('shows the new name of a role at its members', async () => {
+    await open('rafting');
+    const instructor = members().find(({ roles }) => roles.some(({ id }) => id === 'instructor'));
+
+    await finish(people.saveRole('rafting', 'instructor', { name: 'Наставник', permissions: noPermissions }));
+
+    expect(roleNames(instructor?.nickname ?? '')).toEqual(['Наставник', 'Участник']);
+  });
+
+  it('makes a participant of a member whose only role is deleted', async () => {
+    await open('rafting');
+    const withRole = (id: string) => members().find(({ roles }) => roles.some((role) => role.id === id))?.nickname;
+    const [cook, instructor] = [withRole('cook') ?? '', withRole('instructor') ?? ''];
+
+    await finish(people.removeRole('rafting', 'cook'));
+    await finish(people.removeRole('rafting', 'instructor'));
+
+    expect(people.roles().map(({ id }) => id)).toEqual(['creator', 'organizer', 'participant', 'deputy']);
+    expect(roleNames(cook)).toEqual(['Участник']);
+    expect(roleNames(instructor)).toEqual(['Участник']);
+  });
+
+  it('changes the rights of the user together with the rights of their role', async () => {
+    await open('climbing');
+    expect(events.find('climbing')?.access).toMatchObject({ canEditInfo: true, canManageRoles: true });
+
+    await finish(
+      people.saveRole('climbing', 'deputy', {
+        name: 'Заместитель',
+        permissions: { ...noPermissions, canManageRoles: true },
+      }),
+    );
+    expect(events.find('climbing')?.access).toMatchObject({ canEditInfo: false, canManageRoles: true });
+
+    await finish(people.removeRole('climbing', 'deputy'));
+    expect(events.find('climbing')?.access.canManageRoles).toBe(false);
   });
 
   it('follows the user who joins and leaves', async () => {

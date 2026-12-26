@@ -11,8 +11,10 @@ export type EventAction =
   | 'cancel'
   | 'delete';
 
-/** The card with the applications opens in the menu itself. */
-export type MenuItem = EventAction | 'requests';
+/** These cards open in the menu itself. */
+export type MenuSection = 'requests' | 'roles';
+
+export type MenuItem = EventAction | MenuSection;
 
 /** What stands in the place of the main button: the next step of the user, or a note when there is no step. */
 export type NextStep =
@@ -48,6 +50,7 @@ export function menuItems({ status, access, participates, registrationIsOpen }: 
     edit: access.canEditInfo && !isOver,
     // A draft has no applications yet; a finished event keeps their history
     requests: access.canManageRegistrations && status !== 'draft',
+    roles: access.canManageRoles && !isOver,
     'close-registration': access.canChangeRegistrationStatus && registrationIsOpen,
     leave: participates && !access.isCreator && !isOver,
     cancel: access.canCancel && (status === 'published' || status === 'ongoing'),

@@ -253,6 +253,26 @@ describe('Pages', () => {
     });
   });
 
+  it('deletes a role only after a confirmation', async () => {
+    await open('/events/rafting');
+    // The number of applications comes together with the roles
+    const menu = await vi.waitFor(() => button('Действия мероприятия. Заявки: 4'));
+    await click(menu);
+    await click(button('Роли и права'));
+
+    await click(button('ПоварБез прав'));
+    await click(button('Удалить роль'));
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role=alertdialog] h2')?.textContent).toBe('Удалить роль «Повар»?');
+    });
+    await click(button('Удалить'));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('app-role-form')).toBeNull();
+    });
+    expect(document.querySelector('app-event-roles')?.textContent).not.toContain('Повар');
+  });
+
   it('keeps the page when another event is selected', async () => {
     await open('/');
     const workspace = page().querySelector('app-workspace-page');

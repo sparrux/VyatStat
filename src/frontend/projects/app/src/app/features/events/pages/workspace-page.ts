@@ -26,6 +26,7 @@ import { EventItem } from '../domain/event-item';
 import { EventValues } from '../domain/event-values';
 import { MemberCommands } from '../domain/members';
 import { Decision, PendingRegistration } from '../domain/registrations';
+import { RoleCommands } from '../domain/role-values';
 import { TimeRange } from '../domain/time';
 import { FormEvent, suggestedDates } from '../domain/timeline/event-dates';
 import { EventDescription } from '../ui/event-description/event-description';
@@ -33,16 +34,18 @@ import { EventForm } from '../ui/event-form/event-form';
 import { EventInformation } from '../ui/event-information/event-information';
 import { EventMembers } from '../ui/event-members/event-members';
 import { EventRegistrations } from '../ui/event-registrations/event-registrations';
+import { EventRoles } from '../ui/event-roles/event-roles';
 import { Timeline } from '../ui/timeline/timeline';
 import { EventEditor } from './event-editor';
-import { confirmations, removeMember, unsavedChanges } from './event-questions';
+import { confirmations, removeMember, removeRole, unsavedChanges } from './event-questions';
 
 /** The main page: search, the timeline and the selected event. The search is a placeholder yet. */
 @Component({
   selector: 'app-workspace-page',
   imports: [
     ...[Button, Card, EmptyState, SearchInput, Tab, Tabs],
-    ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, NgTemplateOutlet, Timeline],
+    ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, EventRoles],
+    ...[NgTemplateOutlet, Timeline],
   ],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
@@ -232,7 +235,7 @@ export class WorkspacePage {
     }
   }
 
-  // The members and the applications
+  // The members, the applications and the roles
 
   protected readonly memberCommands: MemberCommands = {
     add: ({ id }) => this.withEvent((eventId) => this.people.add(eventId, id)),
@@ -249,6 +252,18 @@ export class WorkspacePage {
 
   protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<void> =>
     this.withEvent((eventId) => this.people[decision](eventId, id));
+
+  protected readonly roleCommands: RoleCommands = {
+    save: (role, values) => this.withEvent((eventId) => this.people.saveRole(eventId, role?.id ?? null, values)),
+    remove: async ({ id, name }) => {
+      const eventId = this.currentId();
+      if (eventId === undefined || !(await this.questions.ask(removeRole(name)))) {
+        return false;
+      }
+      await this.people.removeRole(eventId, id);
+      return true;
+    },
+  };
 
   private async withEvent(action: (eventId: string) => Promise<void>): Promise<void> {
     const eventId = this.currentId();

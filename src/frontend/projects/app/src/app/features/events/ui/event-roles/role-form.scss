@@ -1,0 +1,43 @@
+@use '../../../../../styles/form';
+@use '../../../../../styles/motion';
+
+form {
+  @include form.form;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  @include form.note;
+
+  padding: 0;
+}
+
+button {
+  inline-size: 100%;
+}
+
+p {
+  @include form.note;
+}
+
+// The list of rights is long, so the button stays at the bottom edge of the card and is seen after any change
+.submit {
+  @include motion.appear;
+
+  position: sticky;
+
+  // Down to the edge of the card, over its padding; a pixel more, or the list is seen in a rounding gap
+  inset-block-end: calc(-1 * var(--space-5) - 1px);
+  margin-block-end: calc(-1 * var(--space-4));
+
+  > div {
+    padding-block: var(--space-2) var(--space-4);
+    background: var(--color-surface);
+  }
+}

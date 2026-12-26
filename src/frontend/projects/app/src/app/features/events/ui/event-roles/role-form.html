@@ -1,0 +1,30 @@
+<form [formRoot]="form">
+  @if (renamable()) {
+    <vyat-field label="Название" [error]="shownError(form.name)">
+      <input vyatInput autocomplete="off" [formField]="form.name" />
+    </vyat-field>
+  }
+  @if (note(); as text) {
+    <p>{{ text }}</p>
+  }
+  @for (group of groups; track group.name) {
+    <fieldset>
+      <legend>{{ group.name }}</legend>
+      @for (permission of group.permissions; track permission.key) {
+        <vyat-checkbox [formField]="form.permissions[permission.key]">{{ permission.label }}</vyat-checkbox>
+      }
+    </fieldset>
+  }
+  @if (!role() || changed()) {
+    <div class="submit">
+      <div>
+        <button vyatButton variant="main" [loading]="form().submitting()">
+          {{ role() ? 'Сохранить' : 'Создать' }}
+        </button>
+      </div>
+    </div>
+  }
+  @if (removable(); as role) {
+    <button vyatButton type="button" [loading]="removing()" (click)="remove(role)">Удалить роль</button>
+  }
+</form>

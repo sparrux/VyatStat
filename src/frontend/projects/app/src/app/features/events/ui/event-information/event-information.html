@@ -57,7 +57,7 @@
           <vyat-bud-item
             [icon]="actions[item].icon"
             [label]="actions[item].label"
-            [section]="item === 'requests' ? requests() : undefined"
+            [section]="sectionOf(item)"
             [attention]="item === 'requests' ? waiting() : undefined"
             [separated]="item === 'delete' && menu().length > 1"
             (chosen)="choose(item)"

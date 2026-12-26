@@ -23,6 +23,7 @@ const actions: Readonly<Record<MenuItem, { label: string; icon: IconName }>> = {
   withdraw: { label: 'Отозвать', icon: 'close' },
   edit: { label: 'Редактировать', icon: 'edit' },
   requests: { label: 'Заявки', icon: 'requests' },
+  roles: { label: 'Роли и права', icon: 'roles' },
   leave: { label: 'Покинуть', icon: 'exit' },
   cancel: { label: 'Отменить мероприятие', icon: 'close' },
   delete: { label: 'Удалить', icon: 'trash' },
@@ -44,6 +45,8 @@ export class EventInformation {
   readonly failure = input<string | null>(null);
   /** The section "Заявки" of the menu. */
   readonly requests = input<TemplateRef<BudContext>>();
+  /** The section "Роли и права" of the menu. */
+  readonly roles = input<TemplateRef<BudContext>>();
   /** How many applications wait for a decision: the number is on the menu too. */
   readonly waiting = input(0);
 
@@ -88,9 +91,13 @@ export class EventInformation {
 
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
+  protected sectionOf(item: MenuItem): TemplateRef<BudContext> | undefined {
+    return item === 'requests' ? this.requests() : item === 'roles' ? this.roles() : undefined;
+  }
+
   protected choose(item: MenuItem): void {
-    // The applications are a section of the menu, not an action
-    if (item !== 'requests') {
+    // A section only opens in the menu, it is not an action
+    if (item !== 'requests' && item !== 'roles') {
       this.chosen.emit(item);
     }
   }

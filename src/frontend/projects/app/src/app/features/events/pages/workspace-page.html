@@ -28,6 +28,7 @@
         [busy]="busy()"
         [failure]="failure()"
         [requests]="requests"
+        [roles]="roles"
         [waiting]="people.pending.loaded()?.total ?? 0"
         (chosen)="act($event, event)"
       >
@@ -70,6 +71,9 @@
       (morePending)="people.pending.loadMore()"
       (moreHistory)="people.history.loadMore()"
     />
+  </ng-template>
+  <ng-template #roles let-turn="turn">
+    <app-event-roles [roles]="people.roles()" [access]="event.access" [commands]="roleCommands" [turn]="turn" />
   </ng-template>
 } @else {
   <section vyatCard class="nothing">
