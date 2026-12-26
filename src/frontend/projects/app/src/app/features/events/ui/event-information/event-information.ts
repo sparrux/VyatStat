@@ -1,19 +1,11 @@
 import { Component, computed, ElementRef, input, output, TemplateRef, viewChild } from '@angular/core';
-import { Badge, BadgeVariant, Bud, BudContext, BudItem, Button, describeTimeZone, IconName, Spinner } from '@vyat/ui';
+import { Badge, Bud, BudContext, BudItem, Button, describeTimeZone, IconName, Spinner } from '@vyat/ui';
 
 import { dateTimeRange, durationText, timeLeft } from '../../domain/date-text';
 import { EventAction, menuItems, MenuItem, nextStep, rejectionText } from '../../domain/event-actions';
 import { EventDetails } from '../../domain/event-details';
-import { EventStatus, statusNames } from '../../domain/event-item';
 import { browserTimeZone, toLocalTime } from '../../domain/zoned-time';
-
-const badges: Readonly<Record<EventStatus, { variant: BadgeVariant; icon: IconName }>> = {
-  draft: { variant: 'dashed', icon: 'edit' },
-  published: { variant: 'raised', icon: 'calendar' },
-  ongoing: { variant: 'filled', icon: 'play' },
-  completed: { variant: 'pressed', icon: 'check' },
-  cancelled: { variant: 'pressed', icon: 'close' },
-};
+import { EventStatusBadge } from '../event-status-badge';
 
 const actions: Readonly<Record<MenuItem, { label: string; icon: IconName }>> = {
   publish: { label: 'Опубликовать', icon: 'public' },
@@ -32,7 +24,7 @@ const actions: Readonly<Record<MenuItem, { label: string; icon: IconName }>> = {
 /** The state, the name and the dates of the event, the next step of the user and the menu "⋯". The rest goes inside. */
 @Component({
   selector: 'app-event-information',
-  imports: [Badge, Bud, BudItem, Button, Spinner],
+  imports: [Badge, Bud, BudItem, Button, EventStatusBadge, Spinner],
   templateUrl: './event-information.html',
   styleUrl: './event-information.scss',
 })
@@ -53,8 +45,6 @@ export class EventInformation {
   readonly chosen = output<EventAction>();
 
   protected readonly actions = actions;
-  protected readonly badge = computed(() => badges[this.event().status]);
-  protected readonly statusName = computed(() => statusNames[this.event().status]);
   protected readonly step = computed(() => nextStep(this.event()));
   protected readonly menu = computed(() => menuItems(this.event()));
   protected readonly rejection = computed(() => rejectionText(this.event()));

@@ -98,6 +98,7 @@
           appTimelineBar
           type="button"
           class="block"
+          [class.faded]="block.faded"
           [name]="event.name"
           [status]="event.status"
           [participates]="event.participates"
@@ -116,6 +117,7 @@
         <button
           type="button"
           class="block group"
+          [class.faded]="block.faded"
           [class.selected]="isSelected(block)"
           [style.width.px]="block.width"
           [style.transform]="placeOf(block)"

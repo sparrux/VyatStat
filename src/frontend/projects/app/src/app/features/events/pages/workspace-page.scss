@@ -13,8 +13,15 @@
 
 // The button "A" stands at the end of this row
 .search {
+  // The open list takes this place too on a phone
+  --opened-size: calc(100% + var(--size-control) + var(--space-3) + 2 * var(--space-2));
+
   max-inline-size: 22rem;
   margin-inline-end: calc(var(--size-control) + var(--space-3));
+
+  @include breakpoints.wide {
+    --opened-size: 28rem;
+  }
 }
 
 .search,

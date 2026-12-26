@@ -13,11 +13,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Button, Card, EmptyState, Questions, SearchInput, Tab, Tabs } from '@vyat/ui';
+import { Button, Card, EmptyState, Questions, Tab, Tabs } from '@vyat/ui';
 
 import { injectNow } from '../../../shared/now';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
+import { EventFinder } from '../data-access/event-finder';
 import { EventMembers as EventPeople } from '../data-access/event-members';
 import { Events } from '../data-access/events';
 import { EventAction } from '../domain/event-actions';
@@ -35,17 +36,18 @@ import { EventInformation } from '../ui/event-information/event-information';
 import { EventMembers } from '../ui/event-members/event-members';
 import { EventRegistrations } from '../ui/event-registrations/event-registrations';
 import { EventRoles } from '../ui/event-roles/event-roles';
+import { EventSearch } from '../ui/event-search/event-search';
 import { Timeline } from '../ui/timeline/timeline';
 import { EventEditor } from './event-editor';
 import { confirmations, removeMember, removeRole, unsavedChanges } from './event-questions';
 
-/** The main page: search, the timeline and the selected event. The search is a placeholder yet. */
+/** The main page: the search, the timeline and the selected event. */
 @Component({
   selector: 'app-workspace-page',
   imports: [
-    ...[Button, Card, EmptyState, SearchInput, Tab, Tabs],
+    ...[Button, Card, EmptyState, Tab, Tabs],
     ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, EventRoles],
-    ...[NgTemplateOutlet, Timeline],
+    ...[EventSearch, NgTemplateOutlet, Timeline],
   ],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
@@ -60,6 +62,7 @@ export class WorkspacePage {
   private readonly injector = inject(Injector);
   private readonly events = inject(Events);
   protected readonly calendar = inject(EventCalendar);
+  protected readonly finder = inject(EventFinder);
   protected readonly people = inject(EventPeople);
 
   protected readonly now = injectNow();
@@ -88,6 +91,7 @@ export class WorkspacePage {
   private readonly article = viewChild<unknown, ElementRef<HTMLElement>>('article', { read: ElementRef });
   private readonly information = viewChild(EventInformation);
   private readonly form = viewChild(EventForm);
+  private readonly timeline = viewChild.required(Timeline);
 
   constructor() {
     effect(() => {
@@ -121,6 +125,15 @@ export class WorkspacePage {
       await this.router.navigate(['/events', id]);
     } else if (await this.leaveForm()) {
       this.focusInformation();
+    }
+  }
+
+  /** The timeline moves to an event from the list even when this event is already open. */
+  protected async openFound(event: EventItem): Promise<void> {
+    await this.select(event);
+    if (event.id === this.currentId() && !this.editor.isOpen()) {
+      this.timeline().reveal(event);
+      this.afterRender(() => this.information()?.focus({ preventScroll: true }));
     }
   }
 
