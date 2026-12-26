@@ -5,6 +5,7 @@ import { asapScheduler, delay, Observable, of, switchMap, throwError } from 'rxj
 import { ErrorResponse, EventDetails as ApiEventDetails, EventRequest, EventSummary } from '../../../api/model';
 import { toMoment } from '../domain/zoned-time';
 import { accessOf, SampleEvent, USER } from './sample-events';
+import { createSamplePeople } from './sample-people';
 import { SampleState } from './sample-state';
 
 /** The server of the tests: reads and changes the events of the sample data. */
@@ -110,17 +111,26 @@ export class SampleApi extends HttpBackend {
     const [from, to] = [param('from'), param('to')];
     const [page, pageSize] = [Number(param('page') ?? 1), Number(param('pageSize') ?? 20)];
     const direction = param('sortOrder') === 'asc' ? 1 : -1;
+    const sortBy = param('sortBy') === 'createdAt' ? 'createdAt' : 'startsAt';
+    const text = param('search')?.toLowerCase() ?? '';
+    const involved = ({ status, participates, ownRegistration }: SampleEvent) =>
+      ({ member: participates, applied: ownRegistration?.status === 'pending' })[param('involvement') ?? ''] ??
+      status !== 'draft';
     const found = this.state
       .events()
       .filter(
-        ({ status, participates, startsAt, endsAt }) =>
-          (param('involvement') === 'member' ? participates : status !== 'draft') &&
-          (from === null || endsAt > Date.parse(from)) &&
-          (to === null || startsAt < Date.parse(to)),
+        (event) =>
+          involved(event) &&
+          event.name.toLowerCase().includes(text) &&
+          (from === null || event.endsAt > Date.parse(from)) &&
+          (to === null || event.startsAt < Date.parse(to)),
       )
-      .sort((a, b) => direction * (a.startsAt - b.startsAt));
+      .sort((a, b) => direction * (a[sortBy] - b[sortBy] || (a.id < b.id ? -1 : 1)));
     return {
-      items: found.slice((page - 1) * pageSize, page * pageSize).map(summaryOf),
+      items: found.slice((page - 1) * pageSize, page * pageSize).map((event) => ({
+        ...summaryOf(event),
+        memberCount: (this.state.people().get(event.id) ?? createSamplePeople(event, Date.now())).members.length,
+      })),
       ...{ page, pageSize, totalCount: found.length },
     };
   }

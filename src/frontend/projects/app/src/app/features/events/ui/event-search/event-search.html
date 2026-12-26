@@ -61,7 +61,7 @@
           </div>
         }
 
-        <div class="events">
+        <div #list class="events">
           @if (events(); as list) {
             <ul>
               @for (event of list.items; track event.id) {
@@ -96,7 +96,7 @@
               }
             </ul>
             @if (list.items.length < list.total) {
-              <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+              <vyat-skeleton [appEndOfList]="list.items" (reached)="more.emit()" />
             }
           } @else {
             <vyat-skeleton />

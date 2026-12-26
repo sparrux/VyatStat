@@ -1,73 +1,105 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { EventOrder, FoundEvent, isNarrowed, periodOf, SearchConditions } from '../domain/event-search';
+import { GetEventsParams } from '../../../api/model';
+import { EventOrder, FoundEvent, isInPeriod, isNarrowed, periodOf, SearchConditions } from '../domain/event-search';
+import { TimeRange } from '../domain/time';
+import { EventListReader, momentOf } from './event-list-reader';
+import { foundOf } from './event-mapping';
+import { EventYears } from './event-years';
 import { PagedList } from './paged-list';
-import { SampleEvent } from './sample-events';
-import { createSamplePeople } from './sample-people';
-import { SampleState } from './sample-state';
 
-/** The list of the search. Sample data until the pages are connected to the API (#68). */
-@Injectable({ providedIn: 'root' })
+/** What is found in the years that the timeline shows. */
+interface Marks {
+  readonly conditions: SearchConditions;
+  readonly years: EventYears;
+}
+
+/** The search: its list and the marks of what is found on the timeline. */
+@Injectable()
 export class EventFinder {
-  private readonly state = inject(SampleState);
+  private readonly reader = inject(EventListReader);
 
-  /** The conditions of the last search that has got its answer. */
-  private readonly applied = signal<SearchConditions | null>(null);
-  private requested: SearchConditions | null = null;
+  private conditions: SearchConditions | null = null;
+  private range: TimeRange | null = null;
+  /** For the last conditions; they become `shownMarks` when they are loaded. */
+  private marks: Marks | null = null;
+  private readonly shownMarks = signal<Marks | null>(null);
 
-  private readonly matching = computed(() => {
-    const conditions = this.applied();
-    return conditions && this.state.events().filter(matches(conditions)).sort(comparers[conditions.order]);
-  });
+  readonly events = new PagedList<FoundEvent>();
 
-  readonly events = new PagedList<FoundEvent>(
-    computed(() => this.matching()?.map((event) => this.found(event)) ?? null),
-    () => this.state.answer(),
-  );
-
-  /** Everything that is found, not only the loaded part of the list; `null` when nothing is being looked for. */
+  /** Everything that is found on the timeline, not only in the loaded part of the list; `null` without conditions. */
   readonly foundIds = computed<ReadonlySet<string> | null>(() => {
-    const conditions = this.applied();
-    return conditions && isNarrowed(conditions) ? new Set(this.matching()?.map(({ id }) => id)) : null;
+    const marks = this.shownMarks();
+    return (
+      marks &&
+      new Set(
+        marks.years
+          .events()
+          .filter(isInPeriod(marks.conditions))
+          .map(({ id }) => id),
+      )
+    );
   });
 
   /** Until the answer comes, the events of the previous search stay. */
   async search(conditions: SearchConditions): Promise<void> {
-    this.requested = conditions;
-    await this.state.answer();
-    if (this.requested === conditions) {
-      this.events.reset();
-      this.applied.set(conditions);
+    this.conditions = conditions;
+    const params = paramsOf(conditions);
+    await Promise.all([
+      this.events.start(async (page) => {
+        const answer = await this.reader.read({ ...params, ...page });
+        return answer && { items: answer.items.map(foundOf), total: answer.totalCount };
+      }),
+      this.mark(conditions),
+    ]);
+  }
+
+  /** The timeline shows another range. */
+  async show(range: TimeRange): Promise<void> {
+    this.range = range;
+    await this.marks?.years.load(range);
+  }
+
+  /** After a change of an event it may be found or not found any more. */
+  async refresh(): Promise<void> {
+    if (this.conditions) {
+      await Promise.all([this.events.reload(), this.mark(this.conditions)]);
     }
   }
 
-  private found(event: SampleEvent): FoundEvent {
-    const people = this.state.people().get(event.id) ?? createSamplePeople(event, Date.now());
-    return { ...event, memberCount: people.members.length };
+  private async mark(conditions: SearchConditions): Promise<void> {
+    const marks = isNarrowed(conditions)
+      ? { conditions, years: new EventYears(this.reader, filterOf(conditions)) }
+      : null;
+    this.marks = marks;
+    if (this.range) {
+      await marks?.years.load(this.range);
+    }
+    if (this.marks === marks) {
+      this.shownMarks.set(marks);
+    }
   }
 }
 
-function matches(conditions: SearchConditions): (event: SampleEvent) => boolean {
-  const text = conditions.text.trim().toLowerCase();
-  const { from, to } = periodOf(conditions);
-  return ({ name, startsAt, endsAt, status, participates, ownRegistration }) =>
-    name.toLowerCase().includes(text) &&
-    (from === null || endsAt > from) &&
-    (to === null || startsAt < to) &&
-    {
-      // Drafts are not in the common list
-      all: status !== 'draft',
-      member: participates,
-      applied: ownRegistration?.status === 'pending',
-    }[conditions.involvement];
-}
+/** The dates are not here: for the marks they are compared on the page, as the years are the dates of that request. */
+const filterOf = ({ text, involvement }: SearchConditions): Pick<GetEventsParams, 'search' | 'involvement'> => ({
+  ...(text.trim() && { search: text.trim() }),
+  ...(involvement !== 'all' && { involvement }),
+});
 
-const oldest = (a: SampleEvent, b: SampleEvent) => a.startsAt - b.startsAt || (a.id < b.id ? -1 : 1);
-const createdFirst = (a: SampleEvent, b: SampleEvent) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1);
-
-const comparers: Readonly<Record<EventOrder, typeof oldest>> = {
-  newest: (a, b) => oldest(b, a),
-  oldest,
-  'created-last': (a, b) => createdFirst(b, a),
-  'created-first': createdFirst,
+const orders: Readonly<Record<EventOrder, Pick<GetEventsParams, 'sortBy' | 'sortOrder'>>> = {
+  newest: { sortBy: 'startsAt', sortOrder: 'desc' },
+  oldest: { sortBy: 'startsAt', sortOrder: 'asc' },
+  'created-last': { sortBy: 'createdAt', sortOrder: 'desc' },
+  'created-first': { sortBy: 'createdAt', sortOrder: 'asc' },
 };
+
+function paramsOf(conditions: SearchConditions): GetEventsParams {
+  const { from, to } = periodOf(conditions);
+  return {
+    ...filterOf(conditions),
+    ...(from !== null && { from: momentOf(from) }),
+    ...(to !== null && { to: momentOf(to) }),
+    ...orders[conditions.order],
+  };
+}

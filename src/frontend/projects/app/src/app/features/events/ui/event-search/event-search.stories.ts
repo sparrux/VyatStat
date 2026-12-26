@@ -77,9 +77,13 @@ export const Typing: Story = {
   name: 'Ввод текста',
   play: async ({ canvas, userEvent, args }) => {
     await userEvent.click(field(canvas));
+    const scroller = list(canvas)?.parentElement;
+    scroller?.scrollTo({ top: 50 });
+    await expect(scroller?.scrollTop).toBe(50);
     await userEvent.keyboard('поход');
 
     await waitFor(() => expect(args.searched).toHaveBeenLastCalledWith({ ...noConditions, text: 'поход' }));
+    await expect(scroller?.scrollTop).toBe(0);
     // When the list opens and when the user has stopped typing
     await expect(args.searched).toHaveBeenCalledTimes(2);
 

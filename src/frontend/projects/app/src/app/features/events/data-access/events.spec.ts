@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { EventsService } from '../../../api';
 import { EventCalendar } from './event-calendar';
+import { EventFinder } from './event-finder';
 import { newEventValues } from '../domain/event-values';
 import { DAY } from '../domain/time';
 import { actionRefusalText } from './event-refusals';
@@ -18,7 +19,7 @@ describe('Events', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [Events, EventCalendar, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+      providers: [Events, EventCalendar, EventFinder, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
     });
     events = TestBed.inject(Events);
     api = TestBed.inject(SampleApi);

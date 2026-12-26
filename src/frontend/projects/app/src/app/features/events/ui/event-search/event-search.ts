@@ -83,6 +83,8 @@ export class EventSearch {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
 
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+
   private timer?: ReturnType<typeof setTimeout>;
   private asked = false;
   /** The field gets the focus after its cross, but a closed list stays closed. */
@@ -198,6 +200,11 @@ export class EventSearch {
     clearTimeout(this.timer);
     if (datesAreValid(this.conditions())) {
       this.asked = true;
+      // Another list is read from its beginning
+      const list = this.list()?.nativeElement;
+      if (list) {
+        list.scrollTop = 0;
+      }
       this.searched.emit(this.conditions());
     }
   }

@@ -34,7 +34,7 @@
           }
         </ul>
         @if (registrations.items.length < registrations.total) {
-          <vyat-skeleton [appEndOfList]="registrations.items.length" (reached)="morePending.emit()" />
+          <vyat-skeleton [appEndOfList]="registrations.items" (reached)="morePending.emit()" />
         }
       } @else {
         <vyat-skeleton />
@@ -57,7 +57,7 @@
         }
       </ul>
       @if (registrations.items.length < registrations.total) {
-        <vyat-skeleton [appEndOfList]="registrations.items.length" (reached)="moreHistory.emit()" />
+        <vyat-skeleton [appEndOfList]="registrations.items" (reached)="moreHistory.emit()" />
       }
     } @else {
       <vyat-skeleton />

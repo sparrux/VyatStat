@@ -7,6 +7,7 @@ import { Connection } from '../../../core/connection/connection';
 import { EventDetails } from '../domain/event-details';
 import { EventValues, SaveResult } from '../domain/event-values';
 import { EventCalendar } from './event-calendar';
+import { EventFinder } from './event-finder';
 import { detailsOf, requestOf } from './event-mapping';
 import { saveRefusal } from './event-refusals';
 
@@ -19,6 +20,7 @@ export class Events {
   private readonly api = inject(EventsService);
   private readonly connection = inject(Connection);
   private readonly calendar = inject(EventCalendar);
+  private readonly finder = inject(EventFinder);
 
   private openedId: string | null = null;
   private opened: Promise<void> = Promise.resolve();
@@ -41,6 +43,7 @@ export class Events {
   async create(values: EventValues): Promise<SaveResult> {
     try {
       const { id } = await firstValueFrom(this.api.createEvent(requestOf(values)));
+      void this.finder.refresh();
       return { status: 'saved', id };
     } catch (error) {
       return saveRefusal(error);
@@ -99,9 +102,10 @@ export class Events {
     }
   }
 
-  /** The timeline has to know about the change even when another event is opened meanwhile. */
+  /** The timeline and the search have to know about the change even when another event is opened meanwhile. */
   private async refresh(id: string): Promise<void> {
     this.calendar.replace(id, await this.load(id));
+    void this.finder.refresh();
   }
 
   private async load(id: string): Promise<EventDetails | null> {

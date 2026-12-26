@@ -26,6 +26,11 @@ describe('the conditions of the search', () => {
     expect(datesAreValid(having({ from: '2027-01-11', to: '2027-01-10' }))).toBe(false);
   });
 
+  it('do not have a year that is not typed to the end', () => {
+    expect(datesAreValid(having({ from: '0202-01-10' }))).toBe(false);
+    expect(datesAreValid(having({ to: '020277-01-10' }))).toBe(false);
+  });
+
   it('narrow the list by everything except the order and spaces', () => {
     expect(isNarrowed(having({ text: '  ', order: 'oldest' }))).toBe(false);
     expect(isNarrowed(having({ text: 'поход' }))).toBe(true);

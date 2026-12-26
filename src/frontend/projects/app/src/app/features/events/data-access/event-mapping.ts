@@ -6,6 +6,7 @@ import {
 } from '../../../api/model';
 import { EventDetails, OwnRegistration } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
+import { FoundEvent } from '../domain/event-search';
 import { EventValues } from '../domain/event-values';
 
 // The answers of the API become the types of the domain here, and the form becomes a request. The moments are numbers
@@ -19,6 +20,12 @@ export const itemOf = ({ id, name, schedule, status, privacy, isMember }: EventS
   status,
   isPrivate: privacy === 'private',
   participates: isMember,
+});
+
+export const foundOf = (event: EventSummary): FoundEvent => ({
+  ...itemOf(event),
+  registrationIsOpen: event.registrationStatus === 'open',
+  memberCount: event.memberCount,
 });
 
 export function detailsOf(event: ApiEventDetails): EventDetails {

@@ -288,6 +288,27 @@ describe('WorkspacePage', () => {
     });
   });
 
+  it('shows an action with the event in the search too', async () => {
+    const found = () =>
+      [...page().querySelectorAll('app-event-search li button')].map((row) => row.textContent).join('\n');
+    await open('/events/topography');
+    await click(page().querySelector<HTMLElement>('app-event-search input') ?? page());
+    const applied = [...page().querySelectorAll<HTMLElement>('app-event-search [role=radio], app-event-search label')];
+    await click(applied.find(({ textContent }) => textContent.trim() === 'Мои заявки') ?? button('Мои заявки'));
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(found()).toContain('Первая помощь: практика');
+      expect(found()).not.toContain('Занятие по топографии');
+    });
+
+    await click(button('Участвовать'));
+
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(found()).toContain('Занятие по топографии');
+    });
+  });
+
   describe('members', () => {
     const question = () => document.querySelector('[role=alertdialog] h2')?.textContent;
     const members = () => page().querySelector('app-event-members')?.textContent ?? '';

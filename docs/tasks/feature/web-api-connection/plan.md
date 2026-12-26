@@ -60,9 +60,11 @@ without members: this is expected.
 
 ## 4. Search
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** The list with loading by pages and the filters; an answer that is late does not replace a newer one. The ids
-  for the timeline come from the same query for the years that it shows, not from the loaded pages of the list.
+  for the timeline come from the same query for the years that it shows, not from the loaded pages of the list; the
+  dates are compared on the page. After an action the list and the marks are read again. `PagedList` is ready for the
+  stages 5 and 6, `SampleList` stands for it in the members until then.
 
 ## 5. Members, applications, roles
 

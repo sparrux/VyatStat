@@ -46,7 +46,7 @@
       }
     </ul>
     @if (list.items.length < list.total) {
-      <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+      <vyat-skeleton [appEndOfList]="list.items" (reached)="more.emit()" />
     }
   </div>
 } @else {

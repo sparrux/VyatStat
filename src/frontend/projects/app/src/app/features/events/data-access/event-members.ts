@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { compareMembers, FoundUser } from '../domain/members';
 import { RoleValues } from '../domain/role-values';
 import { EventRole } from '../domain/roles';
-import { PagedList } from './paged-list';
+import { SampleList } from './sample-list';
 import { EventPeople, participantRoles, sampleUsers } from './sample-people';
 import { SampleState } from './sample-state';
 
@@ -32,7 +32,7 @@ export class EventMembers {
   readonly history = this.list(({ history }) => history);
 
   /** Everyone who may be added, by the alphabet. */
-  readonly users = new PagedList<FoundUser>(
+  readonly users = new SampleList<FoundUser>(
     computed(() => {
       const [people, text] = [this.people(), this.found()];
       if (!people || text === null) {
@@ -136,8 +136,8 @@ export class EventMembers {
     this.state.updateAccess(eventId);
   }
 
-  private list<T>(items: (people: EventPeople) => readonly T[]): PagedList<T> {
-    return new PagedList(
+  private list<T>(items: (people: EventPeople) => readonly T[]): SampleList<T> {
+    return new SampleList(
       computed(() => {
         const people = this.people();
         return people ? items(people) : null;

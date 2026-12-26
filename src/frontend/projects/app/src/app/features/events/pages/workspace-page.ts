@@ -52,7 +52,7 @@ import { confirmations, removeMember, removeRole, unsavedChanges } from './event
     ...[EventSearch, NgTemplateOutlet, RouterLink, Timeline],
   ],
   // Another user may sign in after this one, so the loaded events live as long as the page
-  providers: [Events, EventCalendar],
+  providers: [Events, EventCalendar, EventFinder],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -139,6 +139,11 @@ export class WorkspacePage {
   }
 
   // The timeline
+
+  protected showRange(range: TimeRange): void {
+    void this.calendar.show(range);
+    void this.finder.show(range);
+  }
 
   protected async select({ id }: EventItem): Promise<void> {
     if (id !== this.eventId()) {

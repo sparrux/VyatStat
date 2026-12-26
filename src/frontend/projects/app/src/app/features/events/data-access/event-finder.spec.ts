@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { noConditions, SearchConditions } from '../domain/event-search';
 import { newEventValues } from '../domain/event-values';
-import { DAY } from '../domain/time';
+import { DAY, TimeRange } from '../domain/time';
 import { EventCalendar } from './event-calendar';
 import { EventFinder } from './event-finder';
 import { Events } from './events';
@@ -14,6 +14,7 @@ const now = new Date(2027, 5, 15, 12).getTime();
 
 describe('EventFinder', () => {
   let finder: EventFinder;
+  let api: SampleApi;
 
   const settle = async <T>(action: Promise<T>): Promise<T> => {
     await vi.runAllTimersAsync();
@@ -26,9 +27,10 @@ describe('EventFinder', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now });
     TestBed.configureTestingModule({
-      providers: [Events, EventCalendar, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+      providers: [Events, EventCalendar, EventFinder, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
     });
     finder = TestBed.inject(EventFinder);
+    api = TestBed.inject(SampleApi);
   });
 
   afterEach(() => {
@@ -57,12 +59,63 @@ describe('EventFinder', () => {
     expect(loaded().every(({ name }) => name === 'Большой сплав')).toBe(true);
   });
 
-  it('marks everything found, not only the loaded page', async () => {
-    await search({ involvement: 'member' });
+  describe('marks on the timeline', () => {
+    const year = (value: number): TimeRange => ({
+      from: new Date(value, 5, 1).getTime(),
+      to: new Date(value, 6, 1).getTime(),
+    });
+    const found = () => finder.foundIds() ?? new Set();
 
-    const total = finder.events.loaded()?.total ?? 0;
-    expect(total).toBeGreaterThan(loaded().length);
-    expect(finder.foundIds()?.size).toBe(total);
+    beforeEach(() => settle(finder.show(year(2027))));
+
+    it('are everything found in the shown years, not only the loaded page', async () => {
+      const own = TestBed.inject(SampleState)
+        .events()
+        .filter(({ participates, startsAt }) => participates && new Date(startsAt).getFullYear() === 2027);
+
+      await search({ involvement: 'member', order: 'oldest' });
+      expect(ids()).not.toContain('rafting');
+      expect(own.every(({ id }) => found().has(id))).toBe(true);
+
+      const { size } = found();
+      await settle(finder.show(year(2025)));
+      expect(found().size).toBeGreaterThan(size);
+    });
+
+    it('do not ask for a loaded year again', async () => {
+      await search({ text: 'сплав' });
+      const { length } = api.requests;
+
+      await settle(finder.show(year(2027)));
+
+      expect(api.requests).toHaveLength(length);
+    });
+
+    it('take the dates into account', async () => {
+      await search({ from: '2027-06-16', to: '2027-06-16' });
+
+      expect(found()).toContain('forest-camp');
+      expect(found()).not.toContain('rafting');
+    });
+
+    it('disappear together with the conditions', async () => {
+      await search({ text: 'сплав' });
+      expect(found()).toContain('rafting');
+
+      await search();
+
+      expect(finder.foundIds()).toBeNull();
+    });
+
+    it('follow a change of an event, as the list does', async () => {
+      await search({ text: 'сплав' });
+
+      TestBed.inject(SampleState).changeEvent('rafting', { name: 'Байдарки' });
+      await settle(finder.refresh());
+
+      expect(ids()).not.toContain('rafting');
+      expect(found()).not.toContain('rafting');
+    });
   });
 
   it('shows drafts among the own events and pending applications separately', async () => {
