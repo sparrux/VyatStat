@@ -52,3 +52,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/web-members`](feature/web-members/) | #35 | Done |
 | [`feature/web-roles`](feature/web-roles/) | #36 | Done |
 | [`feature/web-search`](feature/web-search/) | #37 | Done |
+| [`feature/events-workspace-data`](feature/events-workspace-data/) | #66 | Done |
