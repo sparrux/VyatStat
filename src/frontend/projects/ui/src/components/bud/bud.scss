@@ -196,6 +196,11 @@ h2 {
   min-block-size: 0;
   padding: var(--space-1) var(--space-5) var(--space-5);
   overflow: auto;
+
+  // It takes the focus to be scrolled from the keyboard; outside the edge the card cuts the outline
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 // The face is already in its place, everything else appears around it

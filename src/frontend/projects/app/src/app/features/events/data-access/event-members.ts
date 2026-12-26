@@ -1,9 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
 import { compareMembers, FoundUser } from '../domain/members';
-import { joinPermissions } from '../domain/roles';
+import { RoleValues } from '../domain/role-values';
+import { EventRole } from '../domain/roles';
 import { PagedList } from './paged-list';
-import { EventPeople, sampleUsers } from './sample-people';
+import { EventPeople, participantRoles, sampleUsers } from './sample-people';
 import { SampleState } from './sample-state';
 
 const byNickname = new Intl.Collator('ru').compare;
@@ -79,16 +80,25 @@ export class EventMembers {
     await this.answer();
     this.state.changePeople(eventId, ({ roles, members }) => {
       const assigned = roles.filter(({ id }) => roleIds.includes(id));
-      if (members.some(({ id, isSelf }) => isSelf && id === memberId)) {
-        this.state.changeEvent(eventId, {
-          access: {
-            ...joinPermissions(assigned.map(({ permissions }) => permissions)),
-            isCreator: assigned.some(({ kind }) => kind === 'creator'),
-          },
-        });
-      }
       return { members: members.map((member) => (member.id === memberId ? { ...member, roles: assigned } : member)) };
     });
+    this.state.updateAccess(eventId);
+  }
+
+  /** Changes a role or, without its id, creates one. */
+  async saveRole(eventId: string, roleId: string | null, { name, permissions }: RoleValues): Promise<void> {
+    await this.answer();
+    this.changeRoles(eventId, (roles) =>
+      roleId === null
+        ? [...roles, { id: crypto.randomUUID(), name, kind: 'custom', permissions }]
+        : roles.map((role) => (role.id === roleId ? { ...role, name, permissions } : role)),
+    );
+  }
+
+  /** The members who had no other role become participants. */
+  async removeRole(eventId: string, roleId: string): Promise<void> {
+    await this.answer();
+    this.changeRoles(eventId, (roles) => roles.filter(({ id }) => id !== roleId));
   }
 
   async remove(eventId: string, memberId: string): Promise<void> {
@@ -110,6 +120,20 @@ export class EventMembers {
   async reject(eventId: string, registrationId: string): Promise<void> {
     await this.answer();
     this.state.reject(eventId, 'byOrganizer', registrationId);
+  }
+
+  private changeRoles(eventId: string, change: (roles: readonly EventRole[]) => readonly EventRole[]): void {
+    this.state.changePeople(eventId, ({ roles, members }) => {
+      const changed = change(roles);
+      return {
+        roles: changed,
+        members: members.map((member) => {
+          const own = member.roles.flatMap(({ id }) => changed.find((role) => role.id === id) ?? []);
+          return { ...member, roles: own.length > 0 ? own : participantRoles(changed) };
+        }),
+      };
+    });
+    this.state.updateAccess(eventId);
   }
 
   private list<T>(items: (people: EventPeople) => readonly T[]): PagedList<T> {

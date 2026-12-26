@@ -22,12 +22,14 @@ export const allPermissions: RolePermissions = {
   canManageRoles: true,
 };
 
-const names = Object.keys(allPermissions) as (keyof RolePermissions)[];
+export type Permission = keyof RolePermissions;
+
+const names = Object.keys(allPermissions) as Permission[];
 
 /** The rights that at least one of the roles gives. */
 export const joinPermissions = (all: readonly RolePermissions[]): RolePermissions =>
   Object.fromEntries(names.map((name) => [name, all.some((permissions) => permissions[name])])) as Record<
-    keyof RolePermissions,
+    Permission,
     boolean
   >;
 

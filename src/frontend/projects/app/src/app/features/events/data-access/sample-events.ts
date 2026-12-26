@@ -7,10 +7,12 @@ import { browserTimeZone } from '../domain/zoned-time';
 const guest: EventAccess = { ...noPermissions, isCreator: false };
 /** By default an organizer may do everything except changing the roles themselves. */
 const organizer: EventAccess = { ...allPermissions, canManageRoles: false, isCreator: false };
+/** A role of an event that gives only a part of the rights and lets change the roles within them. */
+const deputy: EventAccess = { ...guest, canEditInfo: true, canManageRoles: true };
 const creator: EventAccess = { ...allPermissions, isCreator: true };
 
 /** A participant has no rights in the event, as a guest. */
-export const accessOf = { guest, participant: guest, organizer, creator } as const;
+export const accessOf = { guest, participant: guest, organizer, deputy, creator } as const;
 
 /** The nickname of the current user in the made-up data. */
 export const USER = 'Север';
@@ -96,7 +98,7 @@ export function createSampleEvents(now: number): readonly EventDetails[] {
         'Что взять с собой: https://example.com/snaryazhenie.',
     }),
     near('topography', 'Занятие по топографии', [1, 10], [1, 17], { registrationIsOpen: true }),
-    near('climbing', 'Скалодром', [1, 12], [1, 15], { participates: true, isPrivate: true }),
+    near('climbing', 'Скалодром', [1, 12], [1, 15], { participates: true, isPrivate: true, access: accessOf.deputy }),
     near('meeting', 'Собрание организаторов', [1, 13], [1, 14], { ...own, isPrivate: true }),
     near('first-aid', 'Первая помощь: практика', [3, 10], [3, 16], {
       registrationIsOpen: true,

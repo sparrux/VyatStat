@@ -27,6 +27,8 @@ const asCreator = (changes: Partial<EventDetails>) =>
   event({ participates: true, access: { ...organizer, isCreator: true }, ...changes });
 const asParticipant = (changes: Partial<EventDetails>) => event({ participates: true, ...changes });
 
+const withoutRoles = asOrganizer({ access: { ...organizer, canManageRoles: false } });
+
 describe('Next step of the user', () => {
   it.each([
     ['guest', event({}), { kind: 'registration-closed' }],
@@ -67,11 +69,12 @@ describe('Menu of an event', () => {
     [
       'organizer',
       asOrganizer({ registrationIsOpen: true }),
-      ['edit', 'requests', 'close-registration', 'leave', 'cancel'],
+      ['edit', 'requests', 'roles', 'close-registration', 'leave', 'cancel'],
     ],
-    ['organizer, ongoing', asOrganizer({ status: 'ongoing' }), ['edit', 'requests', 'leave', 'cancel']],
-    ['creator, draft', asCreator({ status: 'draft' }), ['edit', 'delete']],
-    ['creator', asCreator({}), ['edit', 'requests', 'cancel', 'delete']],
+    ['organizer, ongoing', asOrganizer({ status: 'ongoing' }), ['edit', 'requests', 'roles', 'leave', 'cancel']],
+    ['without the right to change roles', withoutRoles, ['edit', 'requests', 'leave', 'cancel']],
+    ['creator, draft', asCreator({ status: 'draft' }), ['edit', 'roles', 'delete']],
+    ['creator', asCreator({}), ['edit', 'requests', 'roles', 'cancel', 'delete']],
     ['creator, cancelled', asCreator({ status: 'cancelled' }), ['requests', 'delete']],
   ])('%s', (_, details, actions) => {
     expect(menuItems(details)).toEqual(actions);

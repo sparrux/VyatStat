@@ -1,0 +1,33 @@
+@if (roles().length === 0) {
+  <vyat-skeleton />
+} @else if (opened() !== undefined) {
+  <app-role-form
+    [role]="opened() ?? null"
+    [roles]="roles()"
+    [access]="access()"
+    [commands]="commands()"
+    (finished)="finish()"
+  />
+} @else {
+  <ul>
+    @for (role of roles(); track role.id) {
+      <li>
+        <button
+          #open
+          vyatRow
+          type="button"
+          [heading]="role.name"
+          [details]="permissionsText(role.permissions)"
+          [attr.data-role]="role.id"
+          (click)="show(role)"
+        >
+          <vyat-icon rowEnd name="chevron-right" />
+        </button>
+      </li>
+    }
+  </ul>
+  <button #open vyatButton type="button" (click)="show(null)">
+    <vyat-icon name="plus" />
+    Создать роль
+  </button>
+}

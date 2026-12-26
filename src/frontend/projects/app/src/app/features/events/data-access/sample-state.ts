@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
 import { EventDetails, RejectionReason } from '../domain/event-details';
+import { joinPermissions } from '../domain/roles';
 import { createSampleEvents, USER } from './sample-events';
 import { createMember, createSamplePeople, EventPeople, participantRoles } from './sample-people';
 
@@ -34,16 +35,31 @@ export class SampleState {
     }
   }
 
+  /** The rights of the user follow their roles. */
+  updateAccess(id: string): void {
+    const people = this.people().get(id);
+    const own = people?.members.find(({ isSelf }) => isSelf);
+    if (people && own) {
+      const roles = people.roles.filter((role) => own.roles.some((item) => item.id === role.id));
+      this.changeEvent(id, {
+        access: {
+          ...joinPermissions(roles.map(({ permissions }) => permissions)),
+          isCreator: roles.some(({ kind }) => kind === 'creator'),
+        },
+      });
+    }
+  }
+
   /** Makes a user a participant; a pending application of theirs is approved. */
   admit(id: string, nickname: string): void {
-    this.changePeople(id, ({ members, pending, history }) => {
+    this.changePeople(id, ({ roles, members, pending, history }) => {
       if (members.some((member) => member.nickname === nickname)) {
         return {};
       }
       const application = pending.find((item) => item.nickname === nickname);
       const now = Date.now();
       return {
-        members: [...members, createMember(nickname, now, participantRoles)],
+        members: [...members, createMember(nickname, now, participantRoles(roles))],
         pending: pending.filter((item) => item !== application),
         history: application
           ? [{ ...application, resolvedAt: now, outcome: { status: 'approved' } }, ...history]
@@ -54,6 +70,7 @@ export class SampleState {
 
   admitSelf(id: string): void {
     this.admit(id, USER);
+    this.updateAccess(id);
   }
 
   removeSelf(id: string): void {

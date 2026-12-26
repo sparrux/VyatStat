@@ -36,6 +36,13 @@ export const removeMember = (nickname: string): Question<true> => ({
   cancel: 'Не удалять',
 });
 
+export const removeRole = (name: string): Question<true> => ({
+  title: `Удалить роль «${name}»?`,
+  text: 'Те, у кого нет других ролей, станут участниками. Вернуть роль нельзя.',
+  answers: [{ value: true, label: 'Удалить' }],
+  cancel: 'Не удалять',
+});
+
 export const unsavedChanges: Question<'save' | 'discard'> = {
   title: 'Сохранить изменения?',
   answers: [

@@ -1,0 +1,15 @@
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+
+// The names of the roles stand under the heading of the card, the pressed line goes beyond them
+ul {
+  margin: 0 calc(-1 * var(--space-3));
+  padding: 0;
+  list-style: none;
+}
+
+vyat-icon[rowEnd] {
+  color: var(--color-text-secondary);
+}

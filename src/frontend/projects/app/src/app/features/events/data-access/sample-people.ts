@@ -36,7 +36,7 @@ const builtIn = {
   participant: role('participant', 'Участник', 'participant', accessOf.participant),
 };
 const custom = {
-  deputy: role('deputy', 'Заместитель', 'custom', { ...accessOf.guest, canEditInfo: true, canManageRoles: true }),
+  deputy: role('deputy', 'Заместитель', 'custom', accessOf.deputy),
   instructor: role('instructor', 'Инструктор', 'custom', { ...accessOf.guest, canAddActors: true }),
   cook: role('cook', 'Повар', 'custom', accessOf.guest),
 };
@@ -55,7 +55,7 @@ export const createMember = (nickname: string, joinedAt: number, roles: readonly
 export function createSamplePeople(event: EventDetails, now: number): EventPeople {
   const random = randomNumbers(Array.from(event.id).reduce((sum, letter) => sum * 3 + letter.charCodeAt(0), 7));
   const size = event.status === 'draft' ? 0 : (sizes[event.id] ?? 3 + Math.floor(random() * 20));
-  const hasOwnRoles = event.id === 'rafting' || event.id === 'forest-camp';
+  const hasOwnRoles = ['rafting', 'forest-camp', 'climbing'].includes(event.id);
   const others = sampleUsers.filter((nickname) => nickname !== event.creator);
   const firstDay = Math.min(now, event.startsAt) - 20 * DAY;
 
@@ -78,7 +78,8 @@ export function createSamplePeople(event: EventDetails, now: number): EventPeopl
     );
   });
   if (event.participates && !event.access.isCreator) {
-    const own = event.access.canEditInfo ? builtIn.organizer : builtIn.participant;
+    const { canEditInfo, canManageRoles } = event.access;
+    const own = canManageRoles ? custom.deputy : canEditInfo ? builtIn.organizer : builtIn.participant;
     members.push(createMember(USER, firstDay + 12 * HOUR, [own]));
   }
 
@@ -122,4 +123,6 @@ function createHistory(
   ].sort((a, b) => b.resolvedAt - a.resolvedAt);
 }
 
-export const participantRoles: readonly EventRole[] = [builtIn.participant];
+/** What a member has without any other role. */
+export const participantRoles = (roles: readonly EventRole[]): readonly EventRole[] =>
+  roles.filter(({ kind }) => kind === 'participant');
