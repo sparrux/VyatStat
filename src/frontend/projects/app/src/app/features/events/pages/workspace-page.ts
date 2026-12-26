@@ -10,21 +10,27 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { Button, Card, EmptyState, Questions, Tab, Tabs } from '@vyat/ui';
+import { Router, RouterLink } from '@angular/router';
+import { Button, Card, EmptyState, Question, Questions, Skeleton, Tab, Tabs } from '@vyat/ui';
 
+import { refusalOf } from '../../../core/api-errors';
+import { Session } from '../../../core/auth/session';
 import { injectNow } from '../../../shared/now';
+import { injectUpdates } from '../../../shared/updates';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
 import { EventFinder } from '../data-access/event-finder';
 import { EventMembers as EventPeople } from '../data-access/event-members';
+import { actionRefusalText } from '../data-access/event-refusals';
 import { Events } from '../data-access/events';
+import { ActionResult } from '../domain/action-result';
 import { EventAction } from '../domain/event-actions';
 import { EventDetails } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
-import { EventValues } from '../domain/event-values';
+import { EventValues, SaveResult } from '../domain/event-values';
 import { MemberCommands } from '../domain/members';
 import { Decision, PendingRegistration } from '../domain/registrations';
 import { RoleCommands } from '../domain/role-values';
@@ -45,10 +51,12 @@ import { confirmations, removeMember, removeRole, unsavedChanges } from './event
 @Component({
   selector: 'app-workspace-page',
   imports: [
-    ...[Button, Card, EmptyState, Tab, Tabs],
+    ...[Button, Card, EmptyState, Skeleton, Tab, Tabs],
     ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, EventRoles],
-    ...[EventSearch, NgTemplateOutlet, Timeline],
+    ...[EventSearch, NgTemplateOutlet, RouterLink, Timeline],
   ],
+  // Another user may sign in after this one, so the loaded events live as long as the page
+  providers: [Events, EventCalendar, EventFinder, EventPeople],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -60,6 +68,7 @@ export class WorkspacePage {
   private readonly router = inject(Router);
   private readonly questions = inject(Questions);
   private readonly injector = inject(Injector);
+  private readonly session = inject(Session);
   private readonly events = inject(Events);
   protected readonly calendar = inject(EventCalendar);
   protected readonly finder = inject(EventFinder);
@@ -68,22 +77,23 @@ export class WorkspacePage {
   protected readonly now = injectNow();
   protected readonly wide = injectWideScreen();
 
-  /** Chosen once: the page does not switch to another event by itself when this one ends. */
-  private readonly nearestId = signal(this.calendar.nearest(this.now())?.id);
+  /**
+   * What the page without an event in its address opens: `undefined` until it is known, `null` when there is none. Then
+   * the event goes to the address, so a copied link leads everybody to what is on the screen.
+   */
+  private readonly nearestId = signal<string | null | undefined>(undefined);
   private readonly currentId = computed(() => this.eventId() ?? this.nearestId());
-  protected readonly event = computed(() => {
-    const id = this.currentId();
-    return id === undefined ? undefined : this.events.find(id);
-  });
+  /** `undefined` while it is loading, `null` when there is nothing to show. */
+  protected readonly event = computed(() => (this.currentId() === null ? null : this.events.selected()));
 
   protected readonly editor = new EventEditor();
 
   // About the selected event only: another one starts without them
-  protected readonly busy = linkedSignal<string | undefined, EventAction | null>({
+  protected readonly busy = linkedSignal<string | null | undefined, EventAction | null>({
     source: this.currentId,
     computation: () => null,
   });
-  protected readonly failure = linkedSignal<string | undefined, string | null>({
+  protected readonly failure = linkedSignal<string | null | undefined, string | null>({
     source: this.currentId,
     computation: () => null,
   });
@@ -95,8 +105,28 @@ export class WorkspacePage {
 
   constructor() {
     effect(() => {
-      void this.people.open(this.currentId() ?? null);
+      void this.events.open(this.currentId() ?? null);
     });
+    effect(() => {
+      const event = this.event() ?? null;
+      untracked(() => void this.people.show(event));
+    });
+    effect(() => {
+      if (this.currentId() === undefined) {
+        void this.findNearest();
+      }
+    });
+    effect(() => {
+      const id = this.nearestId();
+      if (this.eventId() !== undefined) {
+        // The next visit without an address chooses again
+        this.nearestId.set(undefined);
+      } else if (id && !this.editor.isOpen() && !this.router.currentNavigation()) {
+        // An open form and a page that the user is going to are not interrupted
+        untracked(() => void this.router.navigate(['/events', id], { replaceUrl: true }));
+      }
+    });
+    injectUpdates(() => this.update());
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
       if (this.eventId() !== undefined && !this.wide()) {
@@ -117,7 +147,40 @@ export class WorkspacePage {
     return true;
   }
 
+  /** The form keeps its values by itself, the lists keep their length and the scroll. */
+  private async update(): Promise<void> {
+    await this.session.refresh();
+    if (!this.session.user()) {
+      // The page is being left
+      return;
+    }
+    await Promise.all([
+      this.calendar.refresh(),
+      this.finder.refresh(),
+      this.currentId() === null ? this.findNearest() : this.updateEvent(),
+    ]);
+  }
+
+  private async updateEvent(): Promise<void> {
+    await this.events.update(() => this.editor.eventId() !== null);
+    await this.people.show(this.event() ?? null);
+  }
+
+  private async findNearest(): Promise<void> {
+    try {
+      this.nearestId.set((await this.calendar.findNearest(Date.now()))?.id ?? null);
+    } catch (error) {
+      // The session has ended and the page is being left; throws again what is not about a request
+      refusalOf(error);
+    }
+  }
+
   // The timeline
+
+  protected showRange(range: TimeRange): void {
+    void this.calendar.show(range);
+    void this.finder.show(range);
+  }
 
   protected async select({ id }: EventItem): Promise<void> {
     if (id !== this.eventId()) {
@@ -131,6 +194,7 @@ export class WorkspacePage {
   /** The timeline moves to an event from the list even when this event is already open. */
   protected async openFound(event: EventItem): Promise<void> {
     await this.select(event);
+    await this.events.open(this.currentId() ?? null);
     if (event.id === this.currentId() && !this.editor.isOpen()) {
       this.timeline().reveal(event);
       this.afterRender(() => this.information()?.focus({ preventScroll: true }));
@@ -162,14 +226,9 @@ export class WorkspacePage {
     }
   }
 
-  /** Returns the id of the saved event. */
-  protected readonly save = async (values: EventValues): Promise<string> => {
+  protected readonly save = (values: EventValues): Promise<SaveResult> => {
     const id = this.editor.eventId();
-    if (id === null) {
-      return this.events.create(values);
-    }
-    await this.events.save(id, values);
-    return id;
+    return id === null ? this.events.create(values) : this.events.save(id, values);
   };
 
   protected async showSaved(id: string): Promise<void> {
@@ -177,6 +236,7 @@ export class WorkspacePage {
     this.editor.close();
     if (isNew) {
       await this.router.navigate(['/events', id]);
+      await this.events.open(id);
     }
     this.focusInformation();
   }
@@ -209,14 +269,21 @@ export class WorkspacePage {
     }
 
     this.busy.set(action);
-    await this.run(action, event.id);
+    let failure: string | null = null;
+    let done = true;
+    try {
+      await this.run(action, event);
+    } catch (error) {
+      failure = actionRefusalText(error);
+      done = false;
+    }
     if (this.currentId() !== event.id) {
       return;
     }
     this.busy.set(null);
-    if (!this.event()) {
-      // Deleted, or a private one that the user has left
-      this.nearestId.set(this.calendar.nearest(this.now())?.id);
+    this.failure.set(failure);
+    if (!this.event() && done) {
+      // Deleted, or a private one that the user has left. After a refusal the page tells that it is not available
       await this.router.navigateByUrl('/', { replaceUrl: true });
     }
     this.afterRender(() => {
@@ -227,7 +294,7 @@ export class WorkspacePage {
     });
   }
 
-  private run(action: Exclude<EventAction, 'edit'>, id: string): Promise<void> {
+  private run(action: Exclude<EventAction, 'edit'>, { id, ownRegistration }: EventDetails): Promise<void> {
     switch (action) {
       case 'publish':
         return this.events.publish(id);
@@ -238,7 +305,7 @@ export class WorkspacePage {
       case 'apply':
         return this.events.apply(id);
       case 'withdraw':
-        return this.events.withdraw(id);
+        return ownRegistration ? this.events.withdraw(id, ownRegistration.id) : Promise.resolve();
       case 'leave':
         return this.events.leave(id);
       case 'cancel':
@@ -251,38 +318,34 @@ export class WorkspacePage {
   // The members, the applications and the roles
 
   protected readonly memberCommands: MemberCommands = {
-    add: ({ id }) => this.withEvent((eventId) => this.people.add(eventId, id)),
-    assignRoles: ({ id }, roleIds) => this.withEvent((eventId) => this.people.assignRoles(eventId, id, roleIds)),
-    remove: async ({ id, nickname }) => {
-      const eventId = this.currentId();
-      if (eventId === undefined || !(await this.questions.ask(removeMember(nickname)))) {
-        return false;
-      }
-      await this.people.remove(eventId, id);
-      return true;
-    },
+    add: ({ id }) => this.change((eventId) => this.people.add(eventId, id)),
+    assignRoles: ({ id }, roleIds) => this.change((eventId) => this.people.assignRoles(eventId, id, roleIds)),
+    remove: ({ id, nickname }) => this.change((eventId) => this.people.remove(eventId, id), removeMember(nickname)),
   };
 
-  protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<void> =>
-    this.withEvent((eventId) => this.people[decision](eventId, id));
+  protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<ActionResult> =>
+    this.change((eventId) => this.people.decide(eventId, id, decision));
 
   protected readonly roleCommands: RoleCommands = {
-    save: (role, values) => this.withEvent((eventId) => this.people.saveRole(eventId, role?.id ?? null, values)),
-    remove: async ({ id, name }) => {
-      const eventId = this.currentId();
-      if (eventId === undefined || !(await this.questions.ask(removeRole(name)))) {
-        return false;
-      }
-      await this.people.removeRole(eventId, id);
-      return true;
-    },
+    save: (role, values) => this.change((eventId) => this.people.saveRole(eventId, role, values)),
+    remove: ({ id, name }) => this.change((eventId) => this.people.removeRole(eventId, id), removeRole(name)),
   };
 
-  private async withEvent(action: (eventId: string) => Promise<void>): Promise<void> {
+  private async change(
+    action: (eventId: string) => Promise<void>,
+    confirmation?: Question<true>,
+  ): Promise<ActionResult> {
     const eventId = this.currentId();
-    if (eventId !== undefined) {
-      await action(eventId);
+    if (!eventId || (confirmation && !(await this.questions.ask(confirmation)))) {
+      return { done: false, failure: null };
     }
+    let result: ActionResult = { done: true, failure: null };
+    try {
+      await action(eventId);
+    } catch (error) {
+      result = { done: false, failure: actionRefusalText(error) };
+    }
+    return result;
   }
 
   private focusForm(): void {

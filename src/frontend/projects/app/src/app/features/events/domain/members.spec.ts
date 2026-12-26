@@ -1,5 +1,5 @@
 import { EventAccess, EventDetails } from './event-details';
-import { canAddMembers, canAssignRoles, canRemove, compareMembers, Member, roleChoices } from './members';
+import { canAddMembers, canAssignRoles, canRemove, Member, roleChoices } from './members';
 import { allPermissions, EventRole, joinPermissions, noPermissions, RoleKind } from './roles';
 
 const role = (kind: RoleKind, permissions = noPermissions): EventRole => ({ id: kind, name: kind, kind, permissions });
@@ -8,11 +8,10 @@ const organizerRole = role('organizer', { ...allPermissions, canManageRoles: fal
 const customRole = role('custom', { ...noPermissions, canManageRoles: true });
 const participantRole = role('participant');
 
-const member = (id: string, joinedAt: number, roles: readonly EventRole[], isSelf = false): Member => ({
+const member = (id: string, roles: readonly EventRole[], isSelf = false): Member => ({
   id,
   nickname: id,
   isSelf,
-  joinedAt,
   roles,
 });
 const event = (access: Partial<EventAccess>, status: EventDetails['status'] = 'published'): EventDetails => ({
@@ -32,28 +31,8 @@ const event = (access: Partial<EventAccess>, status: EventDetails['status'] = 'p
   ownRegistration: null,
 });
 
-describe('Order of members', () => {
-  it('goes by the highest role, then by the time of joining', () => {
-    const members = [
-      member('late participant', 9, [participantRole]),
-      member('participant', 1, [participantRole]),
-      member('cook', 8, [participantRole, customRole]),
-      member('organizer', 7, [organizerRole]),
-      member('creator', 6, [creatorRole, organizerRole]),
-    ];
-
-    expect(members.sort(compareMembers).map(({ id }) => id)).toEqual([
-      'creator',
-      'organizer',
-      'cook',
-      'participant',
-      'late participant',
-    ]);
-  });
-});
-
 describe('Changing members', () => {
-  const participant = member('participant', 1, [participantRole]);
+  const participant = member('participant', [participantRole]);
 
   it.each(['draft', 'published', 'ongoing'] as const)('is possible in the status %s', (status) => {
     const details = event(allPermissions, status);
@@ -84,8 +63,8 @@ describe('Changing members', () => {
   it('does not remove the creator and the user themselves', () => {
     const details = event(allPermissions);
 
-    expect(canRemove(details, member('creator', 0, [creatorRole, organizerRole]))).toBe(false);
-    expect(canRemove(details, member('self', 0, [organizerRole], true))).toBe(false);
+    expect(canRemove(details, member('creator', [creatorRole, organizerRole]))).toBe(false);
+    expect(canRemove(details, member('self', [organizerRole], true))).toBe(false);
   });
 });
 
@@ -95,7 +74,7 @@ describe('Roles in the card of a member', () => {
     Object.fromEntries(roleChoices(roles, event(access), of).map((choice) => [choice.role.id, !!choice.locked]));
 
   it('are locked when they give rights that the user does not have', () => {
-    expect(locked(organizerRole.permissions, member('participant', 1, [participantRole]))).toEqual({
+    expect(locked(organizerRole.permissions, member('participant', [participantRole]))).toEqual({
       organizer: false,
       participant: false,
       custom: true,
@@ -103,7 +82,7 @@ describe('Roles in the card of a member', () => {
   });
 
   it('include the creator role only for the creator', () => {
-    expect(locked(allPermissions, member('creator', 1, [creatorRole, organizerRole]))).toEqual({
+    expect(locked(allPermissions, member('creator', [creatorRole, organizerRole]))).toEqual({
       creator: true,
       organizer: false,
       participant: false,

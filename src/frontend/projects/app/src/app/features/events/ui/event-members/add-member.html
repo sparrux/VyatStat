@@ -1,4 +1,5 @@
 <vyat-search-input cdkFocusInitial label="Никнейм" (valueChange)="type($event)" />
+<app-failure [text]="failure()" />
 
 <div class="users">
   @if (users(); as list) {
@@ -24,7 +25,7 @@
       }
     </ul>
     @if (list.items.length < list.total) {
-      <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+      <vyat-skeleton [appEndOfList]="list.items" (reached)="more.emit()" />
     }
   } @else {
     <vyat-skeleton />

@@ -22,6 +22,7 @@ builder.AddEventsModule();
 if (CliCommands.IsInvoked(args))
 {
     CliCommands.ConfigureLogging(builder.Logging);
+    CliCommands.ConfigureServices(builder.Services, args);
 }
 
 if (ContractGeneration.IsRunning)

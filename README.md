@@ -20,7 +20,7 @@ Details: [ROADMAP](docs/ru/product/ROADMAP.md), [BACKLOG](docs/ru/product/BACKLO
 ## Tech stack
 
 - **Backend:** .NET 10, ASP.NET Core Minimal API, modular monolith, EF Core, PostgreSQL, .NET Aspire
-- **Frontend:** Angular, own UI library on Angular CDK, NgRx SignalStore, Storybook
+- **Frontend:** Angular, own UI library on Angular CDK, Storybook
 - **Infrastructure:** Docker Compose on a single VPS, Caddy, GitHub Actions
 
 ## Running the project
@@ -47,6 +47,9 @@ dotnet run --project src/backend/AppHost
 
 The dashboard link with a login token is printed to the console. The API answers on
 `http://localhost:5168`, the web client on `http://localhost:4200`; `GET /health` and `GET /alive` return `Healthy`.
+
+Sign-up needs an invite link: start the `invite-code` resource in the dashboard, the link is in its log. To get made-up
+users and events instead, start the `seed` resource once, on an empty database; its log has the login and the password.
 
 Frontend commands are described in [`src/frontend/README.md`](src/frontend/README.md).
 

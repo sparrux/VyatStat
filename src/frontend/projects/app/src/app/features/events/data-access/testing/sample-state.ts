@@ -1,13 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 
-import { EventDetails, RejectionReason } from '../domain/event-details';
-import { joinPermissions } from '../domain/roles';
+import { EventDetails, RejectionReason } from '../../domain/event-details';
+import { joinPermissions } from '../../domain/roles';
 import { createSampleEvents, USER } from './sample-events';
 import { createMember, createSamplePeople, EventPeople, participantRoles } from './sample-people';
 
 /**
- * Stands for the server until the pages are connected to the API (#68): what is done with an event changes its people
- * and the other way round. A reload returns the first state.
+ * What `SampleApi` keeps: what is done with an event changes its people and the other way round.
  */
 @Injectable({ providedIn: 'root' })
 export class SampleState {
@@ -15,10 +14,6 @@ export class SampleState {
 
   /** The people of an event appear here when they are needed for the first time. */
   readonly people = signal<ReadonlyMap<string, EventPeople>>(new Map());
-
-  answer(): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, 300));
-  }
 
   changeEvent(id: string, changes: Partial<EventDetails>): void {
     this.events.update((events) =>

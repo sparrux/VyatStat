@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -13,6 +14,8 @@ import {
 import { Avatar, Button, Row, Skeleton, Tab, Tabs } from '@vyat/ui';
 
 import { EndOfList } from '../../../../shared/end-of-list';
+import { Failure } from '../../../../shared/failure';
+import { ActionResult } from '../../domain/action-result';
 import { dateTime } from '../../domain/date-text';
 import { LoadedList } from '../../domain/loaded-list';
 import { Decision, outcomeText, PendingRegistration, ResolvedRegistration } from '../../domain/registrations';
@@ -20,7 +23,7 @@ import { Decision, outcomeText, PendingRegistration, ResolvedRegistration } from
 /** The section "Заявки" of the menu "⋯": the applications that wait for a decision and the history. */
 @Component({
   selector: 'app-event-registrations',
-  imports: [Avatar, Button, EndOfList, Row, Skeleton, Tab, Tabs],
+  imports: [Avatar, Button, EndOfList, Failure, Row, Skeleton, Tab, Tabs],
   templateUrl: './event-registrations.html',
   styleUrl: './event-registrations.scss',
 })
@@ -30,7 +33,7 @@ export class EventRegistrations implements OnInit {
   readonly history = input.required<LoadedList<ResolvedRegistration> | null>();
   readonly now = input.required<number>();
   /** The promise ends when the application has left the list. */
-  readonly decide = input.required<(registration: PendingRegistration, decision: Decision) => Promise<void>>();
+  readonly decide = input.required<(registration: PendingRegistration, decision: Decision) => Promise<ActionResult>>();
 
   readonly morePending = output();
   readonly moreHistory = output();
@@ -38,11 +41,13 @@ export class EventRegistrations implements OnInit {
   protected readonly tab = signal<string | undefined>(undefined);
   /** The decisions that are being sent, by the application. */
   protected readonly deciding = signal<ReadonlyMap<string, Decision>>(new Map());
+  protected readonly failure = signal<string | null>(null);
 
   protected readonly dateTime = dateTime;
   protected readonly outcomeText = outcomeText;
 
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
   ngOnInit(): void {
@@ -57,7 +62,13 @@ export class EventRegistrations implements OnInit {
       return;
     }
     this.deciding.update((all) => new Map(all).set(registration.id, decision));
-    await this.decide()(registration, decision);
+    this.failure.set(null);
+    const { failure } = await this.decide()(registration, decision);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    // Another decision may have ended meanwhile
+    this.failure.update((shown) => failure ?? shown);
     this.deciding.update((all) => new Map([...all].filter(([id]) => id !== registration.id)));
     afterNextRender(
       () => {

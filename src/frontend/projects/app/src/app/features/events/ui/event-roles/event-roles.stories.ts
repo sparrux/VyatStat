@@ -26,7 +26,10 @@ const meta: Meta<EventRoles> = {
   args: {
     roles,
     access: allPermissions,
-    commands: { save: fn(() => Promise.resolve()), remove: fn(() => Promise.resolve(true)) },
+    commands: {
+      save: fn(() => Promise.resolve({ done: true, failure: null })),
+      remove: fn(() => Promise.resolve({ done: true, failure: null })),
+    },
   },
   // The heading and the button "Назад" of a role belong to the menu
   render: (args) => ({
@@ -132,6 +135,25 @@ export const New: Story = {
     await userEvent.click(card.getByRole('button', { name: 'Создать' }));
 
     await expect(args.commands.save).toHaveBeenCalledWith(null, { name: 'Медик', permissions: noPermissions });
+  },
+};
+
+export const Refused: Story = {
+  name: 'Сервер отказал',
+  args: {
+    commands: {
+      save: () => Promise.resolve({ done: false, failure: 'Такая роль уже есть' }),
+      remove: () => Promise.resolve({ done: false, failure: null }),
+    },
+  },
+  play: async (context) => {
+    const { userEvent } = context;
+    const card = await openRole(context, /Инструктор/, 'Инструктор');
+    await userEvent.type(card.getByRole('textbox', { name: 'Название' }), ' 2');
+    await userEvent.click(await card.findByRole('button', { name: 'Сохранить' }));
+
+    await waitFor(() => expect(card.getByRole('alert')).toHaveTextContent('Такая роль уже есть'));
+    await expect(card.getByRole('textbox', { name: 'Название' })).toHaveValue('Инструктор 2');
   },
 };
 

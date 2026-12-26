@@ -1,148 +1,185 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 
-import { compareMembers, FoundUser } from '../domain/members';
+import { EventsService } from '../../../api';
+import { MemberSummary } from '../../../api/model';
+import { Session } from '../../../core/auth/session';
+import { Connection } from '../../../core/connection/connection';
+import { menuItems } from '../domain/event-actions';
+import { EventDetails } from '../domain/event-details';
+import { canAssignRoles, FoundUser, Member } from '../domain/members';
+import { Decision, PendingRegistration, ResolvedRegistration } from '../domain/registrations';
 import { RoleValues } from '../domain/role-values';
 import { EventRole } from '../domain/roles';
-import { PagedList } from './paged-list';
-import { EventPeople, participantRoles, sampleUsers } from './sample-people';
-import { SampleState } from './sample-state';
+import { candidateOf, memberOf, pendingOf, resolvedOf, roleOf, roleRequestOf } from './event-mapping';
+import { Events } from './events';
+import { PagedList, PageRequest } from './paged-list';
 
-const byNickname = new Intl.Collator('ru').compare;
+/** The largest page that the API gives. */
+const ALL_ROLES_PAGE = 100;
 
 /**
- * The members of the selected event, its roles and the applications for it. Sample data until the pages are connected
- * to the API (#68).
+ * The members of the selected event, its roles and the applications for it. They follow the event: after an action it is
+ * read again, and then its people are, as far as the user may see them. An action ends when everything is read, also
+ * after a refusal; the refusal is thrown.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class EventMembers {
-  private readonly state = inject(SampleState);
-  private readonly answer = () => this.state.answer();
+  private readonly api = inject(EventsService);
+  private readonly connection = inject(Connection);
+  private readonly session = inject(Session);
+  private readonly events = inject(Events);
 
-  private readonly eventId = signal<string | null>(null);
-  /** Becomes `eventId` when its people are loaded. */
-  private requested: string | null = null;
-  private readonly people = computed(() => this.state.people().get(this.eventId() ?? ''));
-  /** The text of the last search that has got its answer. */
-  private readonly found = signal<string | null>(null);
-  private searched = '';
+  private event: EventDetails | null = null;
+  private shown: Promise<void> = Promise.resolve();
+  private readonly allRoles = signal<readonly EventRole[]>([]);
 
-  readonly roles = computed(() => this.people()?.roles ?? []);
-  readonly members = this.list(({ members }) => [...members].sort(compareMembers));
-  readonly pending = this.list(({ pending }) => pending);
-  readonly history = this.list(({ history }) => history);
-
+  /** Empty until they are loaded, and for those who do not need them. */
+  readonly roles = this.allRoles.asReadonly();
+  readonly members = new PagedList<Member>();
+  readonly pending = new PagedList<PendingRegistration>();
+  readonly history = new PagedList<ResolvedRegistration>();
   /** Everyone who may be added, by the alphabet. */
-  readonly users = new PagedList<FoundUser>(
-    computed(() => {
-      const [people, text] = [this.people(), this.found()];
-      if (!people || text === null) {
-        return null;
-      }
-      const members = new Set(people.members.map(({ nickname }) => nickname));
-      return sampleUsers
-        .filter((nickname) => nickname.toLowerCase().includes(text))
-        .sort(byNickname)
-        .map((nickname) => ({ id: nickname, nickname, participates: members.has(nickname) }));
-    }),
-    this.answer,
-  );
+  readonly users = new PagedList<FoundUser>();
 
-  /** Shows the people of another event. */
-  async open(eventId: string | null): Promise<void> {
-    this.requested = eventId;
-    this.eventId.set(null);
-    [this.members, this.pending, this.history].forEach((list) => {
-      list.reset();
-    });
-    await this.answer();
-    if (eventId !== null && this.requested === eventId) {
-      this.state.changePeople(eventId);
-      this.eventId.set(eventId);
+  /** Ends when the people of the event are loaded. They are loaded again only when the event has been read again. */
+  show(event: EventDetails | null): Promise<void> {
+    if (event !== this.event) {
+      if (event?.id !== this.event?.id) {
+        [this.members, this.pending, this.history, this.users].forEach((list) => {
+          list.clear();
+        });
+        this.allRoles.set([]);
+      }
+      this.event = event;
+      this.shown = event ? this.load(event) : Promise.resolve();
     }
+    return this.shown;
   }
 
   /** Until the answer comes, the users of the previous search stay. */
   async search(text: string): Promise<void> {
-    this.searched = text;
-    await this.answer();
-    if (this.searched === text) {
-      this.users.reset();
-      this.found.set(text.trim().toLowerCase());
+    const { event } = this;
+    const search = text.trim();
+    if (event) {
+      await this.users.start((page) =>
+        this.read(() => this.api.getCandidates(event.id, { ...(search && { search }), ...page }), candidateOf),
+      );
     }
   }
 
   async add(eventId: string, userId: string): Promise<void> {
-    await this.answer();
-    this.state.admit(eventId, userId);
+    try {
+      await this.act(eventId, this.api.addMember(eventId, { userId }));
+    } finally {
+      // The user is marked there now
+      if (this.event?.id === eventId) {
+        await this.users.reload();
+      }
+    }
   }
 
-  async assignRoles(eventId: string, memberId: string, roleIds: readonly string[]): Promise<void> {
-    await this.answer();
-    this.state.changePeople(eventId, ({ roles, members }) => {
-      const assigned = roles.filter(({ id }) => roleIds.includes(id));
-      return { members: members.map((member) => (member.id === memberId ? { ...member, roles: assigned } : member)) };
-    });
-    this.state.updateAccess(eventId);
+  assignRoles(eventId: string, memberId: string, roleIds: readonly string[]): Promise<void> {
+    return this.act(eventId, this.api.assignRoles(eventId, memberId, { roleIds: [...roleIds] }));
   }
 
-  /** Changes a role or, without its id, creates one. */
-  async saveRole(eventId: string, roleId: string | null, { name, permissions }: RoleValues): Promise<void> {
-    await this.answer();
-    this.changeRoles(eventId, (roles) =>
-      roleId === null
-        ? [...roles, { id: crypto.randomUUID(), name, kind: 'custom', permissions }]
-        : roles.map((role) => (role.id === roleId ? { ...role, name, permissions } : role)),
+  remove(eventId: string, memberId: string): Promise<void> {
+    return this.act(eventId, this.api.removeMember(eventId, memberId));
+  }
+
+  decide(eventId: string, registrationId: string, decision: Decision): Promise<void> {
+    return this.act(
+      eventId,
+      decision === 'approve'
+        ? this.api.approveRegistration(eventId, registrationId)
+        : this.api.rejectRegistration(eventId, registrationId),
+    );
+  }
+
+  /** Changes a role or, without it, creates one. */
+  saveRole(eventId: string, role: EventRole | null, values: RoleValues): Promise<void> {
+    const request = roleRequestOf(role, values);
+    return this.act(
+      eventId,
+      role ? this.api.updateRole(eventId, role.id, request) : this.api.createRole(eventId, request),
     );
   }
 
   /** The members who had no other role become participants. */
-  async removeRole(eventId: string, roleId: string): Promise<void> {
-    await this.answer();
-    this.changeRoles(eventId, (roles) => roles.filter(({ id }) => id !== roleId));
+  removeRole(eventId: string, roleId: string): Promise<void> {
+    return this.act(eventId, this.api.deleteRole(eventId, roleId));
   }
 
-  async remove(eventId: string, memberId: string): Promise<void> {
-    await this.answer();
-    this.state.changePeople(eventId, ({ members }) => ({ members: members.filter(({ id }) => id !== memberId) }));
-  }
-
-  async approve(eventId: string, registrationId: string): Promise<void> {
-    await this.answer();
-    const application = this.state
-      .people()
-      .get(eventId)
-      ?.pending.find(({ id }) => id === registrationId);
-    if (application) {
-      this.state.admit(eventId, application.nickname);
+  private async act(eventId: string, request: Observable<unknown>): Promise<void> {
+    try {
+      await this.events.act(eventId, request);
+    } finally {
+      await this.show(this.events.selected() ?? null);
     }
   }
 
-  async reject(eventId: string, registrationId: string): Promise<void> {
-    await this.answer();
-    this.state.reject(eventId, 'byOrganizer', registrationId);
-  }
-
-  private changeRoles(eventId: string, change: (roles: readonly EventRole[]) => readonly EventRole[]): void {
-    this.state.changePeople(eventId, ({ roles, members }) => {
-      const changed = change(roles);
-      return {
-        roles: changed,
-        members: members.map((member) => {
-          const own = member.roles.flatMap(({ id }) => changed.find((role) => role.id === id) ?? []);
-          return { ...member, roles: own.length > 0 ? own : participantRoles(changed) };
-        }),
-      };
-    });
-    this.state.updateAccess(eventId);
-  }
-
-  private list<T>(items: (people: EventPeople) => readonly T[]): PagedList<T> {
-    return new PagedList(
-      computed(() => {
-        const people = this.people();
-        return people ? items(people) : null;
+  /** Asks only for what the user may see: the server refuses the rest. */
+  private async load(event: EventDetails): Promise<void> {
+    const { id } = event;
+    const menu = menuItems(event);
+    const loading = [
+      refresh(this.members, (page) => {
+        const ownId = this.session.user()?.id;
+        return this.read(
+          () => this.api.getMembers(id, page),
+          (member: MemberSummary) => memberOf(member, ownId),
+        );
       }),
-      this.answer,
-    );
+    ];
+    if (menu.includes('requests')) {
+      loading.push(
+        refresh(this.pending, (page) =>
+          this.read(() => this.api.getRegistrations(id, { isResolved: false, ...page }), pendingOf),
+        ),
+        refresh(this.history, (page) =>
+          this.read(() => this.api.getRegistrations(id, { isResolved: true, ...page }), resolvedOf),
+        ),
+      );
+    } else {
+      this.pending.clear();
+      this.history.clear();
+    }
+    if (menu.includes('roles') || canAssignRoles(event)) {
+      loading.push(this.loadRoles(event));
+    } else {
+      this.allRoles.set([]);
+    }
+    await Promise.all(loading);
   }
+
+  /** All of them at once: the names are compared with every role. */
+  private async loadRoles(event: EventDetails): Promise<void> {
+    const roles: EventRole[] = [];
+    for (let page = 1, total = 1; (page - 1) * ALL_ROLES_PAGE < total; page++) {
+      const answer = await this.read(() => this.api.getRoles(event.id, { page, pageSize: ALL_ROLES_PAGE }), roleOf);
+      // The event may have been read again meanwhile
+      if (!answer || this.event !== event) {
+        return;
+      }
+      roles.push(...answer.items);
+      total = answer.total;
+    }
+    this.allRoles.set(roles);
+  }
+
+  private async read<T, R>(
+    request: () => Observable<{ readonly items: readonly T[]; readonly totalCount: number }>,
+    toItem: (item: T) => R,
+  ): Promise<{ items: R[]; total: number } | undefined> {
+    const answer = await this.connection.read(request);
+    return answer && { items: answer.items.map(toItem), total: answer.totalCount };
+  }
+}
+
+/** A list that is already there keeps its length. */
+function refresh<T extends { readonly id: string }>(
+  list: PagedList<T>,
+  read: (page: PageRequest) => Promise<{ items: T[]; total: number } | undefined>,
+): Promise<void> {
+  return list.loaded() ? list.reload() : list.start(read);
 }

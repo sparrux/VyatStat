@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, input, OnInit, output, signal } from '@a
 import { Avatar, Badge, Row, SearchInput, Skeleton, Spinner } from '@vyat/ui';
 
 import { EndOfList } from '../../../../shared/end-of-list';
+import { Failure } from '../../../../shared/failure';
 import { TYPING_PAUSE } from '../../../../shared/typing-pause';
 import { LoadedList } from '../../domain/loaded-list';
 import { FoundUser, MemberCommands } from '../../domain/members';
@@ -9,7 +10,7 @@ import { FoundUser, MemberCommands } from '../../domain/members';
 /** The content of the card "Добавить": a click on a user adds them, and the card stays open for the next one. */
 @Component({
   selector: 'app-add-member',
-  imports: [Avatar, Badge, EndOfList, Row, SearchInput, Skeleton, Spinner],
+  imports: [Avatar, Badge, EndOfList, Failure, Row, SearchInput, Skeleton, Spinner],
   templateUrl: './add-member.html',
   styleUrl: './add-member.scss',
 })
@@ -24,6 +25,7 @@ export class AddMember implements OnInit {
 
   /** The users who are being added. */
   protected readonly adding = signal<ReadonlySet<string>>(new Set());
+  protected readonly failure = signal<string | null>(null);
 
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -49,7 +51,10 @@ export class AddMember implements OnInit {
       return;
     }
     this.adding.update((ids) => new Set(ids).add(user.id));
-    await this.add()(user);
+    this.failure.set(null);
+    const { failure } = await this.add()(user);
+    // Another user may have been added meanwhile
+    this.failure.update((shown) => failure ?? shown);
     this.adding.update((ids) => new Set([...ids].filter((id) => id !== user.id)));
   }
 }

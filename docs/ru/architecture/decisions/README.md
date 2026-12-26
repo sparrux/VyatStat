@@ -20,7 +20,7 @@
 | 012 | [Minimal API как тонкая обёртка над CQRS](ADR-012-minimal-api.md) | Принято |
 | 013 | [Наблюдаемость через .NET Aspire ServiceDefaults](ADR-013-observability-aspire.md) | Принято |
 | 014 | [Собственная UI-библиотека и feature-архитектура фронтенда](ADR-014-custom-ui-library.md) | Принято |
-| 015 | [Состояние на фронтенде: NgRx SignalStore](ADR-015-ngrx-signalstore.md) | Принято |
+| 015 | [Состояние на фронтенде: сервисы на signals](ADR-015-ngrx-signalstore.md) | Принято |
 | 016 | [Локализация (i18n): русский, затем английский](ADR-016-i18n.md) | Принято, реализация отложена |
 | 017 | [Структура репозитория](ADR-017-repository-structure.md) | Принято |
 | 018 | [Мягкое удаление](ADR-018-soft-delete.md) | Принято |

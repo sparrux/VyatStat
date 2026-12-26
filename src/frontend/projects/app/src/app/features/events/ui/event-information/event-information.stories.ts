@@ -62,12 +62,12 @@ export const RegistrationClosed: Story = {
 
 export const Waiting: Story = {
   name: 'Заявка ждёт решения',
-  args: { event: event({ ownRegistration: { status: 'pending' } }) },
+  args: { event: event({ ownRegistration: { id: 'own', status: 'pending' } }) },
 };
 
 export const Rejected: Story = {
   name: 'Заявка отклонена',
-  args: { event: event({ ownRegistration: { status: 'rejected', reason: 'byOrganizer' } }) },
+  args: { event: event({ ownRegistration: { id: 'own', status: 'rejected', reason: 'byOrganizer' } }) },
 };
 
 export const Participant: Story = {

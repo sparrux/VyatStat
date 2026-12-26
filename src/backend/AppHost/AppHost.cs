@@ -26,6 +26,15 @@ builder.AddDotnetProject("invite-code", "../Api/Api.csproj", options => options.
     .WaitFor(api)
     .WithExplicitStart();
 
+// Made-up users and events for development: start the resource in the dashboard once, the login and the password are in
+// its log.
+builder.AddDotnetProject("seed", "../Api/Api.csproj", options => options.ExcludeLaunchProfile = true)
+    .WithArgs("seed")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithReference(database)
+    .WaitFor(api)
+    .WithExplicitStart();
+
 // The Angular dev server. Its proxy (proxy.conf.mjs) sends /api to the address of the API passed by the reference.
 builder.AddJavaScriptApp("web", "../../frontend", "start")
     .WithPnpm()

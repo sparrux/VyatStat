@@ -54,3 +54,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/web-search`](feature/web-search/) | #37 | Done |
 | [`feature/events-workspace-data`](feature/events-workspace-data/) | #66 | Done |
 | [`feature/identity-registration-without-nickname`](feature/identity-registration-without-nickname/) | #74 | Done |
+| [`feature/web-api-connection`](feature/web-api-connection/) | #68 | Done |

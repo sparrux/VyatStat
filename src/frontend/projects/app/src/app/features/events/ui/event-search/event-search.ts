@@ -1,4 +1,15 @@
-import { Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   Avatar,
   Button,
@@ -62,12 +73,14 @@ export class EventSearch {
   /** The event that is open on the page. */
   readonly selectedId = input<string>();
 
+  /** Whether the card with the list is open. */
+  readonly opened = model(false);
+
   /** Also when the list opens for the first time, without conditions: then every event is shown. */
   readonly searched = output<SearchConditions>();
   readonly more = output();
   readonly chosen = output<FoundEvent>();
 
-  protected readonly opened = signal(false);
   protected readonly settingsOpened = signal(false);
   protected readonly conditions = signal(noConditions);
 
@@ -82,6 +95,8 @@ export class EventSearch {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly surface = viewChild.required<ElementRef<HTMLElement>>('surface');
+
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
 
   private timer?: ReturnType<typeof setTimeout>;
   private asked = false;
@@ -198,6 +213,11 @@ export class EventSearch {
     clearTimeout(this.timer);
     if (datesAreValid(this.conditions())) {
       this.asked = true;
+      // Another list is read from its beginning
+      const list = this.list()?.nativeElement;
+      if (list) {
+        list.scrollTop = 0;
+      }
       this.searched.emit(this.conditions());
     }
   }

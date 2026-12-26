@@ -15,6 +15,7 @@
       }
     </fieldset>
   }
+  <app-failure [text]="failure()" />
   @if (!role() || changed()) {
     <div class="submit">
       <div>

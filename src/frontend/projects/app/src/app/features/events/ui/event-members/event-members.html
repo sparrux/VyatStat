@@ -38,15 +38,15 @@
               [event]="event()"
               [member]="member"
               [roles]="roles()"
-              [commands]="commands()"
-              (finished)="finish($event, close)"
+              [commands]="cardCommands"
+              (saved)="close()"
             />
           </ng-template>
         </li>
       }
     </ul>
     @if (list.items.length < list.total) {
-      <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+      <vyat-skeleton [appEndOfList]="list.items" (reached)="more.emit()" />
     }
   </div>
 } @else {

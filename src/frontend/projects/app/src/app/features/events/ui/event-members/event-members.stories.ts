@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, screen, waitFor, within } from 'storybook/test';
 
+import { ActionResult } from '../../domain/action-result';
 import { EventAccess, EventDetails } from '../../domain/event-details';
 import { LoadedList } from '../../domain/loaded-list';
 import { FoundUser, Member } from '../../domain/members';
@@ -37,7 +38,6 @@ const member = (nickname: string, roleIds: readonly string[], isSelf = false): M
   id: nickname,
   nickname,
   isSelf,
-  joinedAt: 0,
   roles: roles.filter(({ id }) => roleIds.includes(id)),
 });
 const all = <T>(items: readonly T[]): LoadedList<T> => ({ items, total: items.length });
@@ -53,6 +53,9 @@ const users: readonly FoundUser[] = [
   { id: 'Вереск', nickname: 'Вереск', participates: false },
 ];
 
+const done: ActionResult = { done: true, failure: null };
+const refused = (failure: string): ActionResult => ({ done: false, failure });
+
 const meta: Meta<EventMembers> = {
   title: 'Мероприятия/Участники',
   component: EventMembers,
@@ -62,9 +65,9 @@ const meta: Meta<EventMembers> = {
     roles,
     users: all(users),
     commands: {
-      add: fn(() => Promise.resolve()),
-      assignRoles: fn(() => Promise.resolve()),
-      remove: fn(() => Promise.resolve(true)),
+      add: fn(() => Promise.resolve(done)),
+      assignRoles: fn(() => Promise.resolve(done)),
+      remove: fn(() => Promise.resolve(done)),
     },
     more: fn(),
     searched: fn(),
@@ -161,6 +164,33 @@ export const Adding: Story = {
     await expect(args.commands.add).toHaveBeenCalledTimes(1);
     await expect(args.commands.add).toHaveBeenCalledWith(users[1]);
     await expect(screen.getByRole('dialog', { name: 'Добавить участника' })).toBeVisible();
+  },
+};
+
+export const Refused: Story = {
+  name: 'Сервер отказал',
+  args: {
+    commands: {
+      add: () => Promise.resolve(refused('Этот пользователь уже участвует')),
+      assignRoles: () => Promise.resolve(refused('Эту роль уже удалили')),
+      remove: () => Promise.resolve(refused('На это больше нет прав')),
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Добавить' }));
+    const adding = within(await screen.findByRole('dialog', { name: 'Добавить участника' }));
+    await userEvent.click(adding.getByRole('button', { name: /Вереск/ }));
+    await waitFor(() => expect(adding.getByRole('alert')).toHaveTextContent('Этот пользователь уже участвует'));
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Изменить: Очень длинный никнейм 24' }));
+    const card = within(await screen.findByRole('dialog', { name: 'Очень длинный никнейм 24' }));
+    await userEvent.click(card.getByRole('checkbox', { name: 'Организатор' }));
+    await userEvent.click(await card.findByRole('button', { name: 'Сохранить' }));
+
+    // The card stays with the changes of the user
+    await waitFor(() => expect(card.getByRole('alert')).toHaveTextContent('Эту роль уже удалили'));
+    await expect(card.getByRole('checkbox', { name: 'Организатор' })).toBeChecked();
   },
 };
 

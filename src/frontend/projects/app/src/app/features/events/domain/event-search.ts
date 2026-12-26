@@ -42,7 +42,17 @@ export function periodOf({ from, to }: SearchConditions): { readonly from: numbe
   return { from: from ? startOf(from) : null, to: to ? addUnits(startOf(to), 'day', 1) : null };
 }
 
-export const datesAreValid = ({ from, to }: SearchConditions): boolean => !from || !to || from <= to;
+/** An event that only goes on in the period is in it too. */
+export function isInPeriod(conditions: SearchConditions): (event: EventItem) => boolean {
+  const { from, to } = periodOf(conditions);
+  return ({ startsAt, endsAt }) => (from === null || endsAt > from) && (to === null || startsAt < to);
+}
+
+/** While the year is being typed the field has the years 0002 and 0020; it also takes the ones with six digits. */
+const isDate = (date: string): boolean => date === '' || /^[1-9]\d{3}-/.test(date);
+
+export const datesAreValid = ({ from, to }: SearchConditions): boolean =>
+  isDate(from) && isDate(to) && (!from || !to || from <= to);
 
 /** Whether some events may be left out, so the timeline has to show which ones are found. */
 export const isNarrowed = ({ text, involvement, from, to }: SearchConditions): boolean =>

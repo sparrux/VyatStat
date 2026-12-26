@@ -1,50 +1,40 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { EventDetails } from '../domain/event-details';
 import { EventItem, Neighbours } from '../domain/event-item';
 import { TimeRange } from '../domain/time';
-import { Events } from './events';
-
-const answer = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
+import { EventListReader, momentOf } from './event-list-reader';
+import { itemOf } from './event-mapping';
+import { EventYears } from './event-years';
 
 const isIn =
   ({ from, to }: TimeRange) =>
   (event: EventItem) =>
     event.endsAt > from && event.startsAt < to;
 
-/**
- * The events of the timeline. They are loaded by whole calendar years: a loaded year is not asked for again while the
- * user moves around it. Sample data until the pages are connected to the API (#68).
- */
-@Injectable({ providedIn: 'root' })
+/** The events of the timeline. Drafts are not in the common list of the API. */
+@Injectable()
 export class EventCalendar {
-  private readonly all = inject(Events).all;
+  private readonly reader = inject(EventListReader);
+  private readonly years = new EventYears(this.reader);
 
-  private readonly requested = new Set<number>();
-  private readonly years = signal<ReadonlySet<number>>(new Set());
   private readonly range = signal<TimeRange | null>(null);
   private readonly emptyRange = signal<Neighbours | null>(null);
 
-  readonly events = computed<readonly EventItem[]>(() => {
-    const loaded = [...this.years()].map((year) => isIn({ from: +new Date(year, 0), to: +new Date(year + 1, 0) }));
-    return this.all().filter((event) => isShown(event) && loaded.some((isInYear) => isInYear(event)));
-  });
+  readonly events = this.years.events;
 
   /** A part of the shown range is not loaded yet. */
   readonly loading = computed(() => {
     const range = this.range();
-    return !!range && yearsOf(range).some((year) => !this.years().has(year));
+    return !!range && !this.years.cover(range);
   });
 
   /** Known only when the shown range is loaded and there is nothing in it. */
   readonly neighbours = this.emptyRange.asReadonly();
 
-  /** Loads what is missing in the range that the user sees and a little around it. */
+  /** Loads what is missing in the range that the user sees. */
   async show(range: TimeRange): Promise<void> {
     this.range.set(range);
-    const margin = (range.to - range.from) / 2;
-    const around = yearsOf({ from: range.from - margin, to: range.to + margin });
-    await Promise.all(around.filter((year) => !this.requested.has(year)).map((year) => this.load(year)));
+    await this.years.load(range);
 
     if (this.range() !== range || this.loading()) {
       return;
@@ -54,41 +44,48 @@ export class EventCalendar {
       return;
     }
     const neighbours = await this.findNeighbours(range);
-    if (this.range() === range) {
+    if (neighbours && this.range() === range) {
       this.emptyRange.set(neighbours);
     }
   }
 
-  /** The event that goes on now or starts next among those of the user. */
-  nearest(now: number): EventDetails | undefined {
-    return this.all()
-      .filter((event) => event.participates && isShown(event) && event.status !== 'cancelled' && event.endsAt > now)
-      .sort((a, b) => a.startsAt - b.startsAt)[0];
+  /** Reads the shown years again; the others are read again when the user returns to them. */
+  async refresh(): Promise<void> {
+    this.years.expire();
+    const range = this.range();
+    if (range) {
+      await this.show(range);
+    }
   }
 
-  private async load(year: number): Promise<void> {
-    this.requested.add(year);
-    await answer();
-    this.years.update((years) => new Set(years).add(year));
+  /** Shows the event as it is after an action of the user; `null` when it is not available any more. */
+  replace(id: string, event: EventItem | null): void {
+    this.years.replace(id, event?.status === 'draft' ? null : event);
+    // The range may have become empty, or its neighbours may be others now
+    const range = this.range();
+    if (range) {
+      void this.show(range);
+    }
   }
 
-  private async findNeighbours({ from, to }: TimeRange): Promise<Neighbours> {
-    await answer();
-    const shown = this.all()
-      .filter(isShown)
-      .sort((a, b) => a.startsAt - b.startsAt);
-    return {
-      previous: shown.filter(({ endsAt }) => endsAt <= from).at(-1) ?? null,
-      next: shown.find(({ startsAt }) => startsAt >= to) ?? null,
-    };
+  /** The event that goes on now or starts next among those of the user; `null` when there is none. */
+  async findNearest(now: number): Promise<EventItem | null> {
+    // The list has the drafts and the cancelled events of the user too
+    const answer = await this.reader.read({
+      ...{ involvement: 'member', from: momentOf(now) },
+      ...{ sortBy: 'startsAt', sortOrder: 'asc', pageSize: 100 },
+    });
+    return answer?.items.map(itemOf).find(({ status }) => status !== 'draft' && status !== 'cancelled') ?? null;
   }
-}
 
-/** Drafts are not in the common list of events. */
-const isShown = ({ status }: EventItem) => status !== 'draft';
-
-function yearsOf({ from, to }: TimeRange): number[] {
-  const first = new Date(from).getFullYear();
-  const last = new Date(to).getFullYear();
-  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+  /** There is nothing in the range, so what starts before it has ended before it too. */
+  private async findNeighbours({ from, to }: TimeRange): Promise<Neighbours | null> {
+    const [previous, next] = await Promise.all([
+      this.reader.read({ to: momentOf(from), sortBy: 'startsAt', sortOrder: 'desc', pageSize: 1 }),
+      this.reader.read({ from: momentOf(to), sortBy: 'startsAt', sortOrder: 'asc', pageSize: 1 }),
+    ]);
+    return previous && next
+      ? { previous: previous.items.map(itemOf)[0] ?? null, next: next.items.map(itemOf)[0] ?? null }
+      : null;
+  }
 }

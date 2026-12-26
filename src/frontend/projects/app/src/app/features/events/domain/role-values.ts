@@ -1,5 +1,14 @@
+import { ActionResult } from './action-result';
 import { counted } from './date-text';
-import { allPermissions, EventRole, includesPermissions, noPermissions, Permission, RolePermissions } from './roles';
+import {
+  allPermissions,
+  builtInRoles,
+  EventRole,
+  includesPermissions,
+  noPermissions,
+  Permission,
+  RolePermissions,
+} from './roles';
 
 export const MAX_ROLE_NAME_LENGTH = 50;
 
@@ -13,9 +22,8 @@ export interface RoleValues {
 /** What the page does with the roles; every promise ends when the list has changed. */
 export interface RoleCommands {
   /** Without a role it creates one. */
-  readonly save: (role: EventRole | null, values: RoleValues) => Promise<void>;
-  /** `false` when the user has changed their mind. */
-  readonly remove: (role: EventRole) => Promise<boolean>;
+  readonly save: (role: EventRole | null, values: RoleValues) => Promise<ActionResult>;
+  readonly remove: (role: EventRole) => Promise<ActionResult>;
 }
 
 interface PermissionGroup {
@@ -94,6 +102,10 @@ export function roleNote(role: EventRole | null, access: RolePermissions): strin
 
 const sameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** A built-in role takes two names: the one on the screen and the one that the server compares with. */
+const namesOf = ({ name, kind }: EventRole): readonly string[] =>
+  kind === 'custom' ? [name] : [name, builtInRoles[kind].serverName];
+
 /** The name is compared with the other roles without regard to case, as on the server. */
 export function roleNameError(name: string, role: EventRole | null, roles: readonly EventRole[]): string | undefined {
   const trimmed = name.trim();
@@ -103,7 +115,7 @@ export function roleNameError(name: string, role: EventRole | null, roles: reado
   if (trimmed.length > MAX_ROLE_NAME_LENGTH) {
     return `Не больше ${String(MAX_ROLE_NAME_LENGTH)} символов`;
   }
-  return roles.some((other) => other.id !== role?.id && sameText(other.name, trimmed))
+  return roles.some((other) => other.id !== role?.id && namesOf(other).some((taken) => sameText(taken, trimmed)))
     ? 'Такая роль уже есть'
     : undefined;
 }

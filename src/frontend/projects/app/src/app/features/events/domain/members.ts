@@ -1,12 +1,12 @@
+import { ActionResult } from './action-result';
 import { EventDetails } from './event-details';
-import { EventRole, includesPermissions, MemberRole, RoleKind } from './roles';
+import { EventRole, includesPermissions, MemberRole } from './roles';
 
 export interface Member {
   readonly id: string;
   readonly nickname: string;
   /** The member is the current user. */
   readonly isSelf: boolean;
-  readonly joinedAt: number;
   /** Never empty. */
   readonly roles: readonly MemberRole[];
 }
@@ -21,17 +21,10 @@ export interface FoundUser {
 
 /** What the page does with the members; every promise ends when the list has changed. */
 export interface MemberCommands {
-  readonly add: (user: FoundUser) => Promise<void>;
-  readonly assignRoles: (member: Member, roleIds: readonly string[]) => Promise<void>;
-  /** `false` when the user has changed their mind. */
-  readonly remove: (member: Member) => Promise<boolean>;
+  readonly add: (user: FoundUser) => Promise<ActionResult>;
+  readonly assignRoles: (member: Member, roleIds: readonly string[]) => Promise<ActionResult>;
+  readonly remove: (member: Member) => Promise<ActionResult>;
 }
-
-const rank: Readonly<Record<RoleKind, number>> = { creator: 0, organizer: 1, custom: 2, participant: 3 };
-const highest = ({ roles }: Member) => Math.min(...roles.map(({ kind }) => rank[kind]));
-
-/** The creator, the organizers, own roles, the participants; the earliest first among the equal ones. */
-export const compareMembers = (a: Member, b: Member): number => highest(a) - highest(b) || a.joinedAt - b.joinedAt;
 
 /** The members of a finished event are its history. */
 const isOver = ({ status }: EventDetails) => status === 'completed' || status === 'cancelled';

@@ -3,6 +3,7 @@ import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { Button, Icon } from '@vyat/ui';
 
+import { refusalText } from '../../../core/api-errors';
 import { Session } from '../../../core/auth/session';
 import { nicknameRules } from '../../../core/auth/user-rules';
 import { focusFirstError, shownError } from '../../../shared/form-errors';
@@ -21,6 +22,7 @@ export class SayMyNamePage {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
 
+  protected readonly failure = signal<string | null>(null);
   protected readonly form = form(
     signal({ nickname: '' }),
     (path) => {
@@ -31,7 +33,12 @@ export class SayMyNamePage {
   protected readonly shownError = shownError;
 
   private async save(): Promise<undefined> {
-    await this.session.saveNickname(this.form().value().nickname.trim());
-    await this.router.navigateByUrl(this.returnUrl() ?? '/');
+    this.failure.set(null);
+    try {
+      await this.session.saveNickname(this.form().value().nickname.trim());
+      await this.router.navigateByUrl(this.returnUrl() ?? '/');
+    } catch (error) {
+      this.failure.set(refusalText(error));
+    }
   }
 }

@@ -1,8 +1,8 @@
-import { EventAccess, EventDetails } from '../domain/event-details';
-import { EventStatus } from '../domain/event-item';
-import { allPermissions, noPermissions } from '../domain/roles';
-import { addUnits, DAY, HOUR, startOf, TimeRange } from '../domain/time';
-import { browserTimeZone } from '../domain/zoned-time';
+import { EventAccess, EventDetails } from '../../domain/event-details';
+import { EventStatus } from '../../domain/event-item';
+import { allPermissions, noPermissions } from '../../domain/roles';
+import { addUnits, DAY, HOUR, startOf, TimeRange } from '../../domain/time';
+import { browserTimeZone } from '../../domain/zoned-time';
 
 const guest: EventAccess = { ...noPermissions, isCreator: false };
 /** By default an organizer may do everything except changing the roles themselves. */
@@ -59,10 +59,7 @@ export function randomNumbers(seed = 7): () => number {
   return () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 }
 
-/**
- * Made-up events until the pages are connected to the API (#68). The ones around the current moment show every state of
- * the main button.
- */
+/** The events of the tests. The ones around the current moment show every state of the main button. */
 export function createSampleEvents(now: number): readonly SampleEvent[] {
   const statusAt = ({ from, to }: TimeRange): EventStatus =>
     now >= to ? 'completed' : now >= from ? 'ongoing' : 'published';
@@ -108,7 +105,7 @@ export function createSampleEvents(now: number): readonly SampleEvent[] {
     near('meeting', 'Собрание организаторов', [1, 13], [1, 14], { ...own, isPrivate: true }),
     near('first-aid', 'Первая помощь: практика', [3, 10], [3, 16], {
       registrationIsOpen: true,
-      ownRegistration: { status: 'pending' },
+      ownRegistration: { id: 'own', status: 'pending' },
     }),
     near('winter-hike', 'Зимний поход', [5, 9], [7, 18], {
       participates: true,
@@ -122,11 +119,11 @@ export function createSampleEvents(now: number): readonly SampleEvent[] {
     }),
     near('ice-climbing', 'Ледолазание', [9, 10], [10, 18], {
       status: 'cancelled',
-      ownRegistration: { status: 'rejected', reason: 'eventCancelled' },
+      ownRegistration: { id: 'own', status: 'rejected', reason: 'eventCancelled' },
     }),
     near('ropes', 'Техника вязки узлов', [11, 18], [11, 20], {
       registrationIsOpen: true,
-      ownRegistration: { status: 'rejected', reason: 'byOrganizer' },
+      ownRegistration: { id: 'own', status: 'rejected', reason: 'byOrganizer' },
     }),
     near('equipment', 'День снаряжения', [13, 10], [13, 14]),
     near('rafting', 'Большой сплав', [14, 9], [16, 18], { ...own, registrationIsOpen: true }),

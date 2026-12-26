@@ -11,9 +11,10 @@ export interface EventAccess extends RolePermissions {
 }
 
 /** The latest application of the user. */
-export type OwnRegistration =
+export type OwnRegistration = { readonly id: string } & (
   | { readonly status: 'pending' | 'approved' | 'cancelled' }
-  | { readonly status: 'rejected'; readonly reason: RejectionReason };
+  | { readonly status: 'rejected'; readonly reason: RejectionReason }
+);
 
 /** Everything about the event under the timeline. */
 export interface EventDetails extends EventItem {

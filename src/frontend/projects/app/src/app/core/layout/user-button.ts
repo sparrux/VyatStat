@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Bud, BudItem } from '@vyat/ui';
 
+import { refusalOf } from '../api-errors';
 import { Session } from '../auth/session';
 import { ThemeSwitcher } from '../theme-switcher';
 import { Profile } from './profile';
@@ -31,9 +32,18 @@ export class UserButton {
   }
 
   protected async logOut(): Promise<void> {
+    const { url } = this.router;
     // The user may stay on a page with unsaved changes
-    if (await this.router.navigateByUrl('/login')) {
-      this.session.logOut();
+    if (!(await this.router.navigateByUrl('/login'))) {
+      return;
+    }
+    try {
+      await this.session.logOut();
+    } catch (error) {
+      // Still signed in, and the sign-in page would say the opposite
+      await this.router.navigateByUrl(url);
+      // Throws again what is not about a request
+      refusalOf(error);
     }
   }
 }
