@@ -42,14 +42,11 @@ sealed class GetRegistrationsQueryHandler(
             return EventErrors.Forbidden;
         }
 
-        var page = await context.Events
+        var registrations = context.Events
             .AsNoTracking()
             .Where(item => item.Id == query.EventId)
-            .SelectMany(item => item.Registrations)
-            .Where(registration => query.Status == null || registration.Status == query.Status)
-            .OrderBy(registration => registration.CreatedAt)
-            .ThenBy(registration => registration.Id)
-            .ToPagedResultAsync(query, cancellationToken);
+            .SelectMany(item => item.Registrations);
+        var page = await Select(registrations, query.IsResolved).ToPagedResultAsync(query, cancellationToken);
 
         var nicknames = await users.GetNicknames(
             [.. page.Items.Select(registration => registration.UserId).Distinct()],
@@ -68,5 +65,23 @@ sealed class GetRegistrationsQueryHandler(
             page.Page,
             page.PageSize,
             page.TotalCount);
+    }
+
+    static IOrderedQueryable<Registration> Select(IQueryable<Registration> registrations, bool? isResolved)
+    {
+        if (isResolved == true)
+        {
+            return registrations
+                .Where(registration => registration.Status != RegistrationStatus.Pending)
+                .OrderByDescending(registration => registration.ResolvedAt)
+                .ThenByDescending(registration => registration.Id);
+        }
+
+        if (isResolved == false)
+        {
+            registrations = registrations.Where(registration => registration.Status == RegistrationStatus.Pending);
+        }
+
+        return registrations.OrderBy(registration => registration.CreatedAt).ThenBy(registration => registration.Id);
     }
 }

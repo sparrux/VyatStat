@@ -36,7 +36,7 @@ public sealed class MemberTests(DevelopmentApiFactory api) : IClassFixture<Devel
     }
 
     [Fact]
-    public async Task SeveralMembers_Listing_EarliestFirstWithNicknamesRolesAndPages()
+    public async Task EqualMembers_Listing_EarliestFirstWithNicknamesRolesAndPages()
     {
         // Given
         using var organizer = await CreateUserAsync("Создатель");
@@ -57,6 +57,107 @@ public sealed class MemberTests(DevelopmentApiFactory api) : IClassFixture<Devel
         var row = lastPage.GetProperty("items")[0];
         member.ShouldEndWith(row.GetProperty("id").GetString()!);
         row.GetProperty("userId").GetGuid().ShouldBe(await IdOfAsync(second));
+    }
+
+    [Fact]
+    public async Task MembersWithDifferentRoles_ListingPages_OrderedByHighestRole()
+    {
+        // Given
+        using var creator = await CreateUserAsync("Создатель");
+        using var participant = await CreateUserAsync("Участник");
+        using var custom = await CreateUserAsync("Заместитель");
+        using var organizer = await CreateUserAsync("Организатор");
+        var item = await CreateEventAsync(creator);
+        await AddAsync(creator, item, await IdOfAsync(participant));
+        var customMember = await AddAsync(creator, item, await IdOfAsync(custom));
+        var organizerMember = await AddAsync(creator, item, await IdOfAsync(organizer));
+        var roles = (await ReadAsync(creator, $"{item}/roles")).GetProperty("items").EnumerateArray().ToList();
+        await AssignAsync(organizerMember, RoleOf("organizer"));
+        await AssignAsync(customMember, RoleOf("participant"), await CreateRoleAsync(creator, item));
+
+        // When
+        var firstPage = await ReadAsync(creator, $"{item}/members?pageSize=2");
+        var lastPage = await ReadAsync(creator, $"{item}/members?pageSize=2&page=2");
+
+        // Then
+        Summaries(firstPage).ShouldBe(["Создатель creator,organizer", "Организатор organizer"]);
+        Summaries(lastPage).ShouldBe(["Заместитель participant,custom", "Участник participant"]);
+
+        Guid RoleOf(string kind) =>
+            roles.Single(role => role.GetProperty("kind").GetString() == kind).GetProperty("id").GetGuid();
+
+        async Task AssignAsync(string member, params Guid[] roleIds)
+        {
+            using var response = await creator.PutAsJsonAsync(
+                Relative($"{member}/roles"), new { roleIds }, Cancellation);
+            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+    }
+
+    [Fact]
+    public async Task Event_ReadingByOtherUser_ReturnsCurrentNicknameOfCreator()
+    {
+        // Given
+        using var creator = await CreateUserAsync("Создатель");
+        using var member = await CreateUserAsync("Участник");
+        var item = await CreateEventAsync(creator);
+        await AddAsync(creator, item, await IdOfAsync(member));
+
+        // When, Then
+        (await ReadAsync(member, item)).GetProperty("creatorNickname").GetString().ShouldBe("Создатель");
+        await RenameAsync(creator, "Новое имя");
+        (await ReadAsync(member, item)).GetProperty("creatorNickname").GetString().ShouldBe("Новое имя");
+    }
+
+    [Fact]
+    public async Task MemberFormerMemberAndStranger_SearchingCandidates_OnlyMemberIsMarked()
+    {
+        // Given
+        var word = Guid.CreateVersion7().ToString("N")[^12..];
+        using var organizer = await CreateUserAsync();
+        using var member = await CreateUserAsync($"А {word}");
+        using var former = await CreateUserAsync($"Б {word}");
+        using var stranger = await CreateUserAsync($"В {word}");
+        var item = await CreateEventAsync(organizer);
+        await AddAsync(organizer, item, await IdOfAsync(member));
+        await AddAsync(organizer, item, await IdOfAsync(former));
+        await PostAsync(former, $"{item}/leave");
+
+        // When
+        var found = await ReadAsync(organizer, $"{item}/candidates?search={word.ToUpperInvariant()}");
+        var lastPage = await ReadAsync(organizer, $"{item}/candidates?search={word}&page=2&pageSize=2");
+
+        // Then
+        found.GetProperty("totalCount").GetInt32().ShouldBe(3);
+        Candidates(found).ShouldBe([$"А {word} True", $"Б {word} False", $"В {word} False"]);
+        Candidates(lastPage).ShouldBe([$"В {word} False"]);
+        lastPage.GetProperty("items")[0].GetProperty("userId").GetGuid().ShouldBe(await IdOfAsync(stranger));
+
+        static List<string> Candidates(JsonElement page) =>
+            [.. page.GetProperty("items").EnumerateArray().Select(row =>
+                $"{row.GetProperty("nickname").GetString()} {row.GetProperty("isMember").GetBoolean()}")];
+    }
+
+    [Fact]
+    public async Task ParticipantStrangerOrWrongPage_SearchingCandidates_IsRefused()
+    {
+        // Given
+        using var organizer = await CreateUserAsync();
+        using var participant = await CreateUserAsync();
+        using var stranger = await CreateUserAsync();
+        var item = await CreateEventAsync(organizer);
+        await AddAsync(organizer, item, await IdOfAsync(participant));
+        var candidates = Relative($"{item}/candidates");
+
+        // When, Then
+        await ShouldFailAsync(
+            participant.GetAsync(candidates, Cancellation), HttpStatusCode.Forbidden, "Events.Event.Forbidden");
+        await ShouldFailAsync(
+            stranger.GetAsync(candidates, Cancellation), HttpStatusCode.NotFound, "Events.Event.NotFound");
+        await ShouldFailAsync(
+            organizer.GetAsync(Relative($"{item}/candidates?pageSize=101"), Cancellation),
+            HttpStatusCode.BadRequest,
+            "Common.Validation");
     }
 
     [Fact]
@@ -183,11 +284,16 @@ public sealed class MemberTests(DevelopmentApiFactory api) : IClassFixture<Devel
         await api.RegisterNewUser(client);
         if (nickname is not null)
         {
-            using var response = await client.PutAsJsonAsync(IdentityApi.Me, new { nickname }, Cancellation);
-            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await RenameAsync(client, nickname);
         }
 
         return client;
+    }
+
+    static async Task RenameAsync(HttpClient client, string nickname)
+    {
+        using var response = await client.PutAsJsonAsync(IdentityApi.Me, new { nickname }, Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     static async Task<Guid> IdOfAsync(HttpClient client)
@@ -210,6 +316,27 @@ public sealed class MemberTests(DevelopmentApiFactory api) : IClassFixture<Devel
         using var response = await organizer.PostAsJsonAsync(Relative("/api/events"), form, Cancellation);
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
         return response.Headers.Location!.ToString();
+    }
+
+    // Returns the id of a role without any rights.
+    static async Task<Guid> CreateRoleAsync(HttpClient creator, string item)
+    {
+        var permissions = new
+        {
+            canEditInfo = false,
+            canPublish = false,
+            canCancel = false,
+            canChangeRegistrationStatus = false,
+            canManageRegistrations = false,
+            canAddActors = false,
+            canRemoveActors = false,
+            canAssignRoles = false,
+            canManageRoles = false,
+        };
+        using var response = await creator.PostAsJsonAsync(
+            Relative($"{item}/roles"), new { name = "Заместитель", permissions }, Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        return (await response.ReadJson()).GetProperty("id").GetGuid();
     }
 
     static Task<HttpResponseMessage> TryAddAsync(HttpClient client, string item, object body) =>

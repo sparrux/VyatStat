@@ -7,8 +7,6 @@ using VyatStat.Events.Application.Features.Registrations.Commands.CancelRegistra
 using VyatStat.Events.Application.Features.Registrations.Commands.RejectRegistration;
 using VyatStat.Events.Application.Features.Registrations.Commands.SubmitRegistration;
 using VyatStat.Events.Application.Features.Registrations.Queries.GetRegistrations;
-using VyatStat.Events.Domain.Events;
-using VyatStat.Kernel.Api.Requests;
 using VyatStat.Kernel.Api.Responses;
 using VyatStat.Kernel.Application.Pagination;
 using VyatStat.Kernel.Application.Pipeline.Commands;
@@ -23,7 +21,7 @@ static class RegistrationsEndpoint
 
         registrations.MapGet("/", GetRegistrations)
             .WithName("GetRegistrations")
-            .WithSummary("Lists the applications for an event, the oldest first");
+            .WithSummary("Lists the applications for an event: the pending ones, the oldest first, or the resolved ones, the last resolved first");
 
         registrations.MapPost("/", SubmitRegistration)
             .WithName("SubmitRegistration")
@@ -46,12 +44,12 @@ static class RegistrationsEndpoint
         Guid eventId,
         ICommandHandler<GetRegistrationsQuery, PagedResult<RegistrationSummary>> handler,
         CancellationToken cancellationToken,
-        EnumParameter<RegistrationStatus>? status = null,
+        bool? isResolved = null,
         int page = Paging.DefaultPage,
         int pageSize = Paging.DefaultPageSize)
     {
         var result = await handler.Handle(
-            new GetRegistrationsQuery(eventId, status?.Value, page, pageSize), cancellationToken);
+            new GetRegistrationsQuery(eventId, isResolved, page, pageSize), cancellationToken);
         return result.ToOk();
     }
 

@@ -7,6 +7,7 @@ using VyatStat.Events.Application.Features.Members.Commands.AddMember;
 using VyatStat.Events.Application.Features.Members.Commands.AssignRoles;
 using VyatStat.Events.Application.Features.Members.Commands.LeaveEvent;
 using VyatStat.Events.Application.Features.Members.Commands.RemoveMember;
+using VyatStat.Events.Application.Features.Members.Queries.GetCandidates;
 using VyatStat.Events.Application.Features.Members.Queries.GetMembers;
 using VyatStat.Kernel.Api.Responses;
 using VyatStat.Kernel.Application.Pagination;
@@ -22,7 +23,7 @@ static class MembersEndpoint
 
         members.MapGet("/", GetMembers)
             .WithName("GetMembers")
-            .WithSummary("Lists the members of an event, the earliest first");
+            .WithSummary("Lists the members of an event by the role, then by the date of joining");
 
         members.MapPost("/", AddMember)
             .WithName("AddMember")
@@ -35,6 +36,10 @@ static class MembersEndpoint
         members.MapPut("/{memberId:guid}/roles", AssignRoles)
             .WithName("AssignRoles")
             .WithSummary("Replaces the roles of a member");
+
+        events.MapGet("/{eventId:guid}/candidates", GetCandidates)
+            .WithName("GetCandidates")
+            .WithSummary("Finds users to add to an event by a part of the nickname");
 
         events.MapPost("/{eventId:guid}/leave", LeaveEvent)
             .WithName("LeaveEvent")
@@ -83,6 +88,19 @@ static class MembersEndpoint
 
         var result = await handler.Handle(command, cancellationToken);
         return result.ToNoContent();
+    }
+
+    static async Task<Results<Ok<PagedResult<CandidateSummary>>, ProblemHttpResult>> GetCandidates(
+        Guid eventId,
+        ICommandHandler<GetCandidatesQuery, PagedResult<CandidateSummary>> handler,
+        CancellationToken cancellationToken,
+        string? search = null,
+        int page = Paging.DefaultPage,
+        int pageSize = Paging.DefaultPageSize)
+    {
+        var result = await handler.Handle(
+            new GetCandidatesQuery(eventId, search, page, pageSize), cancellationToken);
+        return result.ToOk();
     }
 
     static async Task<Results<NoContent, ProblemHttpResult>> LeaveEvent(

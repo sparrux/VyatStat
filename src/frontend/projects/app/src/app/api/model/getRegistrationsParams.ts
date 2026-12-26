@@ -4,10 +4,9 @@
  * VyatStat API
  * OpenAPI spec version: 1.0.0
  */
-import type { GetRegistrationsStatus } from './getRegistrationsStatus';
 
 export type GetRegistrationsParams = {
-  status?: GetRegistrationsStatus;
+  isResolved?: boolean;
   page?: number;
   pageSize?: number;
 };

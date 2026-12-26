@@ -173,6 +173,36 @@ public sealed class EventListTests(DevelopmentApiFactory api) : IClassFixture<De
     }
 
     [Fact]
+    public async Task EventWithMembers_Listing_ReturnsOwnParticipationAndMemberCount()
+    {
+        // Given
+        using var organizer = await CreateUserAsync();
+        using var member = await CreateUserAsync();
+        using var former = await CreateUserAsync();
+        using var applicant = await CreateUserAsync();
+        var item = await CreatePublishedAsync(organizer, "event");
+        await PostAsync(organizer, $"{item}/registration/open");
+        await PostAsync(organizer, $"{await ApplyAsync(member, item)}/approve");
+        await PostAsync(organizer, $"{await ApplyAsync(former, item)}/approve");
+        await PostAsync(former, $"{item}/leave");
+        await ApplyAsync(applicant, item);
+
+        // When, Then
+        await ShouldSeeAsync(organizer, isMember: true);
+        await ShouldSeeAsync(member, isMember: true);
+        await ShouldSeeAsync(former, isMember: false);
+        await ShouldSeeAsync(applicant, isMember: false);
+
+        async Task ShouldSeeAsync(HttpClient client, bool isMember)
+        {
+            var list = await ReadAsync(client, $"/api/events?search={_word}");
+            var summary = list.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+            summary.GetProperty("isMember").GetBoolean().ShouldBe(isMember);
+            summary.GetProperty("memberCount").GetInt32().ShouldBe(2);
+        }
+    }
+
+    [Fact]
     public async Task InvalidPageAndPeriod_Listing_ReturnsEveryFieldError()
     {
         // Given

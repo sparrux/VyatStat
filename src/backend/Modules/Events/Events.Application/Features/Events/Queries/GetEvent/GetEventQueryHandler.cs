@@ -1,13 +1,17 @@
 using ErrorOr;
 using Microsoft.EntityFrameworkCore;
 using VyatStat.Events.Domain.Events;
+using VyatStat.Identity.Contracts;
 using VyatStat.Kernel.Application;
 using VyatStat.Kernel.Application.Pipeline.Commands;
 
 namespace VyatStat.Events.Application.Features.Events.Queries.GetEvent;
 
-sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext context)
-    : ICommandHandler<GetEventQuery, EventDetails>
+sealed class GetEventQueryHandler(
+    ICurrentUser currentUser,
+    IEventsDbContext context,
+    IUserDirectory users
+) : ICommandHandler<GetEventQuery, EventDetails>
 {
     public async Task<ErrorOr<EventDetails>> Handle(GetEventQuery query, CancellationToken cancellationToken)
     {
@@ -28,6 +32,11 @@ sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext con
                 item.RegistrationStatus,
                 item.RegistrationPolicy,
                 item.CreatedAt,
+                // There is always one: the creator cannot leave, be removed or give the role away.
+                CreatorId = item.Actors
+                    .Where(actor => actor.Roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Creator))
+                    .Select(actor => actor.UserId)
+                    .FirstOrDefault(),
                 Roles = item.Actors
                     .Where(actor => actor.UserId == userId)
                     .SelectMany(actor => actor.Roles)
@@ -47,20 +56,27 @@ sealed class GetEventQueryHandler(ICurrentUser currentUser, IEventsDbContext con
             })
             .FirstOrDefaultAsync(cancellationToken);
 
-        return found is null
-            ? EventErrors.NotFound
-            : new EventDetails(
-                found.Id,
-                found.Name,
-                found.Description,
-                new EventSchedule(found.Schedule.StartsAt, found.Schedule.EndsAt, found.Schedule.TimeZoneId),
-                found.Status,
-                found.Privacy,
-                found.RegistrationStatus,
-                found.RegistrationPolicy,
-                found.CreatedAt,
-                AccessOf(found.Roles),
-                found.OwnRegistration);
+        if (found is null)
+        {
+            return EventErrors.NotFound;
+        }
+
+        var nicknames = await users.GetNicknames([found.CreatorId], cancellationToken);
+
+        return new EventDetails(
+            found.Id,
+            found.Name,
+            found.Description,
+            new EventSchedule(found.Schedule.StartsAt, found.Schedule.EndsAt, found.Schedule.TimeZoneId),
+            found.Status,
+            found.Privacy,
+            found.RegistrationStatus,
+            found.RegistrationPolicy,
+            found.CreatedAt,
+            // Users are never deleted, so the creator has a nickname.
+            nicknames[found.CreatorId],
+            AccessOf(found.Roles),
+            found.OwnRegistration);
     }
 
     static EventAccess AccessOf(List<UserRole> roles)

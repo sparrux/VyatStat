@@ -31,7 +31,13 @@ sealed class GetMembersQueryHandler(
             .AsNoTracking()
             .Where(item => item.Id == query.EventId)
             .SelectMany(item => item.Actors)
-            .OrderBy(actor => actor.JoinedAt)
+            // By the highest role. The kinds are strings in the database, so their order is spelled out.
+            .OrderBy(actor =>
+                actor.Roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Creator) ? 0
+                : actor.Roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Organizer) ? 1
+                : actor.Roles.Any(assigned => assigned.Role.Kind == EventRoleKind.Custom) ? 2
+                : 3)
+            .ThenBy(actor => actor.JoinedAt)
             .ThenBy(actor => actor.Id)
             .Select(actor => new
             {
