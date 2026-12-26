@@ -29,6 +29,13 @@ export const confirmations: Partial<Readonly<Record<EventAction, Question<true>>
   },
 };
 
+export const removeMember = (nickname: string): Question<true> => ({
+  title: `Удалить из мероприятия: ${nickname}?`,
+  text: 'Роли в мероприятии пропадут. Вернуться можно, только если этого человека снова примут.',
+  answers: [{ value: true, label: 'Удалить' }],
+  cancel: 'Не удалять',
+});
+
 export const unsavedChanges: Question<'save' | 'discard'> = {
   title: 'Сохранить изменения?',
   answers: [

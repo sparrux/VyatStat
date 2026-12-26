@@ -1,0 +1,49 @@
+@use '../../../../../styles/breakpoints';
+
+:host {
+  display: block;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: var(--size-control-small);
+  margin-block-end: var(--space-2);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  font-weight: var(--font-weight-bold);
+
+  // It takes the focus only when the button of an open card has disappeared
+  &:focus {
+    outline: none;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// On a phone the list goes with the page. The side paddings keep the shadows and the outlines from being cut.
+.scroll {
+  border-radius: var(--radius-small);
+
+  @include breakpoints.wide {
+    max-block-size: 30rem;
+    margin-inline: calc(-1 * var(--space-3));
+    padding-inline: var(--space-3);
+    overflow-y: auto;
+  }
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+}

@@ -61,7 +61,8 @@ export function dayRange({ from, to }: TimeRange, now: number, length: 'long' | 
 
 const plural = new Intl.PluralRules('ru');
 
-const counted = (count: number, one: string, few: string, many: string) => {
+/** `1 участник`, `2 участника`, `5 участников`. */
+export const counted = (count: number, one: string, few: string, many: string): string => {
   const words: Partial<Record<Intl.LDMLPluralRule, string>> = { one, few };
   return `${String(count)} ${words[plural.select(count)] ?? many}`;
 };

@@ -1,16 +1,13 @@
 import { EventItem } from './event-item';
+import { RolePermissions } from './roles';
 
 export type EventPrivacy = 'public' | 'private';
 export type RegistrationPolicy = 'manual' | 'auto';
 export type RejectionReason = 'byOrganizer' | 'eventStarted' | 'eventCancelled';
 
 /** What the user may do. The rights do not depend on the status of the event. */
-export interface EventAccess {
+export interface EventAccess extends RolePermissions {
   readonly isCreator: boolean;
-  readonly canEditInfo: boolean;
-  readonly canPublish: boolean;
-  readonly canCancel: boolean;
-  readonly canChangeRegistrationStatus: boolean;
 }
 
 /** The latest application of the user. */

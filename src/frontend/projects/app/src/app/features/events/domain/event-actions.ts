@@ -11,6 +11,9 @@ export type EventAction =
   | 'cancel'
   | 'delete';
 
+/** The card with the applications opens in the menu itself. */
+export type MenuItem = EventAction | 'requests';
+
 /** What stands in the place of the main button: the next step of the user, or a note when there is no step. */
 export type NextStep =
   | { readonly kind: 'action'; readonly action: EventAction }
@@ -38,17 +41,19 @@ export function nextStep(event: EventDetails): NextStep | null {
   return status === 'published' && !registrationIsOpen ? { kind: 'action', action: 'open-registration' } : null;
 }
 
-/** The actions of the menu "⋯" in their order. The step of the main button is not repeated. */
-export function menuActions({ status, access, participates, registrationIsOpen }: EventDetails): EventAction[] {
+/** The items of the menu "⋯" in their order. The step of the main button is not repeated. */
+export function menuItems({ status, access, participates, registrationIsOpen }: EventDetails): MenuItem[] {
   const isOver = status === 'completed' || status === 'cancelled';
-  const available: Partial<Record<EventAction, boolean>> = {
+  const available: Partial<Record<MenuItem, boolean>> = {
     edit: access.canEditInfo && !isOver,
+    // A draft has no applications yet; a finished event keeps their history
+    requests: access.canManageRegistrations && status !== 'draft',
     'close-registration': access.canChangeRegistrationStatus && registrationIsOpen,
     leave: participates && !access.isCreator && !isOver,
     cancel: access.canCancel && (status === 'published' || status === 'ongoing'),
     delete: access.isCreator,
   };
-  return (Object.keys(available) as EventAction[]).filter((action) => available[action]);
+  return (Object.keys(available) as MenuItem[]).filter((item) => available[item]);
 }
 
 const rejections: Readonly<Record<RejectionReason, string>> = {

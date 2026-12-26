@@ -1,0 +1,32 @@
+@if (choices().length > 0) {
+  <fieldset>
+    <legend>Роли</legend>
+    @for (choice of choices(); track choice.role.id) {
+      <vyat-checkbox
+        [checked]="selected().has(choice.role.id)"
+        [disabled]="choice.locked !== undefined"
+        [description]="choice.locked"
+        (checkedChange)="toggle(choice.role.id, $event)"
+      >
+        {{ choice.role.name }}
+      </vyat-checkbox>
+    }
+  </fieldset>
+  <div role="status">
+    @if (selected().size === 0) {
+      <p>Нужна хотя бы одна роль</p>
+    }
+  </div>
+  @if (changed() && selected().size > 0) {
+    <div class="appearing">
+      <div>
+        <button vyatButton type="button" variant="main" [loading]="busy() === 'save'" (click)="save()">
+          Сохранить
+        </button>
+      </div>
+    </div>
+  }
+}
+@if (removable()) {
+  <button vyatButton type="button" [loading]="busy() === 'remove'" (click)="remove()">Удалить из мероприятия</button>
+}

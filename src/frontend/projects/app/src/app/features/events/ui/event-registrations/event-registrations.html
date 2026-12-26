@@ -1,0 +1,66 @@
+<vyat-tabs label="Заявки" [(selected)]="tab">
+  <vyat-tab key="pending" label="Ждут решения" [count]="pending()?.total">
+    <div #list tabindex="-1" class="list">
+      @if (pending(); as registrations) {
+        <ul>
+          @for (registration of registrations.items; track registration.id) {
+            <li vyatRow [heading]="registration.nickname" [details]="dateTime(registration.createdAt, now())">
+              <vyat-avatar rowStart size="small" [name]="registration.nickname" />
+              <div rowEnd class="decisions">
+                <button
+                  vyatButton
+                  type="button"
+                  size="small"
+                  [attr.aria-label]="'Подтвердить: ' + registration.nickname"
+                  [loading]="deciding().get(registration.id) === 'approve'"
+                  (click)="choose(registration, 'approve')"
+                >
+                  Подтвердить
+                </button>
+                <button
+                  vyatButton
+                  type="button"
+                  size="small"
+                  [attr.aria-label]="'Отклонить: ' + registration.nickname"
+                  [loading]="deciding().get(registration.id) === 'reject'"
+                  (click)="choose(registration, 'reject')"
+                >
+                  Отклонить
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="nothing">Новых заявок нет</li>
+          }
+        </ul>
+        @if (registrations.items.length < registrations.total) {
+          <vyat-skeleton [appEndOfList]="registrations.items.length" (reached)="morePending.emit()" />
+        }
+      } @else {
+        <vyat-skeleton />
+      }
+    </div>
+  </vyat-tab>
+  <vyat-tab key="history" label="История">
+    @if (history(); as registrations) {
+      <ul>
+        @for (registration of registrations.items; track registration.id) {
+          <li
+            vyatRow
+            [heading]="registration.nickname"
+            [details]="outcomeText(registration.outcome) + ', ' + dateTime(registration.resolvedAt, now())"
+          >
+            <vyat-avatar rowStart size="small" [name]="registration.nickname" />
+          </li>
+        } @empty {
+          <li class="nothing">Рассмотренных заявок пока нет</li>
+        }
+      </ul>
+      @if (registrations.items.length < registrations.total) {
+        <vyat-skeleton [appEndOfList]="registrations.items.length" (reached)="moreHistory.emit()" />
+      }
+    } @else {
+      <vyat-skeleton />
+    }
+  </vyat-tab>
+</vyat-tabs>

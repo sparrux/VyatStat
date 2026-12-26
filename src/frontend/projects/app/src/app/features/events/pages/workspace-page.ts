@@ -3,6 +3,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
@@ -17,26 +18,31 @@ import { Button, Card, EmptyState, Questions, SearchInput, Tab, Tabs } from '@vy
 import { injectNow } from '../../../shared/now';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
+import { EventMembers as EventPeople } from '../data-access/event-members';
 import { Events } from '../data-access/events';
 import { EventAction } from '../domain/event-actions';
 import { EventDetails } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
 import { EventValues } from '../domain/event-values';
+import { MemberCommands } from '../domain/members';
+import { Decision, PendingRegistration } from '../domain/registrations';
 import { TimeRange } from '../domain/time';
 import { FormEvent, suggestedDates } from '../domain/timeline/event-dates';
 import { EventDescription } from '../ui/event-description/event-description';
 import { EventForm } from '../ui/event-form/event-form';
 import { EventInformation } from '../ui/event-information/event-information';
+import { EventMembers } from '../ui/event-members/event-members';
+import { EventRegistrations } from '../ui/event-registrations/event-registrations';
 import { Timeline } from '../ui/timeline/timeline';
 import { EventEditor } from './event-editor';
-import { confirmations, unsavedChanges } from './event-questions';
+import { confirmations, removeMember, unsavedChanges } from './event-questions';
 
-/** The main page: search, the timeline and the selected event. The search and the members are placeholders yet. */
+/** The main page: search, the timeline and the selected event. The search is a placeholder yet. */
 @Component({
   selector: 'app-workspace-page',
   imports: [
     ...[Button, Card, EmptyState, SearchInput, Tab, Tabs],
-    ...[EventDescription, EventForm, EventInformation, NgTemplateOutlet, Timeline],
+    ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, NgTemplateOutlet, Timeline],
   ],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
@@ -51,6 +57,7 @@ export class WorkspacePage {
   private readonly injector = inject(Injector);
   private readonly events = inject(Events);
   protected readonly calendar = inject(EventCalendar);
+  protected readonly people = inject(EventPeople);
 
   protected readonly now = injectNow();
   protected readonly wide = injectWideScreen();
@@ -80,6 +87,9 @@ export class WorkspacePage {
   private readonly form = viewChild(EventForm);
 
   constructor() {
+    effect(() => {
+      void this.people.open(this.currentId() ?? null);
+    });
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
       if (this.eventId() !== undefined && !this.wide()) {
@@ -219,6 +229,31 @@ export class WorkspacePage {
         return this.events.cancel(id);
       case 'delete':
         return this.events.delete(id);
+    }
+  }
+
+  // The members and the applications
+
+  protected readonly memberCommands: MemberCommands = {
+    add: ({ id }) => this.withEvent((eventId) => this.people.add(eventId, id)),
+    assignRoles: ({ id }, roleIds) => this.withEvent((eventId) => this.people.assignRoles(eventId, id, roleIds)),
+    remove: async ({ id, nickname }) => {
+      const eventId = this.currentId();
+      if (eventId === undefined || !(await this.questions.ask(removeMember(nickname)))) {
+        return false;
+      }
+      await this.people.remove(eventId, id);
+      return true;
+    },
+  };
+
+  protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<void> =>
+    this.withEvent((eventId) => this.people[decision](eventId, id));
+
+  private async withEvent(action: (eventId: string) => Promise<void>): Promise<void> {
+    const eventId = this.currentId();
+    if (eventId !== undefined) {
+      await action(eventId);
     }
   }
 

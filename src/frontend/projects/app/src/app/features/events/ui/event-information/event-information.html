@@ -53,12 +53,14 @@
     }
     @if (menu().length > 0) {
       <vyat-bud label="Действия мероприятия" heading="Действия" icon="more">
-        @for (action of menu(); track action) {
+        @for (item of menu(); track item) {
           <vyat-bud-item
-            [icon]="actions[action].icon"
-            [label]="actions[action].label"
-            [separated]="action === 'delete' && menu().length > 1"
-            (chosen)="chosen.emit(action)"
+            [icon]="actions[item].icon"
+            [label]="actions[item].label"
+            [section]="item === 'requests' ? requests() : undefined"
+            [attention]="item === 'requests' ? waiting() : undefined"
+            [separated]="item === 'delete' && menu().length > 1"
+            (chosen)="choose(item)"
           />
         }
       </vyat-bud>
