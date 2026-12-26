@@ -6,7 +6,8 @@ import { Button, Card, Field, PasswordInput, TextInput } from '@vyat/ui';
 
 import { PasswordRequirements } from '../../../core/auth/password-requirements';
 import { Session } from '../../../core/auth/session';
-import { focusFirstError, loginRules, newPasswordRules, shownError } from '../../../core/auth/user-rules';
+import { loginRules, newPasswordRules } from '../../../core/auth/user-rules';
+import { focusFirstError, shownError } from '../../../shared/form-errors';
 
 /** The registration by the link of an organizer: `/register#code=<code>`. The nickname is asked on the next page. */
 @Component({

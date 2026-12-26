@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { Button, Icon } from '@vyat/ui';
 
 import { Session } from '../../../core/auth/session';
-import { focusFirstError, nicknameRules, shownError } from '../../../core/auth/user-rules';
+import { nicknameRules } from '../../../core/auth/user-rules';
+import { focusFirstError, shownError } from '../../../shared/form-errors';
 
 /** The first page of a new user: the greeting waits for the name, and the name is the nickname. */
 @Component({

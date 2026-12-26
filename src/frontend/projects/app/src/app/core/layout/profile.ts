@@ -15,7 +15,8 @@ import { Button, Field, TextInput } from '@vyat/ui';
 
 import { ChangePassword } from '../auth/change-password';
 import { Session, User } from '../auth/session';
-import { focusFirstError, nicknameRules, shownError } from '../auth/user-rules';
+import { nicknameRules } from '../auth/user-rules';
+import { focusFirstError, shownError } from '../../shared/form-errors';
 
 /** The section "Профиль" of the button "A": the nickname and the password are changed in place. */
 @Component({

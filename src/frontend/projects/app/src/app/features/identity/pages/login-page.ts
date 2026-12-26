@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { Button, Card, Field, PasswordInput, TextInput } from '@vyat/ui';
 
 import { Session } from '../../../core/auth/session';
-import { filledIn, focusFirstError, shownError } from '../../../core/auth/user-rules';
+import { filledIn } from '../../../core/auth/user-rules';
+import { focusFirstError, shownError } from '../../../shared/form-errors';
 
 @Component({
   selector: 'app-login-page',
