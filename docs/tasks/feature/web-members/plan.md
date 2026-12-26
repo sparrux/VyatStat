@@ -15,6 +15,8 @@ in [SCREENS](../../../ru/requirements/SCREENS.md).
 - Opening and closing the registration and leaving are already done in #34.
 - `SampleState` keeps the events and their people together: applying, leaving and changing own roles change both.
   #68 removes it.
+- The API cannot give the history as one list and does not tell in the user search who is already a member: added to
+  #66.
 
 ## Sample values
 
@@ -25,16 +27,16 @@ in [SCREENS](../../../ru/requirements/SCREENS.md).
 
 ## 1. Rules, sample data
 
-- **Status:** In progress
+- **Status:** Done
 
 ## 2. List of members, adding, roles, removing
 
-- **Status:** Planned
+- **Status:** Done
 
 ## 3. Applications and the badge on the menu
 
-- **Status:** Planned
+- **Status:** Done
 
 ## 4. Review, tests, documentation
 
-- **Status:** Planned
+- **Status:** Done
