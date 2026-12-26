@@ -91,6 +91,42 @@ describe('WorkspacePage', () => {
     expect(page().querySelector('app-user-button')).not.toBeNull();
   });
 
+  it('puts the nearest event into the address without another step of the history', async () => {
+    const replace = vi.spyOn(TestBed.inject(Location), 'replaceState');
+    const push = vi.spyOn(TestBed.inject(Location), 'go');
+    await open('/');
+
+    await vi.waitFor(() => {
+      expect(address()).toBe('/events/forest-camp');
+    });
+
+    expect(replace).toHaveBeenCalledWith('/events/forest-camp', '', expect.anything());
+    expect(push.mock.calls.map(([url]) => url)).not.toContain('/events/forest-camp');
+    // The event is not read again because of the address
+    expect(TestBed.inject(SampleApi).requests.filter((url) => url === '/api/events/forest-camp')).toHaveLength(1);
+  });
+
+  it('does not touch the address while a form is open', async () => {
+    const all = TestBed.inject(SampleState).events();
+    TestBed.inject(SampleState).events.set([]);
+    await open('/');
+    await click(button('Создать мероприятие'));
+    TestBed.inject(SampleState).events.set(all);
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => {
+      expect(TestBed.inject(SampleApi).requests).toContain('/api/events/forest-camp');
+    });
+    await harness.fixture.whenStable();
+    expect(address()).toBe('');
+    expect(heading()).toBe('Новое мероприятие');
+
+    await click(button('Отмена'));
+    await vi.waitFor(() => {
+      expect(address()).toBe('/events/forest-camp');
+    });
+  });
+
   it('shows the event from the address', async () => {
     await open('/events/forest-camp');
 
@@ -114,10 +150,12 @@ describe('WorkspacePage', () => {
     expect(page().textContent).toContain('Мероприятие недоступно');
 
     await click(page().querySelector<HTMLElement>('.nothing a') ?? page());
-    await loaded();
 
-    expect(address()).toBe('');
-    expect(heading()).toBe('Лесной лагерь');
+    await vi.waitFor(async () => {
+      await harness.fixture.whenStable();
+      expect(address()).toBe('/events/forest-camp');
+      expect(heading()).toBe('Лесной лагерь');
+    });
   });
 
   describe('form', () => {
@@ -283,7 +321,7 @@ describe('WorkspacePage', () => {
       await click(button('Удалить'));
 
       await vi.waitFor(() => {
-        expect(address()).toBe('');
+        expect(address()).toBe('/events/forest-camp');
         expect(heading()).toBe('Лесной лагерь');
       });
     });
@@ -500,7 +538,7 @@ describe('WorkspacePage', () => {
       expect(field()?.value).toBe('Общий сбор');
     });
 
-    it('goes to the next nearest event when the shown one is gone', async () => {
+    it('tells that the shown event is gone and does not replace it with another one', async () => {
       await open('/');
       expect(heading()).toBe('Лесной лагерь');
       state().events.update((all) => all.filter(({ id }) => id !== 'forest-camp'));
@@ -508,10 +546,9 @@ describe('WorkspacePage', () => {
       returnToTab();
 
       await eventually(() => {
-        expect(heading()).toBeDefined();
-        expect(heading()).not.toBe('Лесной лагерь');
+        expect(page().textContent).toContain('Мероприятие недоступно');
       });
-      expect(address()).toBe('');
+      expect(address()).toBe('/events/forest-camp');
     });
 
     it('finds an event when there was none', async () => {

@@ -29,6 +29,8 @@ without members: this is expected.
   waits for it. An action shows only the notice then: `refusalText` in `core/api-errors.ts` gives `null`.
 - **The session has ended** (`401` with `Common.Unauthorized`): at once to the sign-in with `returnUrl`, without the
   question about unsaved changes. An open form is lost (BACKLOG).
+- **The address names the shown event:** `/` opens the nearest one and becomes `/events/<id>` without another step of the
+  history, because the nearest event of another user is another one. An open form is not interrupted by this.
 - **Two people edit one event:** the last one to save wins, as now (BACKLOG).
 - **Data for development:** a CLI command `seed` of the host, only in Development, next to `invite-code` and
   `reset-password`: several users and events in different statuses. Needed because the sample data goes away.

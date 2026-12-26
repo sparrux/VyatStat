@@ -78,8 +78,8 @@ export class WorkspacePage {
   protected readonly wide = injectWideScreen();
 
   /**
-   * `undefined` until it is known, `null` when there is none. Chosen once: the page does not switch to another event by
-   * itself when this one ends.
+   * What the page without an event in its address opens: `undefined` until it is known, `null` when there is none. Then
+   * the event goes to the address, so a copied link leads everybody to what is on the screen.
    */
   private readonly nearestId = signal<string | null | undefined>(undefined);
   private readonly currentId = computed(() => this.eventId() ?? this.nearestId());
@@ -116,6 +116,16 @@ export class WorkspacePage {
         void this.findNearest();
       }
     });
+    effect(() => {
+      const id = this.nearestId();
+      if (this.eventId() !== undefined) {
+        // The next visit without an address chooses again
+        this.nearestId.set(undefined);
+      } else if (id && !this.editor.isOpen() && !this.router.currentNavigation()) {
+        // An open form and a page that the user is going to are not interrupted
+        untracked(() => void this.router.navigate(['/events', id], { replaceUrl: true }));
+      }
+    });
     injectUpdates(() => this.update());
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
@@ -144,25 +154,16 @@ export class WorkspacePage {
       // The page is being left
       return;
     }
-    const id = this.currentId();
     await Promise.all([
       this.calendar.refresh(),
       this.finder.refresh(),
-      id === null ? this.findNearest() : this.updateEvent(id),
+      this.currentId() === null ? this.findNearest() : this.updateEvent(),
     ]);
   }
 
-  private async updateEvent(id: string | undefined): Promise<void> {
+  private async updateEvent(): Promise<void> {
     await this.events.update(() => this.editor.eventId() !== null);
-    this.forgetUnavailable(id);
     await this.people.show(this.event() ?? null);
-  }
-
-  /** Without an address the page shows the next nearest event instead of the one that is not available any more. */
-  private forgetUnavailable(id: string | undefined): void {
-    if (this.currentId() === id && this.event() === null) {
-      this.nearestId.set(undefined);
-    }
   }
 
   private async findNearest(): Promise<void> {
@@ -281,12 +282,9 @@ export class WorkspacePage {
     }
     this.busy.set(null);
     this.failure.set(failure);
-    if (!this.event()) {
-      this.nearestId.set(undefined);
+    if (!this.event() && done) {
       // Deleted, or a private one that the user has left. After a refusal the page tells that it is not available
-      if (done) {
-        await this.router.navigateByUrl('/', { replaceUrl: true });
-      }
+      await this.router.navigateByUrl('/', { replaceUrl: true });
     }
     this.afterRender(() => {
       // The button of the action may have disappeared together with the focus
@@ -347,7 +345,6 @@ export class WorkspacePage {
     } catch (error) {
       result = { done: false, failure: actionRefusalText(error) };
     }
-    this.forgetUnavailable(eventId);
     return result;
   }
 
