@@ -24,5 +24,6 @@ export { Slider } from './primitives/slider/slider';
 export { Spinner } from './primitives/spinner/spinner';
 export { TextInput } from './primitives/text-input/text-input';
 export { TimeZoneSelect } from './primitives/time-zone-select/time-zone-select';
+export { describeTimeZone } from './primitives/time-zone-select/time-zones';
 export { isThemeId, themes, type ThemeId } from './tokens/themes';
 export type { Option } from './utils/option';
