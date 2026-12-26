@@ -1,0 +1,158 @@
+// The relief shows the status, as on the badges (ADR-020): a draft is dashed, a published event is raised, the one that
+// goes on is filled, completed and cancelled ones are pressed in.
+:host {
+  --icon-size: 0.875rem;
+
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background: var(--color-surface-raised);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-raised-small);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  text-align: start;
+  cursor: pointer;
+
+  @media (forced-colors: active) {
+    border-color: currentcolor;
+  }
+
+  @media (prefers-contrast: more) {
+    border-color: var(--color-outline);
+  }
+}
+
+:host(.draft) {
+  background: var(--color-surface);
+  border: 1.5px dashed var(--color-outline);
+  box-shadow: none;
+}
+
+:host(.ongoing) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:host(.completed),
+:host(.cancelled) {
+  background: var(--color-surface-pressed);
+  box-shadow: var(--shadow-pressed);
+  color: var(--color-text-secondary);
+}
+
+:host(.cancelled) .name,
+:host(.cancelled) .letter {
+  text-decoration: line-through;
+}
+
+// The focus is an outline a little farther, so both are visible together
+:host(.selected) {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: 2px;
+
+  &:focus-visible {
+    outline-width: 4px;
+  }
+}
+
+:host(.editable) {
+  border: 2px dashed var(--color-text-primary);
+  cursor: move;
+  touch-action: none;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.375rem;
+  min-inline-size: 0;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.letter {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.625rem;
+  block-size: 1.625rem;
+  margin-inline-start: 0.1875rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--color-divider);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+
+  // A picture, not a text: the name of the event is next to it or in the label of the button
+  &::before {
+    content: attr(data-letter);
+  }
+}
+
+:host(.ongoing) .letter {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.content > :last-child {
+  padding-inline-end: 0.75rem;
+}
+
+.icons {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.mark {
+  --icon-size: 0.6875rem;
+
+  position: absolute;
+  inset: -0.25rem -0.25rem auto auto;
+  display: grid;
+  place-items: center;
+  inline-size: 1.0625rem;
+  block-size: 1.0625rem;
+  background: var(--color-accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-surface);
+  color: var(--color-on-accent);
+}
+
+// Wider than it looks: it must be easy to catch with a finger
+.edge {
+  position: absolute;
+  inset-block: -0.25rem;
+  inline-size: 1.5rem;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    inset-block: 0.75rem;
+    inset-inline-start: 0.625rem;
+    inline-size: 0.25rem;
+    background: var(--color-text-primary);
+    border-radius: var(--radius-full);
+    content: '';
+  }
+}
+
+.start {
+  inset-inline-end: 100%;
+}
+
+.end {
+  inset-inline-start: 100%;
+}

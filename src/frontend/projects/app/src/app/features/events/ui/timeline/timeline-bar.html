@@ -1,0 +1,25 @@
+@if (named()) {
+  <span class="content" [style.padding-inline-start.px]="indent()">
+    <span class="letter" aria-hidden="true" [attr.data-letter]="letter()"></span>
+    <span class="name">{{ name() }}</span>
+    @if (iconsFit() && (participates() || isPrivate())) {
+      <span class="icons">
+        @if (participates()) {
+          <vyat-icon name="check" />
+        }
+        @if (isPrivate()) {
+          <vyat-icon name="lock" />
+        }
+      </span>
+    }
+  </span>
+} @else {
+  <span class="letter" aria-hidden="true" [attr.data-letter]="letter()"></span>
+  @if (participates() || isPrivate()) {
+    <span class="mark"><vyat-icon [name]="participates() ? 'check' : 'lock'" /></span>
+  }
+}
+@if (editable()) {
+  <span class="edge start" data-bar-part="start"></span>
+  <span class="edge end" data-bar-part="end"></span>
+}

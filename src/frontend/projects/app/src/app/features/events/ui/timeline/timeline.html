@@ -1,0 +1,161 @@
+<div class="tools">
+  <button vyatButton type="button" variant="main" size="small" (click)="createEvent()">Создать</button>
+  <button vyatButton type="button" size="small" (click)="goTo(now())">Сегодня</button>
+  <span class="date">
+    <button vyatButton type="button" round size="small" aria-label="Перейти к дате" (click)="openCalendar(date)">
+      <vyat-icon name="calendar" />
+    </button>
+    <!-- Only opens the calendar of the browser next to the button -->
+    <input #date type="date" tabindex="-1" aria-hidden="true" (change)="goToDate(date)" />
+  </span>
+  <p class="period">{{ period() }}</p>
+  <div class="zoom" role="group" aria-label="Масштаб">
+    <button vyatButton type="button" round size="small" aria-label="Отдалить" (click)="zoomOut()">
+      <vyat-icon name="minus" />
+    </button>
+    <input
+      #scale
+      vyatSlider
+      type="range"
+      min="0"
+      max="1"
+      step="any"
+      aria-label="Масштаб"
+      [attr.aria-valuetext]="zoomText()"
+      [value]="zoom()"
+      (input)="setZoom(scale.element.value)"
+    />
+    <button vyatButton type="button" round size="small" aria-label="Приблизить" (click)="zoomIn()">
+      <vyat-icon name="plus" />
+    </button>
+  </div>
+</div>
+
+<div
+  #area
+  class="area"
+  role="group"
+  tabindex="0"
+  aria-label="Временная шкала. Стрелки двигают её, плюс и минус меняют масштаб, Home возвращает к сегодняшнему дню"
+  (keydown)="pressKey($event)"
+>
+  <div #strip class="strip" aria-hidden="true">
+    <!-- Another level is another set of labels: it appears smoothly -->
+    @let current = axis();
+    @for (axis of current ? [current] : []; track axis.level) {
+      <div class="labels">
+        @for (line of axis.lines; track line.time) {
+          <i class="line" [class.major]="line.major" [style.translate]="line.x + 'px'"></i>
+        }
+        @for (label of axis.upper; track label.time) {
+          <span class="upper" [style.translate]="label.x + 'px'">{{ label.text }}</span>
+        }
+        @for (label of axis.lower; track label.time) {
+          <span class="lower" [style.left.px]="label.x">{{ label.text }}</span>
+        }
+      </div>
+    }
+  </div>
+
+  <div #rows class="rows" [class.owns-touch]="ownsTouch()">
+    <div aria-hidden="true">
+      @for (day of axis()?.weekends; track day.time) {
+        <i class="weekend" [style.translate]="day.x + 'px'" [style.width.px]="day.width"></i>
+      }
+      @for (line of axis()?.lines; track line.time) {
+        <i class="line" [class.major]="line.major" [style.translate]="line.x + 'px'"></i>
+      }
+      @let x = nowX();
+      @if (x !== null) {
+        <i class="now" [style.translate]="x + 'px'"></i>
+        <span class="now-label" [style.left.px]="x">сейчас</span>
+      }
+    </div>
+
+    @if (pinnedBlock(); as block) {
+      @let event = block.events[0];
+      <div
+        appTimelineBar
+        class="block"
+        data-bar-part="whole"
+        aria-hidden="true"
+        [name]="event.name"
+        [status]="event.status"
+        [participates]="event.participates"
+        [isPrivate]="event.isPrivate"
+        [selected]="!form()"
+        [editable]="!!form()"
+        [x]="block.x"
+        [width]="block.width"
+        [style.width.px]="block.width"
+        [style.transform]="placeOf(block)"
+      ></div>
+    }
+    @for (block of blocks(); track block.key) {
+      @if (block.events.length === 1) {
+        @let event = block.events[0];
+        <button
+          appTimelineBar
+          type="button"
+          class="block"
+          [name]="event.name"
+          [status]="event.status"
+          [participates]="event.participates"
+          [isPrivate]="event.isPrivate"
+          [selected]="isSelected(block)"
+          [x]="block.x"
+          [width]="block.width"
+          [style.width.px]="block.width"
+          [style.transform]="placeOf(block)"
+          [title]="block.label"
+          [attr.aria-label]="block.label"
+          [attr.aria-current]="isSelected(block) || null"
+          (click)="open(block)"
+        ></button>
+      } @else {
+        <button
+          type="button"
+          class="block group"
+          [class.selected]="isSelected(block)"
+          [style.width.px]="block.width"
+          [style.transform]="placeOf(block)"
+          [title]="block.label"
+          [attr.aria-label]="block.label"
+          (click)="open(block)"
+        >
+          {{ block.events.length }}
+        </button>
+      }
+    }
+
+    @if (empty(); as closest) {
+      <div class="empty">
+        <p>Здесь нет мероприятий</p>
+        @if (closest.previous; as event) {
+          <button vyatButton data-no-drag type="button" size="small" (click)="goTo(event.startsAt)">
+            <vyat-icon name="chevron-left" />Предыдущее
+          </button>
+        }
+        @if (closest.next; as event) {
+          <button vyatButton data-no-drag type="button" size="small" (click)="goTo(event.startsAt)">
+            Следующее<vyat-icon name="chevron-right" />
+          </button>
+        }
+      </div>
+    }
+    @if (loading()) {
+      <p class="loading" role="status"><vyat-spinner />Загрузка</p>
+    }
+    @if (below(); as count) {
+      <button vyatButton data-no-drag type="button" size="small" class="below" (click)="showBelow()">
+        Ещё {{ count }}<vyat-icon name="chevron-down" />
+      </button>
+    }
+  </div>
+
+  @if (selection(); as interval) {
+    <div class="selection" [style.left.px]="interval.x" [style.width.px]="interval.width">
+      <span>{{ interval.text }}</span>
+    </div>
+  }
+</div>
