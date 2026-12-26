@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular-vite';
 import { expect, fn, screen, waitFor } from 'storybook/test';
 
@@ -8,7 +8,7 @@ import { TextInput } from '../../primitives/text-input/text-input';
 import { Row } from '../../cards/row/row';
 import { Questions } from '../question/questions';
 import { Tab, Tabs } from '../tabs/tabs';
-import { Bud, BudItem } from './bud';
+import { Bud, BudContext, BudItem } from './bud';
 
 const userBud = `
   <vyat-bud label="Меню пользователя" heading="Север" details="sever">
@@ -206,6 +206,81 @@ export const Section: Story = {
 
     await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
     await waitFor(() => expect(screen.getByRole('button', { name: /^Заявки/ })).toHaveFocus());
+  },
+};
+
+@Component({
+  selector: 'vyat-bud-pages-demo',
+  imports: [Bud, BudItem, Button],
+  template: `
+    <vyat-bud icon="more" label="Действия с мероприятием" heading="Действия">
+      <vyat-bud-item icon="edit" label="Редактировать" />
+      @if (allowed()) {
+        <vyat-bud-item icon="roles" label="Роли и права" [section]="roles" />
+      }
+    </vyat-bud>
+    <ng-template #roles let-turn="turn">
+      @if (opened()) {
+        <button vyatButton type="button" (click)="allowed.set(false)">Потерять право</button>
+      } @else {
+        <button vyatButton type="button" (click)="open(turn)">Организатор</button>
+      }
+    </ng-template>
+  `,
+})
+class BudPagesDemo {
+  protected readonly opened = signal(false);
+  protected readonly allowed = signal(true);
+
+  protected open(turn: BudContext['turn']): void {
+    turn({
+      heading: 'Организатор',
+      closed: () => {
+        this.opened.set(false);
+      },
+    });
+    this.opened.set(true);
+  }
+}
+
+const pages: Story = {
+  render: () => ({
+    moduleMetadata: { imports: [BudPagesDemo] },
+    template: place('justify-content: end', '<vyat-bud-pages-demo />'),
+  }),
+};
+
+export const PageInSection: Story = {
+  ...pages,
+  name: 'Страница внутри раздела',
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Действия с мероприятием' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Роли и права' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Организатор' }));
+
+    await opened('Организатор');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Назад' })).toHaveFocus());
+
+    // One step at a time: the section, then the list
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await opened('Роли и права');
+    await expect(screen.getByRole('button', { name: 'Организатор' })).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Роли и права' })).toHaveFocus());
+  },
+};
+
+export const LostSection: Story = {
+  ...pages,
+  name: 'Открытый раздел пропал',
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Действия с мероприятием' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Роли и права' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Организатор' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Потерять право' }));
+
+    await opened('Действия с мероприятием');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Редактировать' })).toHaveFocus());
   },
 };
 

@@ -14,13 +14,16 @@ import {
   computed,
   contentChildren,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   Injector,
   input,
+  linkedSignal,
   output,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
   ViewContainerRef,
 } from '@angular/core';
@@ -39,9 +42,22 @@ const HOVER_PAUSE = 400;
 /** How far the card stands out of the button; the same as `--bud-gap` in the styles. */
 const GAP = 6;
 
+/** A page inside a section, for example one role of a list. */
+export interface BudPage {
+  /** Replaces the name of the section. */
+  readonly heading: string;
+  /** "Назад" has been pressed: the section shows its own content again and puts the focus there. */
+  readonly closed: () => void;
+}
+
 export interface BudContext {
   /** Returns to the list of items: `<ng-template let-back="back">`. */
   readonly back: () => void;
+  /**
+   * Tells that the section shows a page of its own or, with `null`, its first content again. The section changes the
+   * content in the same moment, then the size of the card follows it smoothly.
+   */
+  readonly turn: (page: BudPage | null) => void;
   readonly close: () => void;
 }
 
@@ -88,6 +104,11 @@ export class Bud {
   protected readonly items = contentChildren(BudItem);
   /** The item with the open section; when it disappears, for example with a lost permission, the list is shown again. */
   protected readonly current = computed(() => this.items().find((item) => item === this.selected()));
+  /** Belongs to the open section and goes away together with it. */
+  protected readonly page = linkedSignal<BudItem | undefined, BudPage | null>({
+    source: this.current,
+    computation: () => null,
+  });
   protected readonly corner = signal<Corner>({ x: 'end', y: 'top' });
   /** The free space from the corner of the card to the edges of the screen: a bigger card would be moved off the button. */
   protected readonly space = signal<Size>({ width: 0, height: 0 });
@@ -98,6 +119,9 @@ export class Bud {
   protected readonly context: BudContext = {
     back: () => {
       this.back();
+    },
+    turn: (page) => {
+      this.turn(page);
     },
     close: () => {
       this.close();
@@ -121,6 +145,14 @@ export class Bud {
   private pinned = false;
 
   constructor() {
+    // The open section has disappeared together with the focus
+    effect(() => {
+      if (this.selected() && !this.current()) {
+        untracked(() => {
+          this.replace(undefined, '.item');
+        });
+      }
+    });
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.hoverTimer);
       this.overlay?.dispose();
@@ -174,6 +206,17 @@ export class Bud {
       this.close();
     }
     item.chosen.emit();
+  }
+
+  /** The button "Назад": one step at a time. */
+  protected stepBack(): void {
+    const page = this.page();
+    if (page) {
+      this.turn(null);
+      page.closed();
+    } else {
+      this.back();
+    }
   }
 
   protected back(): void {
@@ -285,10 +328,28 @@ export class Bud {
   }
 
   private replace(item: BudItem | undefined, focused: string): void {
+    this.change(() => {
+      this.selected.set(item);
+    }, focused);
+  }
+
+  private turn(page: BudPage | null): void {
+    this.change(
+      () => {
+        this.page.set(page);
+      },
+      page ? '.back' : undefined,
+    );
+  }
+
+  /** Changes the content of the card, then its size. */
+  private change(action: () => void, focused?: string): void {
     const from = this.surface()?.nativeElement.getBoundingClientRect();
-    this.selected.set(item);
+    action();
     this.afterRender(() => {
-      this.focus(focused);
+      if (focused) {
+        this.focus(focused);
+      }
       if (from) {
         this.resize(from);
       }
