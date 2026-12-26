@@ -1,0 +1,34 @@
+import { Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { Bud, BudItem } from '@vyat/ui';
+
+import { ThemeSwitcher } from '../theme-switcher';
+
+/** The button "A": the user and the site, the same on every page. */
+@Component({
+  selector: 'app-user-button',
+  imports: [Bud, BudItem],
+  templateUrl: './user-button.html',
+  styleUrl: './user-button.scss',
+})
+export class UserButton {
+  private readonly router = inject(Router);
+  private readonly switcher = inject(ThemeSwitcher);
+
+  // Sample data until the pages are connected to the API (#68)
+  protected readonly user = { nickname: 'Север', login: 'sever.k' };
+
+  protected readonly otherTheme = computed(() =>
+    this.switcher.theme() === 'dark'
+      ? ({ id: 'light', label: 'Светлая тема' } as const)
+      : ({ id: 'dark', label: 'Тёмная тема' } as const),
+  );
+
+  protected switchTheme(): void {
+    this.switcher.choose(this.otherTheme().id);
+  }
+
+  protected logOut(): void {
+    void this.router.navigateByUrl('/login');
+  }
+}

@@ -1,0 +1,6 @@
+// Mobile First: the base styles are for a phone. The same width is in app/shared/wide-screen.ts.
+@mixin wide {
+  @media (width >= 48rem) {
+    @content;
+  }
+}

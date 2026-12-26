@@ -1,0 +1,65 @@
+@use '../../../../styles/breakpoints';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+
+  @include breakpoints.wide {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+
+// The button "A" stands at the end of this row
+.search {
+  max-inline-size: 22rem;
+  margin-inline-end: calc(var(--size-control) + var(--space-3));
+}
+
+.search,
+.timeline,
+.nothing {
+  grid-column: 1 / -1;
+}
+
+.timeline {
+  min-block-size: 9rem;
+
+  @include breakpoints.wide {
+    min-block-size: 15rem;
+  }
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+// A phone page opened by the link of an event is scrolled here, so even a short event takes the whole screen
+.information {
+  min-block-size: calc(100dvh - 2 * var(--space-4));
+  scroll-margin-block-start: var(--space-4);
+
+  @include breakpoints.wide {
+    min-block-size: 20rem;
+  }
+}
+
+.members {
+  align-self: start;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+}
+
+.dates {
+  margin-block: var(--space-2) var(--space-4);
+  color: var(--color-text-secondary);
+}
