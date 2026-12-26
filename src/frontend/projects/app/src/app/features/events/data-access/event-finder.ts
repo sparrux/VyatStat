@@ -21,6 +21,7 @@ export class EventFinder {
 
   private conditions: SearchConditions | null = null;
   private range: TimeRange | null = null;
+  private listIsOpen = false;
   /** For the last conditions; they become `shownMarks` when they are loaded. */
   private marks: Marks | null = null;
   private readonly shownMarks = signal<Marks | null>(null);
@@ -60,10 +61,18 @@ export class EventFinder {
     await this.marks?.years.load(range);
   }
 
+  /** A closed list is not read again until it opens. */
+  async watchList(isOpen: boolean): Promise<void> {
+    this.listIsOpen = isOpen;
+    if (isOpen) {
+      await this.events.reload();
+    }
+  }
+
   /** After a change of an event it may be found or not found any more. */
   async refresh(): Promise<void> {
     if (this.conditions) {
-      await Promise.all([this.events.reload(), this.mark(this.conditions)]);
+      await Promise.all([this.listIsOpen ? this.events.reload() : undefined, this.mark(this.conditions)]);
     }
   }
 

@@ -22,6 +22,9 @@ export class Events {
   private readonly finder = inject(EventFinder);
 
   private openedId: string | null = null;
+  /** The readings of the opened event by their order: a late answer does not replace a newer one. */
+  private lastReading = 0;
+  private shownReading = 0;
   private opened: Promise<void> = Promise.resolve();
   private readonly answer = signal<{ event: EventDetails | null } | null>(null);
 
@@ -36,6 +39,16 @@ export class Events {
       this.opened = id === null ? Promise.resolve() : this.load(id).then(() => undefined);
     }
     return this.opened;
+  }
+
+  /**
+   * Reads the opened event again without any action of the user. With `keep` it stays also when it is not available any
+   * more: its form is open.
+   */
+  async update(keep: () => boolean): Promise<void> {
+    if (this.openedId !== null) {
+      await this.load(this.openedId, keep);
+    }
   }
 
   /** Creates a draft. */
@@ -108,10 +121,12 @@ export class Events {
     void this.finder.refresh();
   }
 
-  private async load(id: string): Promise<EventDetails | null> {
+  private async load(id: string, keep = () => false): Promise<EventDetails | null> {
+    const reading = ++this.lastReading;
     const event = await this.read(id);
     // Another event may have been opened meanwhile
-    if (this.openedId === id) {
+    if (this.openedId === id && reading > this.shownReading && (event || !keep())) {
+      this.shownReading = reading;
       this.answer.set({ event });
     }
     return event;

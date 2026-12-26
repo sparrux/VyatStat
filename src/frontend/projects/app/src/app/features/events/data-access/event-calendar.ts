@@ -49,6 +49,15 @@ export class EventCalendar {
     }
   }
 
+  /** Reads the shown years again; the others are read again when the user returns to them. */
+  async refresh(): Promise<void> {
+    this.years.expire();
+    const range = this.range();
+    if (range) {
+      await this.show(range);
+    }
+  }
+
   /** Shows the event as it is after an action of the user; `null` when it is not available any more. */
   replace(id: string, event: EventItem | null): void {
     this.years.replace(id, event?.status === 'draft' ? null : event);

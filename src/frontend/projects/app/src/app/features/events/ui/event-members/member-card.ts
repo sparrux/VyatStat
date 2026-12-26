@@ -31,8 +31,12 @@ export class MemberCard {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly current = computed(() => new Set(this.member().roles.map(({ id }) => id)), { equal: sameSet });
-  /** Not lost when the list is refreshed with the same roles. */
-  private readonly checked = linkedSignal<ReadonlySet<string>>(() => this.current());
+  /** The changes of the user stay when the list is read again. */
+  private readonly checked = linkedSignal<ReadonlySet<string>, ReadonlySet<string>>({
+    source: this.current,
+    computation: (current, previous) =>
+      previous && !sameSet(previous.value, previous.source) ? previous.value : current,
+  });
   /** Without the roles that have been deleted meanwhile. */
   protected readonly selected = computed<ReadonlySet<string>>(
     () => new Set(this.roles().flatMap(({ id }) => (this.checked().has(id) ? [id] : []))),

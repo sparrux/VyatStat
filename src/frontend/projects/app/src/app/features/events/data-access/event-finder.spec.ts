@@ -107,7 +107,8 @@ describe('EventFinder', () => {
       expect(finder.foundIds()).toBeNull();
     });
 
-    it('follow a change of an event, as the list does', async () => {
+    it('follow a change of an event, as the open list does', async () => {
+      await settle(finder.watchList(true));
       await search({ text: 'сплав' });
 
       TestBed.inject(SampleState).changeEvent('rafting', { name: 'Байдарки' });
@@ -116,6 +117,17 @@ describe('EventFinder', () => {
       expect(ids()).not.toContain('rafting');
       expect(found()).not.toContain('rafting');
     });
+  });
+
+  it('reads a closed list again only when it opens', async () => {
+    await search();
+    TestBed.inject(SampleState).events.set([]);
+
+    await settle(finder.refresh());
+    expect(ids()).not.toEqual([]);
+
+    await settle(finder.watchList(true));
+    expect(ids()).toEqual([]);
   });
 
   it('shows drafts among the own events and pending applications separately', async () => {

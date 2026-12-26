@@ -20,6 +20,10 @@ export class EventYears {
   /** An event may go on in two years, so they are kept by the id. */
   private readonly loaded = signal<ReadonlyMap<string, EventItem>>(new Map());
 
+  /** The number of the last change by `replace`, by the event: an older answer does not undo it. */
+  private readonly replaced = new Map<string, number>();
+  private changes = 0;
+
   readonly events = computed<readonly EventItem[]>(() => [...this.loaded().values()]);
 
   constructor(
@@ -40,8 +44,14 @@ export class EventYears {
     await Promise.all(around.map((year) => this.requests.get(year) ?? Promise.resolve()));
   }
 
+  /** What is loaded stays, but the next `load` asks for it again. */
+  expire(): void {
+    this.requests.clear();
+  }
+
   /** `null` removes the event. */
   replace(id: string, event: EventItem | null): void {
+    this.replaced.set(id, ++this.changes);
     this.loaded.update((loaded) => {
       const events = new Map(loaded);
       if (event) {
@@ -66,8 +76,9 @@ export class EventYears {
   }
 
   private async read(years: readonly number[]): Promise<void> {
-    const from = momentOf(+new Date(years[0], 0));
-    const to = momentOf(+new Date(years[years.length - 1] + 1, 0));
+    const [start, end] = [+new Date(years[0], 0), +new Date(years[years.length - 1] + 1, 0)];
+    const [from, to] = [momentOf(start), momentOf(end)];
+    const { changes } = this;
     const events: EventItem[] = [];
     for (let page = 1, total = 1; (page - 1) * PAGE_SIZE < total; page++) {
       const answer = await this.reader.read({
@@ -80,7 +91,15 @@ export class EventYears {
       events.push(...answer.items.map(itemOf));
       total = answer.totalCount;
     }
-    this.loaded.update((loaded) => new Map([...loaded, ...events.map((event) => [event.id, event] as const)]));
+    const isNewer = ({ id }: EventItem) => (this.replaced.get(id) ?? 0) > changes;
+    this.loaded.update((loaded) => {
+      // An event of these years that is not in the answer has been deleted, closed or moved
+      const rest = [...loaded.values()].filter(
+        (event) => isNewer(event) || event.endsAt <= start || event.startsAt >= end,
+      );
+      const read = events.filter((event) => !isNewer(event));
+      return new Map([...rest, ...read].map((event) => [event.id, event]));
+    });
     this.years.update((loaded) => new Set([...loaded, ...years]));
   }
 }

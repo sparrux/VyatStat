@@ -3,6 +3,7 @@
   [events]="finder.events.loaded()"
   [now]="now()"
   [selectedId]="event()?.id"
+  (openedChange)="finder.watchList($event)"
   (searched)="finder.search($event)"
   (more)="finder.events.loadMore()"
   (chosen)="openFound($event)"

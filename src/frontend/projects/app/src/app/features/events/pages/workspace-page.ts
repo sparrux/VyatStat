@@ -17,7 +17,9 @@ import { Router, RouterLink } from '@angular/router';
 import { Button, Card, EmptyState, Question, Questions, Skeleton, Tab, Tabs } from '@vyat/ui';
 
 import { refusalOf } from '../../../core/api-errors';
+import { Session } from '../../../core/auth/session';
 import { injectNow } from '../../../shared/now';
+import { injectUpdates } from '../../../shared/updates';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
 import { EventFinder } from '../data-access/event-finder';
@@ -66,6 +68,7 @@ export class WorkspacePage {
   private readonly router = inject(Router);
   private readonly questions = inject(Questions);
   private readonly injector = inject(Injector);
+  private readonly session = inject(Session);
   private readonly events = inject(Events);
   protected readonly calendar = inject(EventCalendar);
   protected readonly finder = inject(EventFinder);
@@ -113,6 +116,7 @@ export class WorkspacePage {
         void this.findNearest();
       }
     });
+    injectUpdates(() => this.update());
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
       if (this.eventId() !== undefined && !this.wide()) {
@@ -131,6 +135,34 @@ export class WorkspacePage {
     }
     this.editor.close();
     return true;
+  }
+
+  /** The form keeps its values by itself, the lists keep their length and the scroll. */
+  private async update(): Promise<void> {
+    await this.session.refresh();
+    if (!this.session.user()) {
+      // The page is being left
+      return;
+    }
+    const id = this.currentId();
+    await Promise.all([
+      this.calendar.refresh(),
+      this.finder.refresh(),
+      id === null ? this.findNearest() : this.updateEvent(id),
+    ]);
+  }
+
+  private async updateEvent(id: string | undefined): Promise<void> {
+    await this.events.update(() => this.editor.eventId() !== null);
+    this.forgetUnavailable(id);
+    await this.people.show(this.event() ?? null);
+  }
+
+  /** Without an address the page shows the next nearest event instead of the one that is not available any more. */
+  private forgetUnavailable(id: string | undefined): void {
+    if (this.currentId() === id && this.event() === null) {
+      this.nearestId.set(undefined);
+    }
   }
 
   private async findNearest(): Promise<void> {
@@ -315,10 +347,7 @@ export class WorkspacePage {
     } catch (error) {
       result = { done: false, failure: actionRefusalText(error) };
     }
-    if (this.currentId() === eventId && !this.event()) {
-      // The event is not available any more
-      this.nearestId.set(undefined);
-    }
+    this.forgetUnavailable(eventId);
     return result;
   }
 

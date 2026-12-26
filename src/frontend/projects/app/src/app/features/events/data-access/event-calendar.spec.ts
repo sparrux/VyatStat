@@ -118,6 +118,60 @@ describe('EventCalendar', () => {
     expect(calendar.neighbours()?.next).not.toBeNull();
   });
 
+  describe('updating', () => {
+    const refresh = async () => {
+      const refreshed = calendar.refresh();
+      expect(calendar.loading()).toBe(false);
+      await vi.runAllTimersAsync();
+      await refreshed;
+    };
+    const nameOf = (id: string) => calendar.events().find((event) => event.id === id)?.name;
+
+    it('shows what others have changed and removed', async () => {
+      await show(around(now, 10));
+      const { events } = TestBed.inject(SampleState);
+      events.update((all) =>
+        all
+          .filter(({ id }) => id !== 'topography')
+          .map((event) => (event.id === 'forest-camp' ? { ...event, name: 'Лагерь' } : event)),
+      );
+
+      await refresh();
+
+      expect(nameOf('forest-camp')).toBe('Лагерь');
+      expect(ids()).not.toContain('topography');
+    });
+
+    it('asks only for the shown years, and for the others when they are shown', async () => {
+      await show(around(new Date(2025, 5, 1).getTime(), 10));
+      await show(around(now, 10));
+      const known = ids().length;
+      api.requests.length = 0;
+
+      await refresh();
+      expect(api.requests.every((url) => !url.includes('from=2024-12-31') && !url.includes('from=2025'))).toBe(true);
+      expect(ids()).toHaveLength(known);
+
+      api.requests.length = 0;
+      await show(around(new Date(2025, 5, 1).getTime(), 10));
+      expect(api.requests).toHaveLength(1);
+    });
+
+    it('does not undo an action of the user with an older answer', async () => {
+      await show(around(now, 10));
+      const event = calendar.events().find(({ id }) => id === 'forest-camp');
+      const refreshed = calendar.refresh();
+      calendar.replace('forest-camp', event ? { ...event, status: 'cancelled' } : null);
+      calendar.replace('topography', null);
+
+      await vi.runAllTimersAsync();
+      await refreshed;
+
+      expect(calendar.events().find(({ id }) => id === 'forest-camp')?.status).toBe('cancelled');
+      expect(ids()).not.toContain('topography');
+    });
+  });
+
   it('offers the current event of the user first', async () => {
     expect((await calendar.findNearest(now))?.id).toBe('forest-camp');
     expect((await calendar.findNearest(now + 4 * DAY))?.id).toBe('winter-hike');

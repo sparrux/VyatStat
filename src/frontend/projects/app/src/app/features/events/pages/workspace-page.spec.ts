@@ -67,6 +67,7 @@ describe('WorkspacePage', () => {
     const session: Partial<Session> = {
       user,
       load: () => Promise.resolve(user()),
+      refresh: () => Promise.resolve(),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -441,6 +442,91 @@ describe('WorkspacePage', () => {
       expect(document.querySelector('app-role-form')).toBeNull();
     });
     expect(document.querySelector('app-event-roles')?.textContent).not.toContain('Повар');
+  });
+
+  describe('updating', () => {
+    const state = () => TestBed.inject(SampleState);
+    const returnToTab = () => {
+      vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const eventually = (check: () => void) =>
+      vi.waitFor(async () => {
+        await harness.fixture.whenStable();
+        check();
+      });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('shows what others have done with the event and its members', async () => {
+      await open('/events/rafting');
+      await eventually(() => {
+        expect(page().querySelector('app-event-members h2')?.textContent).toContain('46');
+      });
+      state().changeEvent('rafting', { name: 'Байдарки' });
+      state().admit('rafting', 'Новичок');
+
+      returnToTab();
+
+      await eventually(() => {
+        expect(heading()).toBe('Байдарки');
+        expect(page().querySelector('app-event-members h2')?.textContent).toContain('47');
+      });
+    });
+
+    it('does not touch an open form, even when the event is deleted', async () => {
+      await open('/events/meeting');
+      await click(button('Действия мероприятия'));
+      await click(button('Редактировать'));
+      const field = () => page().querySelector<HTMLInputElement>('app-event-form input');
+      const input = field();
+      if (input) {
+        input.value = 'Общий сбор';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      state().events.update((all) => all.filter(({ id }) => id !== 'meeting'));
+      const { requests } = TestBed.inject(SampleApi);
+      requests.length = 0;
+
+      returnToTab();
+
+      await eventually(() => {
+        expect(requests).toContain('/api/events/meeting');
+      });
+      await harness.fixture.whenStable();
+      expect(field()).toBe(input);
+      expect(field()?.value).toBe('Общий сбор');
+    });
+
+    it('goes to the next nearest event when the shown one is gone', async () => {
+      await open('/');
+      expect(heading()).toBe('Лесной лагерь');
+      state().events.update((all) => all.filter(({ id }) => id !== 'forest-camp'));
+
+      returnToTab();
+
+      await eventually(() => {
+        expect(heading()).toBeDefined();
+        expect(heading()).not.toBe('Лесной лагерь');
+      });
+      expect(address()).toBe('');
+    });
+
+    it('finds an event when there was none', async () => {
+      const all = state().events();
+      state().events.set([]);
+      await open('/');
+      expect(page().textContent).toContain('Ближайших мероприятий нет');
+      state().events.set(all);
+
+      returnToTab();
+
+      await eventually(() => {
+        expect(heading()).toBe('Лесной лагерь');
+      });
+    });
   });
 
   it('keeps the page when another event is selected', async () => {

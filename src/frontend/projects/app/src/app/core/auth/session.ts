@@ -34,6 +34,16 @@ export class Session {
     return this.current();
   }
 
+  /** Finds out what has changed since then, maybe in another tab. An ended session is noticed by the interceptor. */
+  async refresh(): Promise<void> {
+    const before = this.current();
+    const user = await this.connection.insist(() => this.askUser());
+    // The user may have signed out or changed the nickname here meanwhile
+    if (this.current() === before) {
+      this.current.set(user);
+    }
+  }
+
   async logIn(login: string, password: string): Promise<'done' | 'refused'> {
     await this.load();
     await this.renewToken();

@@ -314,6 +314,24 @@ describe('Pages of the user', () => {
       expect(texts('app-profile button')).toEqual(['Сменить пароль']);
     });
 
+    it('shows a nickname changed on another device, but keeps the one that is being typed', async () => {
+      await open('/');
+      await openProfile();
+      const field = () => (find('input', 'Никнейм') as HTMLInputElement).value;
+      api.user = { ...sever, nickname: 'Восток' };
+      await session.refresh();
+      await harness.fixture.whenStable();
+      expect(field()).toBe('Восток');
+
+      await type('Никнейм', 'Юг');
+      api.user = { ...sever, nickname: 'Запад' };
+      await session.refresh();
+      await harness.fixture.whenStable();
+
+      expect(session.user()?.nickname).toBe('Запад');
+      expect(field()).toBe('Юг');
+    });
+
     it('changes the password in place', async () => {
       await open('/');
       await openProfile();
@@ -353,6 +371,26 @@ describe('Pages of the user', () => {
       await type('Пароль', PASSWORD);
       await press('Войти');
       await arrivesAt('/events/forest-camp');
+    });
+
+    it('leads to the sign-in when an update finds that the session has ended', async () => {
+      await open('/events/forest-camp');
+      api.user = null;
+
+      await session.refresh();
+
+      await arrivesAt('/login?returnUrl=%2Fevents%2Fforest-camp');
+      expect(session.user()).toBeNull();
+    });
+
+    it('does not sign the user in again with an answer that is late', async () => {
+      await open('/events/forest-camp');
+      const refreshed = session.refresh();
+      session.end();
+
+      await refreshed;
+
+      expect(session.user()).toBeNull();
     });
 
     it('does not ask about an unsaved form when the session has ended', async () => {

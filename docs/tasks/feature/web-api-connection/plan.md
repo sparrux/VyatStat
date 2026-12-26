@@ -76,9 +76,12 @@ without members: this is expected.
 
 ## 6. Updating
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Once a minute and on returning to the tab: the user, the selected event, its people, the timeline, an open
-  search. A hidden tab asks for nothing. The open form, the scroll and the loaded length of the lists stay.
+  search. A hidden tab asks for nothing. The open form, the scroll and the loaded length of the lists stay. The next
+  update does not start before the previous one ends. The timeline reads only the shown years again, the others when the
+  user returns to them; a closed search is read when it opens. An older answer does not undo an action of the user. An
+  event that is not available any more stays while its form is open.
 
 ## 7. Finishing
 

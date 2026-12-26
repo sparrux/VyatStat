@@ -35,7 +35,12 @@ export class Profile {
   private readonly passwordButton = viewChild<unknown, ElementRef<HTMLElement>>('passwordButton', { read: ElementRef });
 
   protected readonly form = form(
-    linkedSignal(() => ({ nickname: this.user().nickname ?? '' })),
+    // What the user is typing stays when the user is read again
+    linkedSignal<string, { nickname: string }>({
+      source: () => this.user().nickname ?? '',
+      computation: (saved, previous) =>
+        previous && previous.value.nickname.trim() !== previous.source ? previous.value : { nickname: saved },
+    }),
     (path) => {
       nicknameRules(path.nickname);
     },

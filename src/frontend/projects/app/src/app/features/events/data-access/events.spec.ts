@@ -68,6 +68,36 @@ describe('Events', () => {
     expect(api.requests).toEqual(['/api/events/rafting']);
   });
 
+  describe('updating', () => {
+    it('shows what others have changed, without loading', async () => {
+      await events.open('rafting');
+      TestBed.inject(SampleState).changeEvent('rafting', { name: 'Байдарки' });
+
+      const updated = events.update(() => false);
+      expect(events.selected()?.name).toBe('Большой сплав');
+      await updated;
+
+      expect(events.selected()?.name).toBe('Байдарки');
+    });
+
+    it('keeps an event that is not available any more only while its form is open', async () => {
+      await events.open('rafting');
+      TestBed.inject(SampleState).events.set([]);
+
+      await events.update(() => true);
+      expect(events.selected()?.id).toBe('rafting');
+
+      await events.update(() => false);
+      expect(events.selected()).toBeNull();
+    });
+
+    it('asks for nothing when no event is opened', async () => {
+      await events.update(() => false);
+
+      expect(api.requests).toEqual([]);
+    });
+  });
+
   describe('actions', () => {
     const errorOf = (action: Promise<unknown>) =>
       action.then(
