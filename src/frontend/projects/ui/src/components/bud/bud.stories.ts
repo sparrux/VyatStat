@@ -222,3 +222,29 @@ export const QuestionAfter: Story = {
     await waitFor(() => expect(button).toHaveFocus());
   },
 };
+
+export const MarkAfterClosing: Story = {
+  ...EventMenu,
+  name: 'Значок после закрытия',
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: /^Действия с мероприятием/ });
+    const isMarkHidden = () => button.classList.contains('covered');
+
+    await userEvent.hover(button);
+    await opened('Действия с мероприятием');
+    await waitFor(() => expect(isMarkHidden()).toBe(true));
+
+    // The mark waits until the card is gone, otherwise it is seen behind the closing card
+    const shownUnderCard: boolean[] = [];
+    const observer = new MutationObserver(() => {
+      shownUnderCard.push(!isMarkHidden() && !!document.querySelector('[role="dialog"]'));
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true });
+    await userEvent.unhover(button);
+    await waitFor(() => expect(isMarkHidden()).toBe(false));
+    observer.disconnect();
+
+    await expect(shownUnderCard).not.toContain(true);
+    await waitFor(() => expect(getComputedStyle(button.querySelector('.mark') ?? button).opacity).toBe('1'));
+  },
+};

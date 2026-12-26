@@ -52,8 +52,8 @@ vyat-avatar {
   transform: rotate(var(--angle)) translateX(calc(var(--size-control) / 2)) rotate(calc(-1 * var(--angle)));
   transition: opacity var(--duration-fast);
 
-  // The mark is bigger than the corner of the card and would be seen behind it
-  [aria-expanded='true'] > & {
+  // The mark is bigger than the corner of the card and would be seen behind it, also while the card is closing
+  .covered > & {
     opacity: 0;
   }
 }

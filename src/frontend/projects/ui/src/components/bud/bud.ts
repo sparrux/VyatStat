@@ -83,6 +83,8 @@ export class Bud {
 
   readonly opened = signal(false);
 
+  /** The card is on the screen, also while it is closing. */
+  protected readonly covered = signal(false);
   protected readonly items = contentChildren(BudItem);
   /** The item with the open section; when it disappears, for example with a lost permission, the list is shown again. */
   protected readonly current = computed(() => this.items().find((item) => item === this.selected()));
@@ -236,6 +238,7 @@ export class Bud {
       }
     });
     this.opened.set(true);
+    this.covered.set(true);
     this.afterRender(() => {
       // The position is found for the full size, before the card starts to grow
       overlay.updatePosition();
@@ -259,6 +262,7 @@ export class Bud {
     const surface = this.surface()?.nativeElement;
     if (!surface) {
       overlay.dispose();
+      this.covered.set(false);
       return;
     }
     const from = surface.getBoundingClientRect();
@@ -268,6 +272,11 @@ export class Bud {
     surface.inert = true;
     this.animate(surface, from, this.closedSize(), () => {
       overlay.dispose();
+      // The card may have been opened again meanwhile
+      if (this.closing === overlay) {
+        this.closing = undefined;
+        this.covered.set(false);
+      }
     });
   }
 

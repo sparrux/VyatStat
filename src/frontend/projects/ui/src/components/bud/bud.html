@@ -2,6 +2,7 @@
   #trigger
   type="button"
   class="face trigger"
+  [class.covered]="covered()"
   aria-haspopup="dialog"
   [attr.aria-label]="name()"
   [attr.aria-expanded]="opened()"
