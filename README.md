@@ -20,7 +20,7 @@ Details: [ROADMAP](docs/ru/product/ROADMAP.md), [BACKLOG](docs/ru/product/BACKLO
 ## Tech stack
 
 - **Backend:** .NET 10, ASP.NET Core Minimal API, modular monolith, EF Core, PostgreSQL, .NET Aspire
-- **Frontend:** Angular, own UI library on Angular CDK, NgRx SignalStore, Storybook
+- **Frontend:** Angular, own UI library on Angular CDK, Storybook
 - **Infrastructure:** Docker Compose on a single VPS, Caddy, GitHub Actions
 
 ## Running the project
