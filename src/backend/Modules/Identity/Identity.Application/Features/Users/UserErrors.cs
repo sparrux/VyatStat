@@ -21,6 +21,10 @@ static class UserErrors
         description: "The current password is wrong, or the user is locked out.",
         metadata: new Dictionary<string, object> { [ErrorMetadataKeys.Field] = "currentPassword" });
 
+    public static readonly Error NicknameNotGiven = Error.Forbidden(
+        code: IdentityErrorCodes.Nickname.NotGiven,
+        description: "The user must give a nickname first.");
+
     // One error for a missing, wrong or replaced code: the response does not say which (USE_CASES).
     public static readonly Error InviteInvalid = Error.Forbidden(
         code: IdentityErrorCodes.Registration.InviteInvalid,

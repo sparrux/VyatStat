@@ -25,7 +25,7 @@ static class IdentityApi
     public static string NewLogin() => $"user_{Guid.CreateVersion7():N}";
 
     public static object RegistrationForm(string inviteCode, string login) =>
-        new { inviteCode, login, password = Password, nickname = "Тестер", email = (string?)null };
+        new { inviteCode, login, password = Password, email = (string?)null };
 
     // What the CLI command does on the server.
     public static async Task<string> GenerateInviteCode(this WebApplicationFactory<Program> host)
@@ -46,8 +46,19 @@ static class IdentityApi
         return client;
     }
 
-    // Registers a new user; the client is signed in after it.
+    // Registers a new user with a nickname; the client is signed in after it.
     public static async Task<string> RegisterNewUser(this WebApplicationFactory<Program> host, HttpClient client)
+    {
+        var login = await host.RegisterWithoutNickname(client);
+        using var response = await client.PutAsJsonAsync(Me, new { nickname = "Тестер" }, Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        return login;
+    }
+
+    // Only the first step of the registration.
+    public static async Task<string> RegisterWithoutNickname(
+        this WebApplicationFactory<Program> host,
+        HttpClient client)
     {
         var login = NewLogin();
         var code = await host.GenerateInviteCode();

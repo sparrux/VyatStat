@@ -376,7 +376,7 @@ export class IdentityService {
     );
   }
 /**
- * @summary Changes the nickname of the signed-in user
+ * @summary Gives or changes the nickname of the signed-in user
  */
  updateCurrentUser<TData = void>(updateCurrentUserRequest: UpdateCurrentUserRequest, options?: HttpClientBodyOptions): Observable<TData>;
  updateCurrentUser<TData = void>(updateCurrentUserRequest: UpdateCurrentUserRequest, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;

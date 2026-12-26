@@ -14,6 +14,6 @@ public sealed class User : IdentityUser<Guid>
         Id = Guid.CreateVersion7();
     }
 
-    /// <summary>The display name; not unique.</summary>
-    public string Nickname { get; set; } = string.Empty;
+    /// <summary>The display name; not unique. <c>null</c> until the user gives it after the registration.</summary>
+    public string? Nickname { get; set; }
 }

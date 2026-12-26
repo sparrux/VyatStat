@@ -17,7 +17,6 @@ sealed class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithErrorCode(IdentityErrorCodes.Login.InvalidCharacters);
 
         this.AddPasswordRules(command => command.Password);
-        this.AddNicknameRules(command => command.Nickname);
 
         RuleFor(command => command.Email)
             .Cascade(CascadeMode.Stop)

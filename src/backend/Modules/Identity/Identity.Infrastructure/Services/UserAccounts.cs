@@ -19,7 +19,6 @@ sealed class UserAccounts(UserManager<User> userManager, ILogger<UserAccounts> l
         var account = new User
         {
             UserName = user.Login,
-            Nickname = user.Nickname,
             Email = user.Email,
         };
 
@@ -47,23 +46,26 @@ sealed class UserAccounts(UserManager<User> userManager, ILogger<UserAccounts> l
             .Select(user => new UserDetails(user.Id, user.UserName!, user.Nickname, user.Email))
             .FirstAsync(cancellationToken);
 
+    public Task<bool> HasNickname(Guid id, CancellationToken cancellationToken) =>
+        userManager.Users.AnyAsync(user => user.Id == id && user.Nickname != null, cancellationToken);
+
     public Task<PagedResult<UserSummary>> Find(
         string? search,
         IPagedQuery paging,
         CancellationToken cancellationToken)
     {
-        var users = userManager.Users.AsNoTracking();
+        var users = userManager.Users.AsNoTracking().Where(user => user.Nickname != null);
 
         if (!string.IsNullOrEmpty(search))
         {
             var pattern = LikePattern.Contains(search);
-            users = users.Where(user => EF.Functions.ILike(user.Nickname, pattern, LikePattern.Escape));
+            users = users.Where(user => EF.Functions.ILike(user.Nickname!, pattern, LikePattern.Escape));
         }
 
         return users
             .OrderBy(user => user.Nickname)
             .ThenBy(user => user.Id)
-            .Select(user => new UserSummary(user.Id, user.Nickname))
+            .Select(user => new UserSummary(user.Id, user.Nickname!))
             .ToPagedResultAsync(paging, cancellationToken);
     }
 

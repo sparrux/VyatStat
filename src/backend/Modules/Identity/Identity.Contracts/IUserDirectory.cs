@@ -2,7 +2,9 @@ using VyatStat.Kernel.Application.Pagination;
 
 namespace VyatStat.Identity.Contracts;
 
-/// <summary>What other modules may know about users.</summary>
+/// <summary>
+/// What other modules may know about users. A user who has not given a nickname yet does not exist for them.
+/// </summary>
 public interface IUserDirectory
 {
     /// <summary>Returns the display names of the users.</summary>

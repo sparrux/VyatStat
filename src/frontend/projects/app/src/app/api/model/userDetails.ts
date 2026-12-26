@@ -8,7 +8,8 @@
 export interface UserDetails {
   id: string;
   login: string;
-  nickname: string;
+  /** @nullable */
+  nickname: string | null;
   /** @nullable */
   email: string | null;
 }

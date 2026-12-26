@@ -10,7 +10,7 @@ public sealed class PasswordGeneratorTests
     {
         // Given
         var validator = new RegisterUserCommandValidator();
-        var command = new RegisterUserCommand("code", "tester_1", Password: "", "Тестер", Email: null);
+        var command = new RegisterUserCommand("code", "tester_1", Password: "", Email: null);
 
         // When
         var passwords = Enumerable.Range(0, 1000).Select(_ => PasswordGenerator.Generate()).ToList();

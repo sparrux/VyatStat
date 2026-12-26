@@ -28,7 +28,6 @@ static class RegistrationEndpoint
             request.InviteCode,
             request.Login,
             request.Password,
-            request.Nickname,
             request.Email);
 
         var result = await handler.Handle(command, cancellationToken);

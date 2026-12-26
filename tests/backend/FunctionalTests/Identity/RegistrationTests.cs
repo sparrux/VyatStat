@@ -105,7 +105,6 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
             inviteCode = code,
             login = IdentityApi.NewLogin(),
             password = IdentityApi.Password,
-            nickname = "Тестер",
             email,
         };
 
@@ -124,7 +123,7 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
         // Given
         using var client = await api.CreateCsrfClient();
         var code = await api.GenerateInviteCode();
-        var form = new { inviteCode = code, login = "ab", password = "Secret1!", nickname = "Ёж★", email = "nope" };
+        var form = new { inviteCode = code, login = "ab", password = "Secret1!", email = "nope" };
 
         // When
         using var response = await client.PostAsJsonAsync(IdentityApi.Register, form, Cancellation);
@@ -136,7 +135,7 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
         body.GetProperty("errors").EnumerateArray()
             .Select(error => $"{error.GetProperty("field").GetString()}:{error.GetProperty("code").GetString()}")
             .ShouldBe(
-                ["login:Identity.Login.TooShort", "nickname:Identity.Nickname.InvalidCharacters", "email:Identity.Email.Invalid"],
+                ["login:Identity.Login.TooShort", "email:Identity.Email.Invalid"],
                 ignoreOrder: true);
     }
 }
