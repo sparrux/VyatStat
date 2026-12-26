@@ -85,8 +85,8 @@ vyat-avatar {
   display: flex;
   flex: none;
   flex-direction: column;
-  inline-size: min(20rem, calc(100vw - 1.5rem));
-  max-block-size: min(var(--bud-space), 48rem, calc(100dvh - 1.5rem));
+  inline-size: min(20rem, var(--bud-inline-space));
+  max-block-size: min(var(--bud-block-space), 48rem, calc(100dvh - 1.5rem));
 }
 
 .title {
