@@ -87,6 +87,7 @@ without members: this is expected.
 
 ## 7. Finishing
 
-- **Status:** Pending
-- **What:** Remove the sample data that is left. Go through every page in the browser with the real backend, on a
-  desktop and a phone. Review of the whole branch, documentation, pull request with `Closes #68`.
+- **Status:** Done
+- **What:** The application has no sample data any more: what is left of it is the server of the tests in
+  `data-access/testing/`. Every page is checked in the browser with the real backend, on a desktop and a phone. Review
+  of the whole branch, documentation, pull request with `Closes #68`.

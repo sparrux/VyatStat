@@ -1,8 +1,8 @@
-import { EventAccess, EventDetails } from '../domain/event-details';
-import { EventStatus } from '../domain/event-item';
-import { allPermissions, noPermissions } from '../domain/roles';
-import { addUnits, DAY, HOUR, startOf, TimeRange } from '../domain/time';
-import { browserTimeZone } from '../domain/zoned-time';
+import { EventAccess, EventDetails } from '../../domain/event-details';
+import { EventStatus } from '../../domain/event-item';
+import { allPermissions, noPermissions } from '../../domain/roles';
+import { addUnits, DAY, HOUR, startOf, TimeRange } from '../../domain/time';
+import { browserTimeZone } from '../../domain/zoned-time';
 
 const guest: EventAccess = { ...noPermissions, isCreator: false };
 /** By default an organizer may do everything except changing the roles themselves. */
@@ -59,10 +59,7 @@ export function randomNumbers(seed = 7): () => number {
   return () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 }
 
-/**
- * Made-up events until the pages are connected to the API (#68). The ones around the current moment show every state of
- * the main button.
- */
+/** The events of the tests. The ones around the current moment show every state of the main button. */
 export function createSampleEvents(now: number): readonly SampleEvent[] {
   const statusAt = ({ from, to }: TimeRange): EventStatus =>
     now >= to ? 'completed' : now >= from ? 'ongoing' : 'published';

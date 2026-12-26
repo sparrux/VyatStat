@@ -9,8 +9,8 @@ import { EventFinder } from './event-finder';
 import { EventMembers } from './event-members';
 import { actionRefusalText } from './event-refusals';
 import { Events } from './events';
-import { SampleApi } from './sample-api';
-import { SampleState } from './sample-state';
+import { SampleApi } from './testing/sample-api';
+import { SampleState } from './testing/sample-state';
 
 describe('EventMembers', () => {
   let people: EventMembers;

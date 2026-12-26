@@ -7,8 +7,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Session, User } from '../../../core/auth/session';
 import { MainLayout } from '../../../core/layout/main-layout';
-import { SampleApi } from '../data-access/sample-api';
-import { SampleState } from '../data-access/sample-state';
+import { SampleApi } from '../data-access/testing/sample-api';
+import { SampleState } from '../data-access/testing/sample-state';
 import { eventsRoutes } from './events.routes';
 
 const routes: Routes = [{ path: '', component: MainLayout, children: eventsRoutes }];

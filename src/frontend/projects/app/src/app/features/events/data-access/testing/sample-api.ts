@@ -11,11 +11,11 @@ import {
   EventSummary,
   RegistrationSummary,
   RoleRequest,
-} from '../../../api/model';
-import { Member } from '../domain/members';
-import { PendingRegistration, ResolvedRegistration } from '../domain/registrations';
-import { builtInRoles, EventRole, MemberRole, RoleKind } from '../domain/roles';
-import { toMoment } from '../domain/zoned-time';
+} from '../../../../api/model';
+import { Member } from '../../domain/members';
+import { PendingRegistration, ResolvedRegistration } from '../../domain/registrations';
+import { builtInRoles, EventRole, MemberRole, RoleKind } from '../../domain/roles';
+import { toMoment } from '../../domain/zoned-time';
 import { accessOf, SampleEvent, USER } from './sample-events';
 import { createSamplePeople, EventPeople, participantRoles, SampleMember, sampleUsers } from './sample-people';
 import { SampleState } from './sample-state';

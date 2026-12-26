@@ -1,8 +1,8 @@
-import { EventDetails } from '../domain/event-details';
-import { Member } from '../domain/members';
-import { PendingRegistration, RegistrationOutcome, ResolvedRegistration } from '../domain/registrations';
-import { EventRole, RoleKind } from '../domain/roles';
-import { DAY, HOUR } from '../domain/time';
+import { EventDetails } from '../../domain/event-details';
+import { Member } from '../../domain/members';
+import { PendingRegistration, RegistrationOutcome, ResolvedRegistration } from '../../domain/registrations';
+import { EventRole, RoleKind } from '../../domain/roles';
+import { DAY, HOUR } from '../../domain/time';
 import { accessOf, randomNumbers, USER } from './sample-events';
 
 /** A sample user is known only by the nickname, so it is their id too. */

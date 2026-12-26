@@ -8,8 +8,8 @@ import { newEventValues } from '../domain/event-values';
 import { DAY } from '../domain/time';
 import { actionRefusalText } from './event-refusals';
 import { Events } from './events';
-import { SampleApi } from './sample-api';
-import { SampleState } from './sample-state';
+import { SampleApi } from './testing/sample-api';
+import { SampleState } from './testing/sample-state';
 
 describe('Events', () => {
   let events: Events;

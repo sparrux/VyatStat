@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 
-import { EventDetails, RejectionReason } from '../domain/event-details';
-import { joinPermissions } from '../domain/roles';
+import { EventDetails, RejectionReason } from '../../domain/event-details';
+import { joinPermissions } from '../../domain/roles';
 import { createSampleEvents, USER } from './sample-events';
 import { createMember, createSamplePeople, EventPeople, participantRoles } from './sample-people';
 
