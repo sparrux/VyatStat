@@ -1,0 +1,95 @@
+<button
+  #trigger
+  type="button"
+  class="face trigger"
+  aria-haspopup="dialog"
+  [attr.aria-label]="name()"
+  [attr.aria-expanded]="opened()"
+  (click)="open()"
+  (pointerenter)="onPointerEnter($event)"
+  (pointerleave)="onPointerLeave()"
+>
+  <ng-container [ngTemplateOutlet]="face" />
+  @for (item of marks(); track item) {
+    <span class="mark" [style.--index]="$index"><vyat-icon [name]="item.icon()" /></span>
+  }
+</button>
+
+<ng-template #face>
+  @if (icon(); as name) {
+    <vyat-icon [name]="name" />
+  } @else {
+    <vyat-avatar [name]="heading()" [src]="picture()" />
+  }
+</ng-template>
+
+<ng-template #title>
+  <header class="title">
+    <div class="text">
+      <h2>{{ heading() }}</h2>
+      @if (details(); as text) {
+        <div class="details">{{ text }}</div>
+      }
+    </div>
+    <button type="button" class="face" aria-label="Закрыть" (click)="onFaceClick()">
+      <ng-container [ngTemplateOutlet]="face" />
+    </button>
+  </header>
+</ng-template>
+
+<ng-template #card>
+  <div
+    #surface
+    role="dialog"
+    cdkTrapFocus
+    [class]="'surface ' + corner().x + ' ' + corner().y"
+    [style.--bud-space.px]="maxBlockSize()"
+    [attr.aria-label]="current()?.label() ?? label()"
+    (pointerenter)="onPointerEnter($event)"
+    (pointerleave)="onPointerLeave()"
+  >
+    <div class="view">
+      @if (current(); as item) {
+        <header class="bar">
+          <button
+            vyatButton
+            type="button"
+            class="back"
+            variant="quiet"
+            size="small"
+            round
+            aria-label="Назад"
+            (click)="back()"
+          >
+            <vyat-icon name="chevron-left" />
+          </button>
+          <h2>{{ item.label() }}</h2>
+          <button vyatButton type="button" variant="quiet" size="small" round aria-label="Закрыть" (click)="close()">
+            <vyat-icon name="close" />
+          </button>
+        </header>
+        <div class="section">
+          <ng-container [ngTemplateOutlet]="item.section() ?? null" [ngTemplateOutletContext]="context" />
+        </div>
+      } @else {
+        @if (corner().y === 'top') {
+          <ng-container [ngTemplateOutlet]="title" />
+        }
+        <div class="items">
+          @for (item of items(); track item) {
+            <button type="button" class="item" [class.separated]="item.separated()" (click)="choose(item)">
+              <vyat-icon [name]="item.icon()" />
+              <span>{{ item.label() }}</span>
+              @if (item.attention(); as attention) {
+                <span class="attention">{{ attention }}</span>
+              }
+            </button>
+          }
+        </div>
+        @if (corner().y === 'bottom') {
+          <ng-container [ngTemplateOutlet]="title" />
+        }
+      }
+    </div>
+  </div>
+</ng-template>
