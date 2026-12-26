@@ -1,0 +1,30 @@
+@use 'motion';
+
+// The look shared by the forms of the user. The space between the fields is mostly the place kept for their errors.
+@mixin form {
+  display: grid;
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+  }
+}
+
+@mixin failure {
+  @include motion.appear;
+
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+
+  p + p {
+    margin-block-start: var(--space-1);
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-regular);
+  }
+}
+
+@mixin note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}

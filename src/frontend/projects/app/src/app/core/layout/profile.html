@@ -1,0 +1,39 @@
+<vyat-field label="Логин" disabledReason="Логин изменить нельзя">
+  <input vyatInput disabled [value]="user().login" />
+</vyat-field>
+
+<form [formRoot]="form">
+  <vyat-field
+    label="Никнейм"
+    [hint]="saved() && !changed() ? 'Никнейм сохранён' : undefined"
+    [error]="shownError(form.nickname)"
+  >
+    <input #nickname vyatInput autocomplete="nickname" spellcheck="false" [formField]="form.nickname" />
+  </vyat-field>
+  @if (changed()) {
+    <div class="appearing">
+      <div>
+        <button vyatButton variant="main" [loading]="form().submitting()" (click)="nickname.element.focus()">
+          Сохранить
+        </button>
+      </div>
+    </div>
+  }
+</form>
+
+@if (password() === 'open') {
+  <div class="appearing">
+    <div>
+      <app-change-password (closed)="closePassword($event)" />
+    </div>
+  </div>
+} @else {
+  <button #passwordButton vyatButton type="button" (click)="password.set('open')">Сменить пароль</button>
+}
+<div role="status">
+  @if (password() === 'changed') {
+    <div class="appearing">
+      <p>Пароль изменён, на других устройствах нужно войти заново</p>
+    </div>
+  }
+</div>

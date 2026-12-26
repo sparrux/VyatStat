@@ -1,0 +1,26 @@
+@use '../../../../styles/form';
+
+form {
+  @include form.form;
+}
+
+.failure {
+  @include form.failure;
+
+  margin-block-end: var(--space-3);
+}
+
+.note {
+  @include form.note;
+
+  margin-block-start: var(--space-3);
+  text-align: center;
+}
+
+a:not([vyatButton]) {
+  color: var(--color-text-primary);
+}
+
+app-password-requirements {
+  margin-block-end: var(--space-4);
+}

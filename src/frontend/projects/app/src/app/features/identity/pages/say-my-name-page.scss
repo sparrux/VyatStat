@@ -1,0 +1,159 @@
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-block-size: 100dvh;
+  padding: var(--space-4);
+}
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+.greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3) var(--space-4);
+  max-inline-size: 100%;
+  font-size: clamp(1.75rem, 7vw, 2.75rem);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+}
+
+h1 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--font-weight-bold);
+}
+
+// The whole pill is the field; the plus and the button only lie on it
+.name {
+  --name-height: 1.75em;
+  --name-gap: 0.2em;
+  --name-round: calc(var(--name-height) - 2 * var(--name-gap));
+
+  position: relative;
+  max-inline-size: 100%;
+  block-size: var(--name-height);
+}
+
+input {
+  min-inline-size: 5em;
+  max-inline-size: 100%;
+  block-size: 100%;
+  padding-inline: calc(var(--name-height) + var(--name-gap)) 0.7em;
+  field-sizing: content;
+  background: none;
+  border: 2px dashed var(--color-outline);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-bold);
+  transition:
+    padding var(--duration-normal),
+    border-color var(--duration-fast);
+
+  &::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 1;
+  }
+
+  &:not(:focus) {
+    cursor: pointer;
+  }
+
+  // The border is the outline of the pill
+  &:focus {
+    border-color: var(--color-focus);
+    border-style: solid;
+    outline: none;
+  }
+
+  &:focus::placeholder {
+    opacity: 0.6;
+  }
+
+  // The text moves to the place of the plus and leaves the end to the button
+  .filled & {
+    padding-inline: 0.7em calc(var(--name-height) + var(--name-gap));
+    border-style: solid;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+}
+
+.plus,
+button {
+  position: absolute;
+  inset-block-start: var(--name-gap);
+}
+
+.plus {
+  --icon-size: 0.7em;
+
+  inset-inline-start: var(--name-gap);
+  display: grid;
+  place-items: center;
+  inline-size: var(--name-round);
+  block-size: var(--name-round);
+  background: var(--color-surface);
+  border-radius: 50%;
+  box-shadow: var(--shadow-raised-small);
+  pointer-events: none;
+  transition: opacity var(--duration-fast);
+
+  .filled & {
+    opacity: 0;
+  }
+}
+
+button {
+  --icon-size: 0.6em;
+  --size-control: var(--name-round);
+
+  inset-inline-end: var(--name-gap);
+  font-size: inherit;
+  animation: app-greeting var(--duration-normal) ease-out;
+}
+
+// Two lines are kept on a phone, so an error does not move the greeting
+p {
+  min-block-size: calc(2em * var(--line-height-body));
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+h1,
+.name,
+p {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: app-greeting 0.7s ease-out backwards;
+  }
+}
+
+.name {
+  animation-delay: 0.45s;
+}
+
+p {
+  animation-delay: 0.9s;
+}
+
+@keyframes app-greeting {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+}

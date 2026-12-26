@@ -1,0 +1,19 @@
+@use '../../../styles/form';
+@use '../../../styles/motion';
+
+:host,
+form {
+  @include form.form;
+}
+
+.appearing {
+  @include motion.appear;
+}
+
+button {
+  inline-size: 100%;
+}
+
+p {
+  @include form.note;
+}

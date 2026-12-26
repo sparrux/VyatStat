@@ -1,0 +1,29 @@
+<main>
+  <form [formRoot]="form">
+    @let error = shownError(form.nickname);
+    <div class="greeting">
+      <h1>Привет,</h1>
+      <div class="name" [class.filled]="form.nickname().value()">
+        <input
+          aria-label="Ваше имя"
+          aria-describedby="name-note"
+          placeholder="Ваше имя"
+          autocomplete="nickname"
+          spellcheck="false"
+          enterkeyhint="done"
+          [attr.aria-invalid]="error ? true : null"
+          [formField]="form.nickname"
+        />
+        <span class="plus"><vyat-icon name="plus" /></span>
+        @if (form.nickname().value()) {
+          <button vyatButton variant="main" round aria-label="Сохранить имя" [loading]="form().submitting()">
+            <vyat-icon name="check" />
+          </button>
+        }
+      </div>
+    </div>
+    <p id="name-note" aria-live="polite" [class.error]="error">
+      {{ error ?? 'Так вас увидят другие. Имя можно изменить в профиле' }}
+    </p>
+  </form>
+</main>

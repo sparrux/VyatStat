@@ -1,0 +1,26 @@
+// A block that appears between other blocks pushes them apart smoothly. It has exactly one child.
+@mixin appear {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  animation: app-appear var(--duration-normal) ease-out;
+
+  > * {
+    min-block-size: 0;
+    animation: app-appear-content var(--duration-normal);
+  }
+
+  @keyframes app-appear {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  // Cut only while the block grows, otherwise the shadows and the outlines of the content would be cut too
+  @keyframes app-appear-content {
+    from,
+    to {
+      overflow: hidden;
+    }
+  }
+}
