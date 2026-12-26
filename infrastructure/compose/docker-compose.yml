@@ -44,6 +44,8 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # Every SQL query is logged as information by default; traces have them anyway
       Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+      # For the invitation link printed by the invite-code command
+      Site__Url: https://${SITE_ADDRESS}
       OTEL_SERVICE_NAME: api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4317
     networks: [public, internal]

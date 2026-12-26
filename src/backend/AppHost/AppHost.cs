@@ -17,8 +17,8 @@ var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
         Endpoint = context.GetEndpoint("http"),
     }));
 
-// The registration invite code (USE_CASES): start the resource in the dashboard, the new code is in its log.
-// It runs the same host as a CLI command, without the web server and the launch profile ports.
+// The registration invite code (USE_CASES): start the resource in the dashboard, the link with the new code is
+// in its log. It runs the same host as a CLI command, without the web server and the launch profile ports.
 builder.AddDotnetProject("invite-code", "../Api/Api.csproj", options => options.ExcludeLaunchProfile = true)
     .WithArgs("invite-code", "generate")
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
