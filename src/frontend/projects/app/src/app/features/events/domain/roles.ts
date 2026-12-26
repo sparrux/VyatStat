@@ -39,7 +39,14 @@ export const noPermissions = joinPermissions([]);
 export const includesPermissions = (own: RolePermissions, role: RolePermissions): boolean =>
   names.every((name) => own[name] || !role[name]);
 
-export type RoleKind = 'creator' | 'organizer' | 'participant' | 'custom';
+/** The roles of every event: the name on the screen and the one that the server knows. */
+export const builtInRoles = {
+  creator: { name: 'Создатель', serverName: 'Creator' },
+  organizer: { name: 'Организатор', serverName: 'Organizer' },
+  participant: { name: 'Участник', serverName: 'Participant' },
+} as const;
+
+export type RoleKind = keyof typeof builtInRoles | 'custom';
 
 export interface MemberRole {
   readonly id: string;

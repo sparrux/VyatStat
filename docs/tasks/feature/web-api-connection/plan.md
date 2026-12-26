@@ -68,9 +68,11 @@ without members: this is expected.
 
 ## 5. Members, applications, roles
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** The lists by pages, the candidates (`GET /api/events/{id}/candidates`), adding, removing, assigning roles,
-  decisions, own roles. The rights of the user are read again when their roles may have changed.
+  decisions, own roles. The people are read after the event and again with it: its rights tell which lists the user may
+  see, and any action may change the rights. A card may disappear before its action ends, for example when the user
+  gives up their own rights.
 
 ## 6. Updating
 

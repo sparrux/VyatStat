@@ -30,6 +30,12 @@ export class PagedList<T extends { readonly id: string }> {
     return this.load({ read, pages: 1 });
   }
 
+  /** Nothing is loaded any more; the answers that are still on their way are forgotten. */
+  clear(): void {
+    this.last = null;
+    this.answer.set(null);
+  }
+
   /** The same list with the same length, as it is on the server now. */
   async reload(): Promise<void> {
     if (this.last) {

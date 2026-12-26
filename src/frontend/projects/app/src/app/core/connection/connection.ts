@@ -8,6 +8,7 @@ import {
   firstValueFrom,
   fromEvent,
   merge,
+  Observable,
   switchMap,
   timer,
 } from 'rxjs';
@@ -74,6 +75,20 @@ export class Connection {
         this.lose();
         await this.restored();
       }
+    }
+  }
+
+  /**
+   * Reads what the page only shows; without the connection it waits. `undefined` after a refusal: the page finds its
+   * cause in another way, from the session or from the event itself.
+   */
+  async read<T>(request: () => Observable<T>): Promise<T | undefined> {
+    try {
+      return await this.insist(() => firstValueFrom(request()));
+    } catch (error) {
+      // Throws again what is not about a request
+      refusalOf(error);
+      return undefined;
     }
   }
 

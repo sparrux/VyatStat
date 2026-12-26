@@ -1,14 +1,17 @@
-import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { disabled, form, FormField, FormRoot, validate } from '@angular/forms/signals';
 import { Button, Checkbox, Field, TextInput } from '@vyat/ui';
 
+import { Failure } from '../../../../shared/failure';
 import { focusFirstError, shownError } from '../../../../shared/form-errors';
+import { ActionResult } from '../../domain/action-result';
 import {
   canRemoveRole,
   canRename,
   canSwitch,
   permissionGroups,
   RoleCommands,
+  RoleValues,
   roleNameError,
   roleNote,
   sameRoleValues,
@@ -19,7 +22,7 @@ import { EventRole, RolePermissions } from '../../domain/roles';
 /** The name and the rights of one role. What is not saved is lost when the form closes. */
 @Component({
   selector: 'app-role-form',
-  imports: [Button, Checkbox, Field, FormField, FormRoot, TextInput],
+  imports: [Button, Checkbox, Failure, Field, FormField, FormRoot, TextInput],
   templateUrl: './role-form.html',
   styleUrl: './role-form.scss',
 })
@@ -43,8 +46,13 @@ export class RoleForm {
   });
   protected readonly note = computed(() => roleNote(this.role(), this.access()));
 
-  private readonly saved = computed(() => valuesOfRole(this.role()));
-  private readonly values = linkedSignal(() => this.saved());
+  private readonly saved = computed(() => valuesOfRole(this.role()), { equal: sameRoleValues });
+  /** The changes of the user stay when the role is read again. */
+  private readonly values = linkedSignal<RoleValues, RoleValues>({
+    source: this.saved,
+    computation: (saved, previous) =>
+      previous && !sameRoleValues(previous.value, previous.source) ? previous.value : saved,
+  });
   protected readonly changed = computed(() => !sameRoleValues(this.values(), this.saved()));
 
   protected readonly form = form(
@@ -62,17 +70,18 @@ export class RoleForm {
   );
   protected readonly shownError = shownError;
   protected readonly removing = signal(false);
+  protected readonly failure = signal<string | null>(null);
+
+  private readonly destroyRef = inject(DestroyRef);
 
   protected async remove(role: EventRole): Promise<void> {
     if (this.removing() || this.form().submitting()) {
       return;
     }
     this.removing.set(true);
-    const removed = await this.commands().remove(role);
+    this.failure.set(null);
+    this.finish(await this.commands().remove(role));
     this.removing.set(false);
-    if (removed) {
-      this.finished.emit();
-    }
   }
 
   private async save(): Promise<undefined> {
@@ -81,7 +90,15 @@ export class RoleForm {
       return;
     }
     const { name, permissions } = this.values();
-    await this.commands().save(this.role(), { name: name.trim(), permissions });
-    this.finished.emit();
+    this.failure.set(null);
+    this.finish(await this.commands().save(this.role(), { name: name.trim(), permissions }));
+  }
+
+  private finish({ done, failure }: ActionResult): void {
+    this.failure.set(failure);
+    // The form has already disappeared together with a deleted role or with the right to manage the roles
+    if (done && !this.destroyRef.destroyed) {
+      this.finished.emit();
+    }
   }
 }

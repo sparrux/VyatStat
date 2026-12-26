@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 
 import { LoadedList } from '../../domain/loaded-list';
 import { PendingRegistration, ResolvedRegistration } from '../../domain/registrations';
@@ -25,7 +25,7 @@ const meta: Meta<EventRegistrations> = {
     pending: all(pending),
     history: all(history),
     now: at(13, 12),
-    decide: fn(() => Promise.resolve()),
+    decide: fn(() => Promise.resolve({ done: true, failure: null })),
     morePending: fn(),
     moreHistory: fn(),
   },
@@ -75,6 +75,16 @@ export const NothingWaits: Story = {
 
     await userEvent.click(canvas.getByRole('tab', { name: 'Ждут решения' }));
     await expect(canvas.getByText('Новых заявок нет')).toBeVisible();
+  },
+};
+
+export const Refused: Story = {
+  name: 'Сервер отказал',
+  args: { decide: () => Promise.resolve({ done: false, failure: 'Заявку уже рассмотрели или отозвали' }) },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Подтвердить: Лиса' }));
+
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('Заявку уже рассмотрели'));
   },
 };
 

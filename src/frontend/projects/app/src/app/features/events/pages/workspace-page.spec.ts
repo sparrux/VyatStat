@@ -63,7 +63,7 @@ describe('WorkspacePage', () => {
     scrolled.mockClear();
     // jsdom has no layout, so it does not scroll
     Element.prototype.scrollIntoView = scrolled;
-    const user = signal<User | null>({ id: 'user-1', login: 'sever.k', nickname: 'Север' });
+    const user = signal<User | null>({ id: 'Север', login: 'sever.k', nickname: 'Север' });
     const session: Partial<Session> = {
       user,
       load: () => Promise.resolve(user()),
@@ -365,6 +365,62 @@ describe('WorkspacePage', () => {
       });
       expect(document.querySelector('app-event-registrations [role=tab]')?.textContent).toContain('3');
     });
+
+    it('tell in their card why the server has refused', async () => {
+      await openMembers('/events/rafting');
+      await click(button('Изменить: Мята'));
+      TestBed.inject(SampleApi).refusals.push({ status: 403, code: 'Events.Event.Forbidden' });
+
+      await click(button('Удалить из мероприятия'));
+      await vi.waitFor(() => {
+        expect(question()).toBeDefined();
+      });
+      await click(button('Удалить'));
+
+      await vi.waitFor(() => {
+        expect(document.querySelector('app-member-card [role=alert]')?.textContent).toContain('больше нет прав');
+      });
+      expect(members()).toContain('Мята');
+    });
+
+    it('cannot be changed any more by a user who has given up the right to it', async () => {
+      await openMembers('/events/forest-camp');
+      await click(button('Изменить: Север'));
+      const role = (name: string) =>
+        [...document.querySelectorAll('app-member-card vyat-checkbox')]
+          .find(({ textContent }) => textContent.trim().startsWith(name))
+          ?.querySelector<HTMLElement>('input');
+      await click(role('Участник') ?? page());
+      await click(role('Организатор') ?? page());
+
+      await click(button('Сохранить'));
+
+      await vi.waitFor(() => {
+        expect(document.querySelector('app-member-card')).toBeNull();
+        expect(document.activeElement).toBe(page().querySelector('app-event-members h2'));
+      });
+      expect(page().querySelector('app-event-members button')).toBeNull();
+    });
+  });
+
+  it('returns to the list of roles when the open one has been deleted by someone else', async () => {
+    await open('/events/rafting');
+    await click(await vi.waitFor(() => button('Действия мероприятия. Заявки: 4')));
+    await click(button('Роли и права'));
+    await click(button('ПоварБез прав'));
+    TestBed.inject(SampleState).changePeople('rafting', ({ roles }) => ({
+      roles: roles.filter(({ id }) => id !== 'cook'),
+    }));
+    TestBed.inject(SampleApi).refusals.push({ status: 404, code: 'Events.Role.NotFound' });
+
+    await click(document.querySelector<HTMLElement>('app-role-form input[type=checkbox]') ?? page());
+    await click(button('Сохранить'));
+
+    await vi.waitFor(() => {
+      expect(document.querySelector('app-role-form')).toBeNull();
+    });
+    expect(document.querySelector('.cdk-overlay-container h2')?.textContent.trim()).toBe('Роли и права');
+    expect(document.querySelector('app-event-roles')?.textContent).not.toContain('Повар');
   });
 
   it('deletes a role only after a confirmation', async () => {

@@ -13,10 +13,14 @@ export const sampleUsers: readonly string[] = (
   'Глухарь Пурга Кремень Ласка Маяк Черника Перевал Сойка Якорь Полынь Буран Иволга Скала Журавль'
 ).split(' ');
 
+export interface SampleMember extends Member {
+  readonly joinedAt: number;
+}
+
 /** The members of an event, its roles and the applications for it. */
 export interface EventPeople {
   readonly roles: readonly EventRole[];
-  readonly members: readonly Member[];
+  readonly members: readonly SampleMember[];
   /** From the old ones to the new ones. */
   readonly pending: readonly PendingRegistration[];
   /** From the new ones to the old ones. */
@@ -44,7 +48,7 @@ const custom = {
 /** How many people besides the user are in the events written by hand. */
 const sizes: Readonly<Record<string, number>> = { rafting: 45, 'forest-camp': 27 };
 
-export const createMember = (nickname: string, joinedAt: number, roles: readonly EventRole[]): Member => ({
+export const createMember = (nickname: string, joinedAt: number, roles: readonly EventRole[]): SampleMember => ({
   id: `member-${nickname}`,
   nickname,
   isSelf: nickname === USER,
@@ -60,7 +64,7 @@ export function createSamplePeople(event: EventDetails, now: number): EventPeopl
   const firstDay = Math.min(now, event.startsAt) - 20 * DAY;
 
   const creatorRoles = [builtIn.creator, builtIn.organizer];
-  const members: Member[] = [
+  const members: SampleMember[] = [
     { ...createMember(event.creator, firstDay, creatorRoles), isSelf: event.access.isCreator },
   ];
   const start = Math.floor(random() * others.length);
@@ -100,7 +104,7 @@ export function createSamplePeople(event: EventDetails, now: number): EventPeopl
 
 function createHistory(
   { status }: EventDetails,
-  members: readonly Member[],
+  members: readonly SampleMember[],
   strangers: readonly string[],
   lastMoment: number,
 ): ResolvedRegistration[] {

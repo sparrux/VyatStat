@@ -2,6 +2,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
@@ -12,6 +13,7 @@ import {
 import { Avatar, Button, Icon, Popover, Row, Skeleton } from '@vyat/ui';
 
 import { EndOfList } from '../../../../shared/end-of-list';
+import { ActionResult } from '../../domain/action-result';
 import { counted } from '../../domain/date-text';
 import { EventDetails } from '../../domain/event-details';
 import { LoadedList } from '../../domain/loaded-list';
@@ -47,23 +49,31 @@ export class EventMembers {
   protected readonly canAdd = computed(() => canAddMembers(this.event()));
 
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
   protected readonly canChange = (member: Member) => canAssignRoles(this.event()) || canRemove(this.event(), member);
   protected readonly roleNames = ({ roles }: Member) => roles.map(({ name }) => name).join(', ');
 
-  protected finish(result: 'saved' | 'removed', close: () => void): void {
-    if (result === 'saved') {
-      close();
+  /** The card of a member may disappear before its action ends, so the focus is kept here. */
+  protected readonly cardCommands: Pick<MemberCommands, 'assignRoles' | 'remove'> = {
+    assignRoles: (member, roleIds) => this.keepFocus(this.commands().assignRoles(member, roleIds)),
+    remove: (member) => this.keepFocus(this.commands().remove(member)),
+  };
+
+  private async keepFocus(action: Promise<ActionResult>): Promise<ActionResult> {
+    const result = await action;
+    if (!this.destroyRef.destroyed) {
+      afterNextRender(
+        () => {
+          // The button of the card has disappeared: with the member or with the own right to change the roles
+          if (document.activeElement === document.body) {
+            this.title().nativeElement.focus({ preventScroll: true });
+          }
+        },
+        { injector: this.injector },
+      );
     }
-    afterNextRender(
-      () => {
-        // The button of the card may have disappeared: with the member or with the own right to change the roles
-        if (document.activeElement === document.body) {
-          this.title().nativeElement.focus({ preventScroll: true });
-        }
-      },
-      { injector: this.injector },
-    );
+    return result;
   }
 }

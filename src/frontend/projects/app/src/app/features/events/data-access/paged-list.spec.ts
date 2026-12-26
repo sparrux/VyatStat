@@ -92,6 +92,16 @@ describe('PagedList', () => {
     expect(list.loaded()?.items).toEqual(server);
   });
 
+  it('forgets everything when it is cleared, also the answer on its way', async () => {
+    const more = list.loadMore();
+    list.clear();
+    await more;
+
+    expect(list.loaded()).toBeNull();
+    await list.reload();
+    expect(pages).toEqual([1, 2]);
+  });
+
   it('stays as it is after a refusal', async () => {
     await list.start(() => Promise.resolve(undefined));
 

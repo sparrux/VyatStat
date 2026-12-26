@@ -2,11 +2,13 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
   input,
   signal,
+  untracked,
   viewChildren,
 } from '@angular/core';
 import { BudContext, Button, Icon, Row, Skeleton } from '@vyat/ui';
@@ -42,6 +44,17 @@ export class EventRoles {
 
   private readonly injector = inject(Injector);
   private readonly buttons = viewChildren<unknown, ElementRef<HTMLElement>>('open', { read: ElementRef });
+
+  constructor() {
+    // The open role has been deleted, maybe by someone else
+    effect(() => {
+      if (this.openedId() !== null && this.opened() === undefined && this.roles().length > 0) {
+        untracked(() => {
+          this.finish();
+        });
+      }
+    });
+  }
 
   protected show(role: EventRole | null): void {
     const id = role?.id ?? 'new';

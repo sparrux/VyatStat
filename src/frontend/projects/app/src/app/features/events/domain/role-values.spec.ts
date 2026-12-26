@@ -86,6 +86,8 @@ describe('Name of a role', () => {
     [` ${'я'.repeat(50)} `, undefined],
     [' повар ', 'Такая роль уже есть'],
     ['ОРГАНИЗАТОР', 'Такая роль уже есть'],
+    // The server knows the built-in roles by these names
+    ['organizer', 'Такая роль уже есть'],
     ['Медик', undefined],
   ])('"%s"', (name, error) => {
     expect(roleNameError(name, null, roles)).toBe(error);

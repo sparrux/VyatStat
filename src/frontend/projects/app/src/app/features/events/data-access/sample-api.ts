@@ -2,13 +2,25 @@ import { HttpBackend, HttpErrorResponse, HttpEvent, HttpRequest, HttpResponse } 
 import { inject, Injectable } from '@angular/core';
 import { asapScheduler, delay, Observable, of, switchMap, throwError } from 'rxjs';
 
-import { ErrorResponse, EventDetails as ApiEventDetails, EventRequest, EventSummary } from '../../../api/model';
+import {
+  AddMemberRequest,
+  AssignRolesRequest,
+  ErrorResponse,
+  EventDetails as ApiEventDetails,
+  EventRequest,
+  EventSummary,
+  RegistrationSummary,
+  RoleRequest,
+} from '../../../api/model';
+import { Member } from '../domain/members';
+import { PendingRegistration, ResolvedRegistration } from '../domain/registrations';
+import { builtInRoles, EventRole, MemberRole, RoleKind } from '../domain/roles';
 import { toMoment } from '../domain/zoned-time';
 import { accessOf, SampleEvent, USER } from './sample-events';
-import { createSamplePeople } from './sample-people';
+import { createSamplePeople, EventPeople, participantRoles, SampleMember, sampleUsers } from './sample-people';
 import { SampleState } from './sample-state';
 
-/** The server of the tests: reads and changes the events of the sample data. */
+/** The server of the tests: reads and changes the events of the sample data and their people. */
 @Injectable()
 export class SampleApi extends HttpBackend {
   private readonly state = inject(SampleState);
@@ -51,6 +63,15 @@ export class SampleApi extends HttpBackend {
     }
     if (method === 'GET' && !action) {
       return new HttpResponse({ body: detailsOf(event) });
+    }
+    if (method === 'GET') {
+      const found = this.people(event, action, (name) => params.get(name));
+      return found
+        ? new HttpResponse({ body: pageOf(found, (name) => params.get(name)) })
+        : new HttpErrorResponse({ status: 403, error: { status: 403, code: 'Events.Event.Forbidden' } });
+    }
+    if (this.changePeople(id, `${method} ${action}`, body)) {
+      return new HttpResponse({ status: 204 });
     }
     this.change(event, `${method} ${action}`.trim(), body as EventRequest);
     return new HttpResponse({ status: 204 });
@@ -107,9 +128,108 @@ export class SampleApi extends HttpBackend {
     }
   }
 
-  private list(param: (name: string) => string | null) {
+  /** `null` when the user may not see it. */
+  private people({ id, participates, access }: SampleEvent, list: string, param: Param): readonly unknown[] | null {
+    this.state.changePeople(id);
+    const people = this.state.people().get(id);
+    if (!people) {
+      throw new Error(`There are no people of ${id}`);
+    }
+    const { members, roles, pending, history } = people;
+    switch (list) {
+      case 'members':
+        return [...members].sort(compareMembers).map((member) => ({
+          ...{ id: member.id, userId: member.nickname, nickname: member.nickname },
+          ...{ joinedAt: isoOf(member.joinedAt), roles: member.roles.map(roleOf) },
+        }));
+      case 'candidates': {
+        const text = param('search')?.toLowerCase() ?? '';
+        const found = sampleUsers.filter((nickname) => nickname.toLowerCase().includes(text));
+        const isMember = (nickname: string) => members.some((member) => member.nickname === nickname);
+        return access.canAddActors
+          ? found
+              .sort(new Intl.Collator('ru').compare)
+              .map((nickname) => ({ userId: nickname, nickname, isMember: isMember(nickname) }))
+          : null;
+      }
+      case 'registrations':
+        return access.canManageRegistrations
+          ? param('isResolved') === 'true'
+            ? history.map(resolvedOf)
+            : pending.map(pendingOf)
+          : null;
+      case 'roles':
+        return participates ? roles.map((role) => ({ ...roleOf(role), permissions: role.permissions })) : null;
+      default:
+        throw new Error(`Unexpected list ${list}`);
+    }
+  }
+
+  /** `false` when the action is not about the people. */
+  private changePeople(id: string, action: string, body: unknown): boolean {
+    const [, method, list, itemId, rest] =
+      /^(\w+) (members|registrations|roles)(?:\/([^/]+))?(?:\/(.+))?$/.exec(action) ?? [];
+    this.state.changePeople(id);
+    switch ([method, list, itemId && ':id', rest].filter(Boolean).join(' ')) {
+      case 'POST members':
+        this.state.admit(id, (body as AddMemberRequest).userId);
+        break;
+      case 'DELETE members :id':
+        this.state.changePeople(id, ({ members }) => ({ members: members.filter((member) => member.id !== itemId) }));
+        break;
+      case 'PUT members :id roles': {
+        const { roleIds } = body as AssignRolesRequest;
+        this.state.changePeople(id, ({ roles, members }) => {
+          const assigned = roles.filter((role) => roleIds.includes(role.id));
+          return { members: members.map((member) => (member.id === itemId ? { ...member, roles: assigned } : member)) };
+        });
+        this.state.updateAccess(id);
+        break;
+      }
+      case 'POST registrations :id approve': {
+        const pending = this.state.people().get(id)?.pending ?? [];
+        this.state.admit(id, pending.find((item) => item.id === itemId)?.nickname ?? '');
+        break;
+      }
+      case 'POST registrations :id reject':
+        this.state.reject(id, 'byOrganizer', itemId);
+        break;
+      case 'POST roles':
+        this.changeRoles(id, (roles) => [
+          ...roles,
+          { id: crypto.randomUUID(), kind: 'custom', ...(body as RoleRequest) },
+        ]);
+        break;
+      case 'PUT roles :id':
+        this.changeRoles(id, (roles) =>
+          roles.map((role) => (role.id === itemId ? { ...role, ...(body as RoleRequest) } : role)),
+        );
+        break;
+      case 'DELETE roles :id':
+        this.changeRoles(id, (roles) => roles.filter((role) => role.id !== itemId));
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  private changeRoles(id: string, change: (roles: readonly EventRole[]) => readonly EventRole[]): void {
+    this.state.changePeople(id, ({ roles, members }): Partial<EventPeople> => {
+      const changed = change(roles);
+      return {
+        roles: changed,
+        members: members.map((member) => {
+          const own = member.roles.flatMap((role) => changed.find((item) => item.id === role.id) ?? []);
+          return { ...member, roles: own.length > 0 ? own : participantRoles(changed) };
+        }),
+      };
+    });
+    this.state.updateAccess(id);
+  }
+
+  private list(param: Param) {
     const [from, to] = [param('from'), param('to')];
-    const [page, pageSize] = [Number(param('page') ?? 1), Number(param('pageSize') ?? 20)];
     const direction = param('sortOrder') === 'asc' ? 1 : -1;
     const sortBy = param('sortBy') === 'createdAt' ? 'createdAt' : 'startsAt';
     const text = param('search')?.toLowerCase() ?? '';
@@ -126,15 +246,43 @@ export class SampleApi extends HttpBackend {
           (to === null || event.startsAt < Date.parse(to)),
       )
       .sort((a, b) => direction * (a[sortBy] - b[sortBy] || (a.id < b.id ? -1 : 1)));
+    const answer = pageOf(found, param);
     return {
-      items: found.slice((page - 1) * pageSize, page * pageSize).map((event) => ({
+      ...answer,
+      items: answer.items.map((event) => ({
         ...summaryOf(event),
         memberCount: (this.state.people().get(event.id) ?? createSamplePeople(event, Date.now())).members.length,
       })),
-      ...{ page, pageSize, totalCount: found.length },
     };
   }
 }
+
+type Param = (name: string) => string | null;
+
+function pageOf<T>(all: readonly T[], param: Param) {
+  const [page, pageSize] = [Number(param('page') ?? 1), Number(param('pageSize') ?? 20)];
+  return { items: all.slice((page - 1) * pageSize, page * pageSize), page, pageSize, totalCount: all.length };
+}
+
+const rank: Readonly<Record<RoleKind, number>> = { creator: 0, organizer: 1, custom: 2, participant: 3 };
+const highest = ({ roles }: Member) => Math.min(...roles.map(({ kind }) => rank[kind]));
+const compareMembers = (a: SampleMember, b: SampleMember) => highest(a) - highest(b) || a.joinedAt - b.joinedAt;
+
+const roleOf = ({ id, name, kind }: MemberRole): MemberRole => ({
+  ...{ id, kind },
+  name: kind === 'custom' ? name : builtInRoles[kind].serverName,
+});
+
+const pendingOf = ({ id, nickname, createdAt }: PendingRegistration): RegistrationSummary => ({
+  ...{ id, userId: nickname, nickname, status: 'pending', createdAt: isoOf(createdAt) },
+  ...{ resolvedAt: null, rejectionReason: null },
+});
+
+const resolvedOf = ({ id, nickname, resolvedAt, outcome }: ResolvedRegistration): RegistrationSummary => ({
+  ...{ id, userId: nickname, nickname, status: outcome.status },
+  ...{ createdAt: isoOf(resolvedAt), resolvedAt: isoOf(resolvedAt) },
+  rejectionReason: outcome.status === 'rejected' ? outcome.reason : null,
+});
 
 const infoOf = ({ name, description, schedule, privacy, registrationPolicy }: EventRequest) => ({
   ...{ name, description: description ?? '', timeZone: schedule.timeZoneId, registrationPolicy },

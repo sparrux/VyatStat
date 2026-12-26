@@ -18,6 +18,12 @@ const texts: Readonly<Record<string, string>> = {
   'Events.Registration.AlreadyPending': 'Заявка уже подана',
   'Events.Registration.NotFound': decided,
   'Events.Registration.NotPending': decided,
+  'Events.Member.NotFound': 'Этого участника уже удалили',
+  'Events.Member.UserNotFound': 'Этого пользователя больше нет',
+  'Events.Member.AlreadyMember': 'Этот пользователь уже участвует',
+  'Events.Role.BeyondOwnPermissions': 'В роли есть права, которых нет у вас',
+  'Events.Role.NotFound': 'Эту роль уже удалили',
+  'Events.Role.NameTaken': 'Такая роль уже есть',
 };
 
 /** Why the server has refused an action with the event. */

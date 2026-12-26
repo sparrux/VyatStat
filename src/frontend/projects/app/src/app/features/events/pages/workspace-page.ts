@@ -10,10 +10,11 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Button, Card, EmptyState, Questions, Skeleton, Tab, Tabs } from '@vyat/ui';
+import { Button, Card, EmptyState, Question, Questions, Skeleton, Tab, Tabs } from '@vyat/ui';
 
 import { refusalOf } from '../../../core/api-errors';
 import { injectNow } from '../../../shared/now';
@@ -23,6 +24,7 @@ import { EventFinder } from '../data-access/event-finder';
 import { EventMembers as EventPeople } from '../data-access/event-members';
 import { actionRefusalText } from '../data-access/event-refusals';
 import { Events } from '../data-access/events';
+import { ActionResult } from '../domain/action-result';
 import { EventAction } from '../domain/event-actions';
 import { EventDetails } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
@@ -52,7 +54,7 @@ import { confirmations, removeMember, removeRole, unsavedChanges } from './event
     ...[EventSearch, NgTemplateOutlet, RouterLink, Timeline],
   ],
   // Another user may sign in after this one, so the loaded events live as long as the page
-  providers: [Events, EventCalendar, EventFinder],
+  providers: [Events, EventCalendar, EventFinder, EventPeople],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -100,9 +102,11 @@ export class WorkspacePage {
 
   constructor() {
     effect(() => {
-      const id = this.currentId() ?? null;
-      void this.events.open(id);
-      void this.people.open(id);
+      void this.events.open(this.currentId() ?? null);
+    });
+    effect(() => {
+      const event = this.event() ?? null;
+      untracked(() => void this.people.show(event));
     });
     effect(() => {
       if (this.currentId() === undefined) {
@@ -284,38 +288,38 @@ export class WorkspacePage {
   // The members, the applications and the roles
 
   protected readonly memberCommands: MemberCommands = {
-    add: ({ id }) => this.withEvent((eventId) => this.people.add(eventId, id)),
-    assignRoles: ({ id }, roleIds) => this.withEvent((eventId) => this.people.assignRoles(eventId, id, roleIds)),
-    remove: async ({ id, nickname }) => {
-      const eventId = this.currentId();
-      if (!eventId || !(await this.questions.ask(removeMember(nickname)))) {
-        return false;
-      }
-      await this.people.remove(eventId, id);
-      return true;
-    },
+    add: ({ id }) => this.change((eventId) => this.people.add(eventId, id)),
+    assignRoles: ({ id }, roleIds) => this.change((eventId) => this.people.assignRoles(eventId, id, roleIds)),
+    remove: ({ id, nickname }) => this.change((eventId) => this.people.remove(eventId, id), removeMember(nickname)),
   };
 
-  protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<void> =>
-    this.withEvent((eventId) => this.people[decision](eventId, id));
+  protected readonly decide = ({ id }: PendingRegistration, decision: Decision): Promise<ActionResult> =>
+    this.change((eventId) => this.people.decide(eventId, id, decision));
 
   protected readonly roleCommands: RoleCommands = {
-    save: (role, values) => this.withEvent((eventId) => this.people.saveRole(eventId, role?.id ?? null, values)),
-    remove: async ({ id, name }) => {
-      const eventId = this.currentId();
-      if (!eventId || !(await this.questions.ask(removeRole(name)))) {
-        return false;
-      }
-      await this.people.removeRole(eventId, id);
-      return true;
-    },
+    save: (role, values) => this.change((eventId) => this.people.saveRole(eventId, role, values)),
+    remove: ({ id, name }) => this.change((eventId) => this.people.removeRole(eventId, id), removeRole(name)),
   };
 
-  private async withEvent(action: (eventId: string) => Promise<void>): Promise<void> {
+  private async change(
+    action: (eventId: string) => Promise<void>,
+    confirmation?: Question<true>,
+  ): Promise<ActionResult> {
     const eventId = this.currentId();
-    if (eventId) {
-      await action(eventId);
+    if (!eventId || (confirmation && !(await this.questions.ask(confirmation)))) {
+      return { done: false, failure: null };
     }
+    let result: ActionResult = { done: true, failure: null };
+    try {
+      await action(eventId);
+    } catch (error) {
+      result = { done: false, failure: actionRefusalText(error) };
+    }
+    if (this.currentId() === eventId && !this.event()) {
+      // The event is not available any more
+      this.nearestId.set(undefined);
+    }
+    return result;
   }
 
   private focusForm(): void {

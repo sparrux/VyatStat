@@ -2,7 +2,6 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
 
 import { EventsService } from '../../../api';
-import { refusalOf } from '../../../core/api-errors';
 import { Connection } from '../../../core/connection/connection';
 import { EventDetails } from '../domain/event-details';
 import { EventValues, SaveResult } from '../domain/event-values';
@@ -93,7 +92,8 @@ export class Events {
     return this.act(id, this.api.deleteEvent(id));
   }
 
-  private async act(id: string, request: Observable<unknown>): Promise<void> {
+  /** Also for what is done with the people of the event: it changes their number and maybe the rights of the user. */
+  async act(id: string, request: Observable<unknown>): Promise<void> {
     try {
       await firstValueFrom(request);
     } finally {
@@ -118,12 +118,7 @@ export class Events {
   }
 
   private async read(id: string): Promise<EventDetails | null> {
-    try {
-      return detailsOf(await this.connection.insist(() => firstValueFrom(this.api.getEvent(id))));
-    } catch (error) {
-      // Throws again what is not about a request
-      refusalOf(error);
-      return null;
-    }
+    const event = await this.connection.read(() => this.api.getEvent(id));
+    return event ? detailsOf(event) : null;
   }
 }

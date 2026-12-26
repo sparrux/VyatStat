@@ -1,4 +1,5 @@
 <vyat-search-input cdkFocusInitial label="Никнейм" (valueChange)="type($event)" />
+<app-failure [text]="failure()" />
 
 <div class="users">
   @if (users(); as list) {

@@ -30,3 +30,4 @@
 @if (removable()) {
   <button vyatButton type="button" [loading]="busy() === 'remove'" (click)="remove()">Удалить из мероприятия</button>
 }
+<app-failure [text]="failure()" />

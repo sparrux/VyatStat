@@ -38,8 +38,8 @@
               [event]="event()"
               [member]="member"
               [roles]="roles()"
-              [commands]="commands()"
-              (finished)="finish($event, close)"
+              [commands]="cardCommands"
+              (saved)="close()"
             />
           </ng-template>
         </li>
