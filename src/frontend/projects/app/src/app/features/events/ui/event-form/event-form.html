@@ -32,7 +32,12 @@
     </vyat-field>
   </div>
 
-  <vyat-field label="Часовой пояс" hint="Дата и время по часам места" [disabledReason]="reasonOf(form.timeZone)">
+  <vyat-field
+    label="Часовой пояс"
+    hint="Дата и время по часам места"
+    [error]="shownError(form.timeZone)"
+    [disabledReason]="reasonOf(form.timeZone)"
+  >
     <vyat-time-zone-select [at]="zonesAt()" [formField]="form.timeZone" />
   </vyat-field>
 
@@ -44,6 +49,8 @@
       <vyat-segmented [options]="policies" [formField]="form.registrationPolicy" />
     </vyat-field>
   </div>
+
+  <app-failure [text]="failure()" />
 
   <div class="actions">
     <button vyatButton variant="main" [loading]="form().submitting()">Сохранить</button>

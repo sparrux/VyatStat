@@ -103,6 +103,21 @@ describe('EventCalendar', () => {
     expect(calendar.neighbours()).toBeNull();
   });
 
+  it('has the neighbours when the last event of the shown range is gone', async () => {
+    await show(around(now, 3));
+    const { events } = TestBed.inject(SampleState);
+    const gone = calendar.events().filter(({ startsAt, endsAt }) => endsAt > now - 3 * DAY && startsAt < now + 3 * DAY);
+    events.update((all) => all.filter(({ id }) => !gone.some((event) => event.id === id)));
+
+    gone.forEach(({ id }) => {
+      calendar.replace(id, null);
+    });
+    await vi.runAllTimersAsync();
+
+    expect(gone).not.toEqual([]);
+    expect(calendar.neighbours()?.next).not.toBeNull();
+  });
+
   it('offers the current event of the user first', async () => {
     expect((await calendar.findNearest(now))?.id).toBe('forest-camp');
     expect((await calendar.findNearest(now + 4 * DAY))?.id).toBe('winter-hike');

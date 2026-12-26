@@ -46,13 +46,13 @@ describe('Next step of the user', () => {
   });
 
   it('waits for the decision also when the registration is closed', () => {
-    expect(nextStep(event({ ownRegistration: { status: 'pending' } }))).toEqual({ kind: 'waiting' });
+    expect(nextStep(event({ ownRegistration: { id: 'own', status: 'pending' } }))).toEqual({ kind: 'waiting' });
   });
 
   it('lets a rejected user apply again and tells the reason', () => {
     const rejected = event({
       registrationIsOpen: true,
-      ownRegistration: { status: 'rejected', reason: 'byOrganizer' },
+      ownRegistration: { id: 'own', status: 'rejected', reason: 'byOrganizer' },
     });
 
     expect(nextStep(rejected)).toEqual({ kind: 'action', action: 'apply' });

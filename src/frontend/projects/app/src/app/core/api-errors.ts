@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { ErrorResponse } from '../api/model';
 
-const texts: Readonly<Record<string, string>> = {
+const texts: Readonly<Partial<Record<string, string>>> = {
   'Common.Unauthorized': 'Сессия закончилась, войдите ещё раз',
   'Common.Forbidden': 'На это больше нет прав',
   'Common.NotFound': 'Этого больше нет',
@@ -29,8 +29,14 @@ export function isRefusedWith(error: unknown, code: string): boolean {
   return refusal?.code === code || (refusal?.errors ?? []).some((item) => item.code === code);
 }
 
-/** What to show next to the action. `null` without the connection: the message about it is over the page. */
-export function refusalText(error: unknown): string | null {
+/**
+ * What to show next to the action; a feature adds the texts for its own codes. `null` without the connection: the
+ * message about it is over the page.
+ */
+export function refusalText(
+  error: unknown,
+  featureTexts: Readonly<Partial<Record<string, string>>> = {},
+): string | null {
   const refusal = refusalOf(error);
-  return refusal && (texts[refusal.code] ?? OTHER);
+  return refusal && (featureTexts[refusal.code] ?? texts[refusal.code] ?? OTHER);
 }

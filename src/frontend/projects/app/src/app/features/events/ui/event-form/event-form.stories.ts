@@ -17,7 +17,12 @@ const meta: Meta<EventForm> = {
   title: 'Мероприятия/Форма',
   component: EventForm,
   args: {
-    ...{ values: empty, status: null, now: at(13, 12), save: fn(() => Promise.resolve('hike')) },
+    ...{
+      values: empty,
+      status: null,
+      now: at(13, 12),
+      save: fn(() => Promise.resolve({ status: 'saved', id: 'hike' } as const)),
+    },
     ...{ saved: fn(), closed: fn() },
   },
 };
@@ -70,6 +75,42 @@ export const WrongDates: Story = {
 
     await expect(canvas.getByLabelText('Завершение')).toHaveAccessibleDescription('Должно быть позже начала');
     await expect(args.save).not.toHaveBeenCalled();
+  },
+};
+
+export const Refused: Story = {
+  name: 'Сервер отказал',
+  args: {
+    values: filled,
+    save: fn(() => Promise.resolve({ status: 'refused', fields: {}, text: 'На это больше нет прав' } as const)),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(canvas.getByRole('alert')).toHaveTextContent('На это больше нет прав'));
+
+    // The form can be sent again as it is
+    await userEvent.click(canvas.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(args.save).toHaveBeenCalledTimes(2));
+    await expect(args.saved).not.toHaveBeenCalled();
+  },
+};
+
+export const RefusedField: Story = {
+  name: 'Сервер отказал из-за поля',
+  args: {
+    values: filled,
+    save: fn(() =>
+      Promise.resolve({
+        ...{ status: 'refused', text: null },
+        fields: { timeZone: 'Сервер не знает этот часовой пояс' },
+      } as const),
+    ),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(canvas.getByText('Сервер не знает этот часовой пояс')).toBeVisible());
+    await expect(canvas.getByRole('alert')).toBeEmptyDOMElement();
+    await expect(args.saved).not.toHaveBeenCalled();
   },
 };
 

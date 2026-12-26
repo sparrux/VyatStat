@@ -2,6 +2,7 @@ import { HttpBackend } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
 import { noPermissions } from '../domain/roles';
+import { EventCalendar } from './event-calendar';
 import { EventMembers } from './event-members';
 import { Events } from './events';
 import { SampleApi } from './sample-api';
@@ -28,7 +29,7 @@ describe('EventMembers', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date(2027, 5, 15, 12) });
     TestBed.configureTestingModule({
-      providers: [Events, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+      providers: [Events, EventCalendar, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
     });
     people = TestBed.inject(EventMembers);
     events = TestBed.inject(Events);

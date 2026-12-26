@@ -14,6 +14,17 @@ export interface EventValues {
   readonly registrationPolicy: RegistrationPolicy;
 }
 
+/** The id of the saved event, or why the server has not saved it. */
+export type SaveResult =
+  | { readonly status: 'saved'; readonly id: string }
+  | {
+      readonly status: 'refused';
+      /** The errors under the fields. */
+      readonly fields: Partial<Readonly<Record<keyof EventValues, string>>>;
+      /** The error under the button; `null` when the fields or the message about the connection tell everything. */
+      readonly text: string | null;
+    };
+
 export const newEventValues = (range: TimeRange, timeZone = browserTimeZone()): EventValues => ({
   name: '',
   description: '',

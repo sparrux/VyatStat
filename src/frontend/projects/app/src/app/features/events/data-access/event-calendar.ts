@@ -66,6 +66,24 @@ export class EventCalendar {
     }
   }
 
+  /** Shows the event as it is after an action of the user; `null` when it is not available any more. */
+  replace(id: string, event: EventItem | null): void {
+    this.loaded.update((loaded) => {
+      const events = new Map(loaded);
+      if (event && event.status !== 'draft') {
+        events.set(id, event);
+      } else {
+        events.delete(id);
+      }
+      return events;
+    });
+    // The range may have become empty, or its neighbours may be others now
+    const range = this.range();
+    if (range) {
+      void this.show(range);
+    }
+  }
+
   /** The event that goes on now or starts next among those of the user; `null` when there is none. */
   async findNearest(now: number): Promise<EventItem | null> {
     // The list has the drafts and the cancelled events of the user too

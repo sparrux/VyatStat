@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { noConditions, SearchConditions } from '../domain/event-search';
 import { newEventValues } from '../domain/event-values';
 import { DAY } from '../domain/time';
+import { EventCalendar } from './event-calendar';
 import { EventFinder } from './event-finder';
 import { Events } from './events';
 import { SampleApi } from './sample-api';
@@ -25,7 +26,7 @@ describe('EventFinder', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now });
     TestBed.configureTestingModule({
-      providers: [Events, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+      providers: [Events, EventCalendar, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
     });
     finder = TestBed.inject(EventFinder);
   });
@@ -84,10 +85,10 @@ describe('EventFinder', () => {
 
   it('puts a new event first in the order of creation', async () => {
     const values = newEventValues({ from: now + DAY, to: now + 2 * DAY });
-    const id = await settle(TestBed.inject(Events).create({ ...values, name: 'Новый поход' }));
+    const created = await settle(TestBed.inject(Events).create({ ...values, name: 'Новый поход' }));
 
     await search({ involvement: 'member', order: 'created-last' });
-    expect(ids()[0]).toBe(id);
+    expect(created).toEqual({ status: 'saved', id: ids()[0] });
     expect(loaded()[0]?.memberCount).toBe(1);
   });
 

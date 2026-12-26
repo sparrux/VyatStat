@@ -1,12 +1,15 @@
 import {
   EventDetails as ApiEventDetails,
+  EventRequest,
   EventSummary,
   OwnRegistration as ApiOwnRegistration,
 } from '../../../api/model';
 import { EventDetails, OwnRegistration } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
+import { EventValues } from '../domain/event-values';
 
-// The answers of the API become the types of the domain here: the moments are numbers in it.
+// The answers of the API become the types of the domain here, and the form becomes a request. The moments are numbers
+// in the domain.
 
 export const itemOf = ({ id, name, schedule, status, privacy, isMember }: EventSummary): EventItem => ({
   id,
@@ -32,6 +35,15 @@ export function detailsOf(event: ApiEventDetails): EventDetails {
   };
 }
 
-const registrationOf = ({ status, rejectionReason }: ApiOwnRegistration): OwnRegistration =>
+const registrationOf = ({ id, status, rejectionReason }: ApiOwnRegistration): OwnRegistration =>
   // The reason is there whenever the application is rejected
-  status === 'rejected' ? { status, reason: rejectionReason ?? 'byOrganizer' } : { status };
+  status === 'rejected' ? { id, status, reason: rejectionReason ?? 'byOrganizer' } : { id, status };
+
+/** The server finds the moments itself: the dates go as the clocks at the place show them. */
+export const requestOf = (values: EventValues): EventRequest => ({
+  name: values.name.trim(),
+  description: values.description.trim(),
+  schedule: { startsAt: values.startsAt, endsAt: values.endsAt, timeZoneId: values.timeZone },
+  privacy: values.privacy,
+  registrationPolicy: values.registrationPolicy,
+});

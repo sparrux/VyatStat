@@ -149,6 +149,31 @@ describe('WorkspacePage', () => {
       expect(button('Опубликовать')).toBeDefined();
     });
 
+    it('stays with its changes when the server refuses, also on leaving', async () => {
+      await open('/events/meeting');
+      await click(button('Действия мероприятия'));
+      await click(button('Редактировать'));
+      await type('Общий сбор');
+      const refusal = { status: 403, code: 'Events.Event.Forbidden' };
+      TestBed.inject(SampleApi).refusals.push(refusal, refusal);
+
+      await click(button('Сохранить'));
+      await vi.waitFor(() => {
+        expect(page().querySelector('app-event-form [role=alert]')?.textContent).toContain('больше нет прав');
+      });
+
+      const stopped = harness.navigateByUrl('/events/topography');
+      await vi.waitFor(() => {
+        expect(question()).toBe('Сохранить изменения?');
+      });
+      await click(document.querySelector<HTMLElement>('[role=alertdialog] button') ?? page());
+      await stopped;
+
+      expect(address()).toBe('/events/meeting');
+      expect(heading()).toBe('Редактирование');
+      expect(page().querySelector<HTMLInputElement>('app-event-form input')?.value).toBe('Общий сбор');
+    });
+
     it('shows the errors instead of saving', async () => {
       await open('/');
       await click(button('Создать'));
@@ -211,6 +236,31 @@ describe('WorkspacePage', () => {
       await vi.waitFor(() => {
         expect(button('Участвовать')).toBeDefined();
       });
+    });
+
+    it('tells why the server has refused and shows the event as it is now', async () => {
+      await open('/events/topography');
+      TestBed.inject(SampleState).changeEvent('topography', { registrationIsOpen: false });
+      TestBed.inject(SampleApi).refusals.push({ status: 409, code: 'Events.Registration.Closed' });
+
+      await click(button('Участвовать'));
+
+      await vi.waitFor(() => {
+        expect(page().querySelector('.event [role=alert]')?.textContent).toContain('Регистрация уже закрыта');
+      });
+      expect(page().querySelector('.closed')).not.toBeNull();
+    });
+
+    it('stays on the page of an event that has been deleted by someone else', async () => {
+      await open('/events/topography');
+      TestBed.inject(SampleState).events.update((all) => all.filter(({ id }) => id !== 'topography'));
+
+      await click(button('Участвовать'));
+
+      await vi.waitFor(() => {
+        expect(page().textContent).toContain('Мероприятие недоступно');
+      });
+      expect(address()).toBe('/events/topography');
     });
 
     it('does not publish an event that starts in the past', async () => {

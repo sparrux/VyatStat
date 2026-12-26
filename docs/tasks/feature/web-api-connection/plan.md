@@ -18,7 +18,9 @@ without members: this is expected.
 - **The types of the API stay in `data-access`** (`core/auth` for the session): there they become the types of `domain`.
 - **State** is services with signals, without NgRx SignalStore (ADR-015 is updated).
 - **After an action** the page waits for the answer and reads the data again; the button is busy meanwhile. There are no
-  optimistic updates: the server decides about the rights and the statuses.
+  optimistic updates: the server decides about the rights and the statuses. The event is read again after a refusal too,
+  and without an answer the button waits for the connection: only the event itself tells whether the action is done. A
+  form that is not saved is the exception: it stays as it is and can be sent again.
 - **Errors.** A refusal of the server is shown next to the action, its text is chosen by `code`. `vyat-notice` is only
   for problems with the connection: when an update in the background fails, the old data stays and one message is shown
   until the connection is back.
@@ -51,7 +53,7 @@ without members: this is expected.
 
 ## 3. Actions and the form
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** Create, edit, publish, open and close the registration, apply, withdraw, leave, cancel, delete. The dates
   go as the local time with the time zone. Errors of the fields in the form, the others under the button. After an
   action the timeline is up to date too.

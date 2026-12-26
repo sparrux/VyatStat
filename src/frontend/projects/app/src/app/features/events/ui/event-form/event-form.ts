@@ -7,12 +7,23 @@ import {
   linkedSignal,
   model,
   output,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { disabled, FieldTree, form, FormField, FormRoot, submit, validate } from '@angular/forms/signals';
+import {
+  disabled,
+  FieldTree,
+  form,
+  FormField,
+  FormRoot,
+  submit,
+  validate,
+  ValidationError,
+} from '@angular/forms/signals';
 import { Button, Field, Option, Segmented, TextInput, TimeZoneSelect } from '@vyat/ui';
 
+import { Failure } from '../../../../shared/failure';
 import { focusFirstError, shownError } from '../../../../shared/form-errors';
 import { dateTime } from '../../domain/date-text';
 import { EventPrivacy, RegistrationPolicy } from '../../domain/event-details';
@@ -24,6 +35,7 @@ import {
   lockReason,
   nameError,
   rangeOfValues,
+  SaveResult,
   startError,
 } from '../../domain/event-values';
 import { browserTimeZone, toLocalTime } from '../../domain/zoned-time';
@@ -36,7 +48,7 @@ const failed = (message: string | undefined) => (message ? { kind: 'event-rule',
 /** One form for a new event and for an existing one. Its values are outside, the timeline changes the dates too. */
 @Component({
   selector: 'app-event-form',
-  imports: [Button, Field, FormField, FormRoot, Segmented, TextInput, TimeZoneSelect],
+  imports: [Button, Failure, Field, FormField, FormRoot, Segmented, TextInput, TimeZoneSelect],
   templateUrl: './event-form.html',
   styleUrl: './event-form.scss',
 })
@@ -45,8 +57,8 @@ export class EventForm {
   /** The status of the event that is edited; `null` for a new one. */
   readonly status = input.required<EventStatus | null>();
   readonly now = input.required<number>();
-  /** Called only with valid values, returns the id of the event. */
-  readonly save = input.required<(values: EventValues) => Promise<string>>();
+  /** Called only with valid values. */
+  readonly save = input.required<(values: EventValues) => Promise<SaveResult>>();
 
   /** The button has saved the form. */
   readonly saved = output<string>();
@@ -61,6 +73,8 @@ export class EventForm {
     { value: 'auto', label: 'Автоматически' },
   ];
 
+  /** Why the server has not saved the form, when it is not about one field. */
+  protected readonly failure = signal<string | null>(null);
   protected readonly form = form(
     this.values,
     (path) => {
@@ -83,7 +97,15 @@ export class EventForm {
         failed(endError(value(), valueOf(path.startsAt), valueOf(path.timeZone))),
       );
     },
-    { submission: { action: () => this.send(), onInvalid: focusFirstError } },
+    {
+      submission: {
+        action: () =>
+          this.send((id) => {
+            this.saved.emit(id);
+          }),
+        onInvalid: focusFirstError,
+      },
+    },
   );
   protected readonly shownError = shownError;
 
@@ -121,13 +143,16 @@ export class EventForm {
   }
 
   /** Saves the form that is being left, so `saved` is not emitted; `false` when there are errors in it. */
-  submit(): Promise<boolean> {
-    return submit(this.form, {
-      action: async () => {
-        await this.save()(this.values());
-      },
+  async submit(): Promise<boolean> {
+    let saved = false;
+    await submit(this.form, {
+      action: () =>
+        this.send(() => {
+          saved = true;
+        }),
       onInvalid: focusFirstError,
     });
+    return saved;
   }
 
   /** On a phone the field would open the keyboard, so there the heading takes the focus. A locked field cannot take it. */
@@ -153,7 +178,19 @@ export class EventForm {
       : `У вас ${dateTime(time, this.now())}`;
   }
 
-  private async send(): Promise<undefined> {
-    this.saved.emit(await this.save()(this.values()));
+  /** Returns the errors of the fields. The other ones are not errors of the form: it can be sent again as it is. */
+  private async send(done: (id: string) => void): Promise<ValidationError.WithOptionalFieldTree[]> {
+    this.failure.set(null);
+    const result = await this.save()(this.values());
+    if (result.status === 'saved') {
+      done(result.id);
+      return [];
+    }
+    this.failure.set(result.text);
+    const errors = (Object.entries(result.fields) as [keyof EventValues, string][]).map(([name, message]) => ({
+      ...{ kind: 'refused', message, fieldTree: this.form[name] },
+    }));
+    errors.at(0)?.fieldTree().focusBoundControl();
+    return errors;
   }
 }

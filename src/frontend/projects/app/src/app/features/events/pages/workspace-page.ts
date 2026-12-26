@@ -21,11 +21,12 @@ import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
 import { EventFinder } from '../data-access/event-finder';
 import { EventMembers as EventPeople } from '../data-access/event-members';
+import { actionRefusalText } from '../data-access/event-refusals';
 import { Events } from '../data-access/events';
 import { EventAction } from '../domain/event-actions';
 import { EventDetails } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
-import { EventValues } from '../domain/event-values';
+import { EventValues, SaveResult } from '../domain/event-values';
 import { MemberCommands } from '../domain/members';
 import { Decision, PendingRegistration } from '../domain/registrations';
 import { RoleCommands } from '../domain/role-values';
@@ -183,14 +184,9 @@ export class WorkspacePage {
     }
   }
 
-  /** Returns the id of the saved event. */
-  protected readonly save = async (values: EventValues): Promise<string> => {
+  protected readonly save = (values: EventValues): Promise<SaveResult> => {
     const id = this.editor.eventId();
-    if (id === null) {
-      return this.events.create(values);
-    }
-    await this.events.save(id, values);
-    return id;
+    return id === null ? this.events.create(values) : this.events.save(id, values);
   };
 
   protected async showSaved(id: string): Promise<void> {
@@ -231,15 +227,25 @@ export class WorkspacePage {
     }
 
     this.busy.set(action);
-    await this.run(action, event.id);
+    let failure: string | null = null;
+    let done = true;
+    try {
+      await this.run(action, event);
+    } catch (error) {
+      failure = actionRefusalText(error);
+      done = false;
+    }
     if (this.currentId() !== event.id) {
       return;
     }
     this.busy.set(null);
+    this.failure.set(failure);
     if (!this.event()) {
-      // Deleted, or a private one that the user has left
       this.nearestId.set(undefined);
-      await this.router.navigateByUrl('/', { replaceUrl: true });
+      // Deleted, or a private one that the user has left. After a refusal the page tells that it is not available
+      if (done) {
+        await this.router.navigateByUrl('/', { replaceUrl: true });
+      }
     }
     this.afterRender(() => {
       // The button of the action may have disappeared together with the focus
@@ -249,7 +255,7 @@ export class WorkspacePage {
     });
   }
 
-  private run(action: Exclude<EventAction, 'edit'>, id: string): Promise<void> {
+  private run(action: Exclude<EventAction, 'edit'>, { id, ownRegistration }: EventDetails): Promise<void> {
     switch (action) {
       case 'publish':
         return this.events.publish(id);
@@ -260,7 +266,7 @@ export class WorkspacePage {
       case 'apply':
         return this.events.apply(id);
       case 'withdraw':
-        return this.events.withdraw(id);
+        return ownRegistration ? this.events.withdraw(id, ownRegistration.id) : Promise.resolve();
       case 'leave':
         return this.events.leave(id);
       case 'cancel':

@@ -1,27 +1,24 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 
 import { EventsService } from '../../../api';
 import { refusalOf } from '../../../core/api-errors';
-import { Session } from '../../../core/auth/session';
 import { Connection } from '../../../core/connection/connection';
 import { EventDetails } from '../domain/event-details';
-import { EventValues, rangeOfValues } from '../domain/event-values';
-import { detailsOf } from './event-mapping';
-import { accessOf, SampleEvent } from './sample-events';
-import { SampleState } from './sample-state';
+import { EventValues, SaveResult } from '../domain/event-values';
+import { EventCalendar } from './event-calendar';
+import { detailsOf, requestOf } from './event-mapping';
+import { saveRefusal } from './event-refusals';
 
 /**
- * The selected event and everything the user does with an event. The actions change only the sample data until they are
- * connected to the API (#68, stage 3).
+ * The selected event and everything the user does with an event. An action ends when the event has been read again, also
+ * after a refusal: its cause is a change that the page has not seen yet. The refusal is thrown.
  */
 @Injectable()
 export class Events {
-  private readonly session = inject(Session);
-  private readonly state = inject(SampleState);
-  private readonly events = this.state.events;
   private readonly api = inject(EventsService);
   private readonly connection = inject(Connection);
+  private readonly calendar = inject(EventCalendar);
 
   private openedId: string | null = null;
   private opened: Promise<void> = Promise.resolve();
@@ -35,86 +32,85 @@ export class Events {
     if (id !== this.openedId) {
       this.openedId = id;
       this.answer.set(null);
-      this.opened = this.reload();
+      this.opened = id === null ? Promise.resolve() : this.load(id).then(() => undefined);
     }
     return this.opened;
   }
 
-  /** Creates a draft and returns its id. */
-  async create(values: EventValues): Promise<string> {
-    await this.state.answer();
-    const id = crypto.randomUUID();
-    const draft: SampleEvent = {
-      ...infoOf(values),
-      id,
-      createdAt: Date.now(),
-      status: 'draft',
-      participates: true,
-      registrationIsOpen: false,
-      creator: this.session.user()?.nickname ?? '',
-      access: accessOf.creator,
-      ownRegistration: null,
-    };
-    this.events.update((events) => [...events, draft]);
-    return id;
+  /** Creates a draft. */
+  async create(values: EventValues): Promise<SaveResult> {
+    try {
+      const { id } = await firstValueFrom(this.api.createEvent(requestOf(values)));
+      return { status: 'saved', id };
+    } catch (error) {
+      return saveRefusal(error);
+    }
   }
 
-  save(id: string, values: EventValues): Promise<void> {
-    return this.change(id, infoOf(values));
+  /** After a refusal the event is not read again: the form with the changes of the user has to stay. */
+  async save(id: string, values: EventValues): Promise<SaveResult> {
+    try {
+      await firstValueFrom(this.api.updateEvent(id, requestOf(values)));
+    } catch (error) {
+      return saveRefusal(error);
+    }
+    await this.refresh(id);
+    return { status: 'saved', id };
   }
 
   publish(id: string): Promise<void> {
-    return this.change(id, { status: 'published' });
+    return this.act(id, this.api.publishEvent(id));
   }
 
   openRegistration(id: string): Promise<void> {
-    return this.change(id, { registrationIsOpen: true });
+    return this.act(id, this.api.openRegistration(id));
   }
 
   closeRegistration(id: string): Promise<void> {
-    return this.change(id, { registrationIsOpen: false });
+    return this.act(id, this.api.closeRegistration(id));
   }
 
-  async apply(id: string): Promise<void> {
-    if (this.selected()?.registrationPolicy !== 'auto') {
-      await this.change(id, { ownRegistration: { status: 'pending' } });
-      return;
+  apply(id: string): Promise<void> {
+    return this.act(id, this.api.submitRegistration(id));
+  }
+
+  withdraw(id: string, registrationId: string): Promise<void> {
+    return this.act(id, this.api.cancelRegistration(id, registrationId));
+  }
+
+  leave(id: string): Promise<void> {
+    return this.act(id, this.api.leaveEvent(id));
+  }
+
+  cancel(id: string): Promise<void> {
+    return this.act(id, this.api.cancelEvent(id));
+  }
+
+  delete(id: string): Promise<void> {
+    return this.act(id, this.api.deleteEvent(id));
+  }
+
+  private async act(id: string, request: Observable<unknown>): Promise<void> {
+    try {
+      await firstValueFrom(request);
+    } finally {
+      // Without an answer it is not known whether the action is done, so this waits for the connection
+      await this.refresh(id);
     }
-    await this.change(id, { participates: true, ownRegistration: { status: 'approved' } });
-    this.state.admitSelf(id);
-    await this.reload();
   }
 
-  withdraw(id: string): Promise<void> {
-    return this.change(id, { ownRegistration: { status: 'cancelled' } });
+  /** The timeline has to know about the change even when another event is opened meanwhile. */
+  private async refresh(id: string): Promise<void> {
+    this.calendar.replace(id, await this.load(id));
   }
 
-  async leave(id: string): Promise<void> {
-    await this.change(id, { participates: false, access: accessOf.guest });
-    this.state.removeSelf(id);
-  }
-
-  async cancel(id: string): Promise<void> {
-    await this.change(id, { status: 'cancelled', registrationIsOpen: false });
-    this.state.reject(id, 'eventCancelled');
-  }
-
-  async delete(id: string): Promise<void> {
-    await this.state.answer();
-    this.events.update((events) => events.filter((event) => event.id !== id));
-    await this.reload();
-  }
-
-  private async reload(): Promise<void> {
-    const id = this.openedId;
-    if (id === null) {
-      return;
-    }
+  private async load(id: string): Promise<EventDetails | null> {
     const event = await this.read(id);
     // Another event may have been opened meanwhile
     if (this.openedId === id) {
       this.answer.set({ event });
     }
+    return event;
   }
 
   private async read(id: string): Promise<EventDetails | null> {
@@ -126,27 +122,4 @@ export class Events {
       return null;
     }
   }
-
-  private async change(id: string, changes: Partial<EventDetails>): Promise<void> {
-    await this.state.answer();
-    this.state.changeEvent(id, changes);
-    await this.reload();
-  }
-}
-
-function infoOf(values: EventValues) {
-  const range = rangeOfValues(values);
-  if (!range) {
-    throw new Error('The dates of the event are not valid');
-  }
-  const { name, description, timeZone, privacy, registrationPolicy } = values;
-  return {
-    name: name.trim(),
-    description: description.trim(),
-    startsAt: range.from,
-    endsAt: range.to,
-    timeZone,
-    isPrivate: privacy === 'private',
-    registrationPolicy,
-  };
 }

@@ -108,7 +108,7 @@ export function createSampleEvents(now: number): readonly SampleEvent[] {
     near('meeting', 'Собрание организаторов', [1, 13], [1, 14], { ...own, isPrivate: true }),
     near('first-aid', 'Первая помощь: практика', [3, 10], [3, 16], {
       registrationIsOpen: true,
-      ownRegistration: { status: 'pending' },
+      ownRegistration: { id: 'own', status: 'pending' },
     }),
     near('winter-hike', 'Зимний поход', [5, 9], [7, 18], {
       participates: true,
@@ -122,11 +122,11 @@ export function createSampleEvents(now: number): readonly SampleEvent[] {
     }),
     near('ice-climbing', 'Ледолазание', [9, 10], [10, 18], {
       status: 'cancelled',
-      ownRegistration: { status: 'rejected', reason: 'eventCancelled' },
+      ownRegistration: { id: 'own', status: 'rejected', reason: 'eventCancelled' },
     }),
     near('ropes', 'Техника вязки узлов', [11, 18], [11, 20], {
       registrationIsOpen: true,
-      ownRegistration: { status: 'rejected', reason: 'byOrganizer' },
+      ownRegistration: { id: 'own', status: 'rejected', reason: 'byOrganizer' },
     }),
     near('equipment', 'День снаряжения', [13, 10], [13, 14]),
     near('rafting', 'Большой сплав', [14, 9], [16, 18], { ...own, registrationIsOpen: true }),

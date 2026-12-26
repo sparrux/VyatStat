@@ -2,16 +2,19 @@ import { HttpBackend, HttpErrorResponse, HttpEvent, HttpRequest, HttpResponse } 
 import { inject, Injectable } from '@angular/core';
 import { asapScheduler, delay, Observable, of, switchMap, throwError } from 'rxjs';
 
-import { EventDetails as ApiEventDetails, EventSummary } from '../../../api/model';
-import { SampleEvent } from './sample-events';
+import { ErrorResponse, EventDetails as ApiEventDetails, EventRequest, EventSummary } from '../../../api/model';
+import { toMoment } from '../domain/zoned-time';
+import { accessOf, SampleEvent, USER } from './sample-events';
 import { SampleState } from './sample-state';
 
-/** The server of the tests: answers the readings of the events from the sample data. */
+/** The server of the tests: reads and changes the events of the sample data. */
 @Injectable()
 export class SampleApi extends HttpBackend {
   private readonly state = inject(SampleState);
 
   readonly requests: string[] = [];
+  /** The errors for the next requests that are not readings: a refusal with this body or, with `null`, no answer. */
+  readonly refusals: (Partial<ErrorResponse> | null)[] = [];
 
   handle(request: HttpRequest<unknown>): Observable<HttpEvent<unknown>> {
     this.requests.push(request.urlWithParams);
@@ -24,19 +27,83 @@ export class SampleApi extends HttpBackend {
     );
   }
 
-  private answer({ method, url, params }: HttpRequest<unknown>): HttpResponse<unknown> | HttpErrorResponse {
+  private answer({ method, url, params, body }: HttpRequest<unknown>): HttpResponse<unknown> | HttpErrorResponse {
     if (method === 'GET' && url === '/api/events') {
       return new HttpResponse({ body: this.list((name) => params.get(name)) });
     }
-    const id = /^\/api\/events\/([^/]+)$/.exec(url)?.[1];
-    if (method !== 'GET' || id === undefined) {
-      throw new Error(`Unexpected request ${method} ${url}`);
+    if (method === 'GET' && url === '/api/auth/antiforgery') {
+      return new HttpResponse({ status: 204 });
     }
+    const refusal = method === 'GET' ? undefined : this.refusals.shift();
+    if (refusal !== undefined) {
+      return new HttpErrorResponse({ status: refusal?.status, error: refusal });
+    }
+    if (method === 'POST' && url === '/api/events') {
+      const id = crypto.randomUUID();
+      this.create(id, body as EventRequest);
+      return new HttpResponse({ status: 201, body: { id } });
+    }
+    const [, id, action = ''] = /^\/api\/events\/([^/]+)(?:\/(.+))?$/.exec(url) ?? [];
     const event = this.state.events().find((item) => item.id === id);
     if (!event) {
       return new HttpErrorResponse({ status: 404, error: { status: 404, code: 'Events.Event.NotFound' } });
     }
-    return new HttpResponse({ body: detailsOf(event) });
+    if (method === 'GET' && !action) {
+      return new HttpResponse({ body: detailsOf(event) });
+    }
+    this.change(event, `${method} ${action}`.trim(), body as EventRequest);
+    return new HttpResponse({ status: 204 });
+  }
+
+  private create(id: string, request: EventRequest): void {
+    const draft: SampleEvent = {
+      ...infoOf(request),
+      ...{ id, createdAt: Date.now(), status: 'draft', participates: true, registrationIsOpen: false },
+      ...{ creator: USER, access: accessOf.creator, ownRegistration: null },
+    };
+    this.state.events.update((events) => [...events, draft]);
+  }
+
+  private change(event: SampleEvent, action: string, request: EventRequest): void {
+    const { id } = event;
+    switch (action) {
+      case 'PUT':
+        this.state.changeEvent(id, infoOf(request));
+        break;
+      case 'DELETE':
+        this.state.events.update((events) => events.filter((item) => item.id !== id));
+        break;
+      case 'POST publish':
+        this.state.changeEvent(id, { status: 'published' });
+        break;
+      case 'POST cancel':
+        this.state.changeEvent(id, { status: 'cancelled', registrationIsOpen: false });
+        this.state.reject(id, 'eventCancelled');
+        break;
+      case 'POST registration/open':
+        this.state.changeEvent(id, { registrationIsOpen: true });
+        break;
+      case 'POST registration/close':
+        this.state.changeEvent(id, { registrationIsOpen: false });
+        break;
+      case 'POST registrations':
+        if (event.registrationPolicy === 'auto') {
+          this.state.changeEvent(id, { participates: true, ownRegistration: { id: 'own', status: 'approved' } });
+          this.state.admitSelf(id);
+        } else {
+          this.state.changeEvent(id, { ownRegistration: { id: 'own', status: 'pending' } });
+        }
+        break;
+      case 'POST registrations/own/cancel':
+        this.state.changeEvent(id, { ownRegistration: { id: 'own', status: 'cancelled' } });
+        break;
+      case 'POST leave':
+        this.state.changeEvent(id, { participates: false, access: accessOf.guest });
+        this.state.removeSelf(id);
+        break;
+      default:
+        throw new Error(`Unexpected request ${action}`);
+    }
   }
 
   private list(param: (name: string) => string | null) {
@@ -58,6 +125,13 @@ export class SampleApi extends HttpBackend {
     };
   }
 }
+
+const infoOf = ({ name, description, schedule, privacy, registrationPolicy }: EventRequest) => ({
+  ...{ name, description: description ?? '', timeZone: schedule.timeZoneId, registrationPolicy },
+  startsAt: toMoment(schedule.startsAt, schedule.timeZoneId) ?? 0,
+  endsAt: toMoment(schedule.endsAt, schedule.timeZoneId) ?? 0,
+  isPrivate: privacy === 'private',
+});
 
 const isoOf = (time: number) => new Date(time).toISOString();
 
@@ -83,7 +157,7 @@ const detailsOf = (event: SampleEvent): ApiEventDetails => {
     creatorNickname: event.creator,
     access: { ...event.access, isMember: event.participates },
     ownRegistration: own && {
-      id: `own-${id}`,
+      id: own.id,
       status: own.status,
       createdAt,
       resolvedAt: own.status === 'pending' ? null : createdAt,
