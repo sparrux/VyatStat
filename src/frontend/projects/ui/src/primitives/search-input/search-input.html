@@ -5,11 +5,11 @@
   type="search"
   autocomplete="off"
   [attr.aria-label]="label()"
-  [placeholder]="label()"
+  [placeholder]="placeholder() ?? label()"
   [value]="value()"
   (input)="value.set(control.element.value)"
 />
-@if (value()) {
+@if (value() || clearable()) {
   <button
     vyatButton
     type="button"
@@ -17,7 +17,7 @@
     size="small"
     round
     aria-label="Очистить"
-    (click)="value.set(''); control.element.focus()"
+    (click)="value.set(''); cleared.emit(); control.element.focus()"
   >
     <vyat-icon name="close" />
   </button>
