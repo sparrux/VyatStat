@@ -26,7 +26,7 @@ sealed class RegisterUserCommandHandler(
 
         // An empty email from a form field means no email.
         var email = string.IsNullOrEmpty(command.Email) ? null : command.Email;
-        var user = new NewUser(command.Login, command.Nickname, email);
+        var user = new NewUser(command.Login, email);
         var created = await accounts.Create(user, command.Password, cancellationToken);
 
         if (!created.IsError)

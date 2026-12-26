@@ -134,7 +134,6 @@ namespace VyatStat.Identity.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("VyatStat.Identity.Domain.Invites.RegistrationInvite", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -188,7 +187,6 @@ namespace VyatStat.Identity.Infrastructure.Persistence.Migrations
                         .HasColumnName("lockout_end");
 
                     b.Property<string>("Nickname")
-                        .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)")
                         .HasColumnName("nickname");

@@ -8,7 +8,6 @@ public sealed class RegisterUserCommandValidatorTests
         InviteCode: "code",
         Login: "tester_1",
         Password: "Secret1!",
-        Nickname: "Тестер Ёж",
         Email: null);
 
     readonly RegisterUserCommandValidator _validator = new();
@@ -131,43 +130,6 @@ public sealed class RegisterUserCommandValidatorTests
 
         // Then
         result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe("Identity.Password.TooLong");
-    }
-
-    [Theory]
-    [InlineData("", "Identity.Nickname.Required")]
-    [InlineData("a", "Identity.Nickname.TooShort")]
-    [InlineData("1234567890123456789012345", "Identity.Nickname.TooLong")]
-    [InlineData("Ёж 🦔", "Identity.Nickname.InvalidCharacters")]
-    [InlineData("Ёж★", "Identity.Nickname.InvalidCharacters")]
-    [InlineData(" Ёж", "Identity.Nickname.ExtraSpaces")]
-    [InlineData("Ёж ", "Identity.Nickname.ExtraSpaces")]
-    [InlineData("Ёж  Ёж", "Identity.Nickname.ExtraSpaces")]
-    public void InvalidNickname_Validating_ReturnsNicknameError(string nickname, string code)
-    {
-        // Given
-        var command = _valid with { Nickname = nickname };
-
-        // When
-        var result = _validator.Validate(command);
-
-        // Then
-        result.Errors.ShouldHaveSingleItem().ErrorCode.ShouldBe(code);
-    }
-
-    [Theory]
-    [InlineData("Ёж")]
-    [InlineData("Ivan_Petrov-2.0")]
-    [InlineData("Иван Петров")]
-    public void NicknameWithAllowedCharacters_Validating_HasNoErrors(string nickname)
-    {
-        // Given
-        var command = _valid with { Nickname = nickname };
-
-        // When
-        var result = _validator.Validate(command);
-
-        // Then
-        result.Errors.ShouldBeEmpty();
     }
 
     [Fact]

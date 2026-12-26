@@ -18,6 +18,7 @@ static class UsersEndpoint
     public static void Map(RouteGroupBuilder users)
     {
         users.MapGet("/", GetUsers)
+            .AddEndpointFilter<NicknameFilter>()
             .WithName("GetUsers")
             .WithSummary("Finds users by a part of the nickname");
 
@@ -27,7 +28,7 @@ static class UsersEndpoint
 
         users.MapPut("/me", UpdateCurrentUser)
             .WithName("UpdateCurrentUser")
-            .WithSummary("Changes the nickname of the signed-in user");
+            .WithSummary("Gives or changes the nickname of the signed-in user");
 
         users.MapPost("/me/change-password", ChangePassword)
             .WithName("ChangePassword")

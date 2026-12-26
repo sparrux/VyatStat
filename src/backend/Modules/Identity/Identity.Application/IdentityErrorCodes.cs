@@ -46,6 +46,9 @@ static class IdentityErrorCodes
         public const string TooLong = "Identity.Nickname.TooLong";
         public const string InvalidCharacters = "Identity.Nickname.InvalidCharacters";
         public const string ExtraSpaces = "Identity.Nickname.ExtraSpaces";
+
+        // 403
+        public const string NotGiven = "Identity.Nickname.NotGiven";
     }
 
     public static class Email

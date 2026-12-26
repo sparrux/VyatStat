@@ -56,7 +56,10 @@ var api = app.MapGroup("/api")
     .AddEndpointFilter<AntiforgeryFilter>();
 
 api.MapIdentityEndpoints();
-api.MapEventsEndpoints();
+// Events show the nicknames of users, so a user without one has no access to them.
+api.MapGroup("")
+    .AddEndpointFilter<NicknameFilter>()
+    .MapEventsEndpoints();
 
 await app.RunAsync();
 

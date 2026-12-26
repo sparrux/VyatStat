@@ -213,7 +213,7 @@
         "tags": [
           "Identity"
         ],
-        "summary": "Changes the nickname of the signed-in user",
+        "summary": "Gives or changes the nickname of the signed-in user",
         "operationId": "UpdateCurrentUser",
         "requestBody": {
           "content": {
@@ -2161,7 +2161,6 @@
           "inviteCode",
           "login",
           "password",
-          "nickname",
           "email"
         ],
         "type": "object",
@@ -2173,9 +2172,6 @@
             "type": "string"
           },
           "password": {
-            "type": "string"
-          },
-          "nickname": {
             "type": "string"
           },
           "email": {
@@ -2430,7 +2426,10 @@
             "type": "string"
           },
           "nickname": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "email": {
             "type": [

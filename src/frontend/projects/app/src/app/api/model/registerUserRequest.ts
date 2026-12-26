@@ -9,7 +9,6 @@ export interface RegisterUserRequest {
   inviteCode: string;
   login: string;
   password: string;
-  nickname: string;
   /** @nullable */
   email: string | null;
 }

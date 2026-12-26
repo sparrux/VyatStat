@@ -12,9 +12,9 @@ sealed class UserDirectory(IdentityModuleDbContext context, IUserAccounts accoun
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken) =>
         await context.Users
-            .Where(user => userIds.Contains(user.Id))
+            .Where(user => userIds.Contains(user.Id) && user.Nickname != null)
             .Select(user => new { user.Id, user.Nickname })
-            .ToDictionaryAsync(user => user.Id, user => user.Nickname, cancellationToken);
+            .ToDictionaryAsync(user => user.Id, user => user.Nickname!, cancellationToken);
 
     public async Task<PagedResult<DirectoryUser>> Find(
         string? search,
