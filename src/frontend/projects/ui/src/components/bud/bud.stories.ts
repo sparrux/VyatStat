@@ -264,7 +264,7 @@ export const PageInSection: Story = {
     // One step at a time: the section, then the list
     await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
     await opened('Роли и права');
-    await expect(screen.getByRole('button', { name: 'Организатор' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Организатор' })).toBeVisible());
     await userEvent.click(screen.getByRole('button', { name: 'Назад' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Роли и права' })).toHaveFocus());
   },
