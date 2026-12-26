@@ -1,4 +1,4 @@
-import { booleanAttribute, Component, input, model, output, signal } from '@angular/core';
+import { booleanAttribute, Component, input, model, output, signal, viewChild } from '@angular/core';
 
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
@@ -18,4 +18,11 @@ export class PasswordInput {
   readonly touch = output();
 
   protected readonly shown = signal(false);
+
+  private readonly control = viewChild.required<TextInput>('control');
+
+  /** A form calls it to show the field with an error. */
+  focus(options?: FocusOptions): void {
+    this.control().element.focus(options);
+  }
 }

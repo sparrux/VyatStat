@@ -1,0 +1,22 @@
+<form vyatCard heading="Вход" [formRoot]="form">
+  <vyat-field label="Логин" [error]="shownError(form.login)">
+    <input vyatInput autocomplete="username" autocapitalize="none" spellcheck="false" [formField]="form.login" />
+  </vyat-field>
+  <vyat-field label="Пароль" [error]="shownError(form.password)">
+    <vyat-password-input [formField]="form.password" />
+  </vyat-field>
+
+  <div role="alert">
+    @if (refused()) {
+      <div class="failure">
+        <div>
+          <p>Неверный логин или пароль</p>
+          <p>Если вы уверены, что всё верно, попробуйте через 30 минут</p>
+        </div>
+      </div>
+    }
+  </div>
+
+  <button vyatButton variant="main" [loading]="form().submitting()">Войти</button>
+  <p class="note">Забыли пароль? Обратитесь к организатору</p>
+</form>

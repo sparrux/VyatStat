@@ -8,18 +8,25 @@
   font-size: var(--font-size-small);
 }
 
+// The place of one line is always kept: an error appears under the control and does not move what is below
 .note {
   --icon-size: 1rem;
 
-  display: flex;
-  gap: var(--space-1);
+  min-block-size: calc(1em * var(--line-height-body));
   color: var(--color-text-secondary);
   font-size: var(--font-size-caption);
   font-weight: var(--font-weight-regular);
+}
 
-  &:empty {
-    display: none;
-  }
+.message {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.text {
+  display: flex;
+  gap: var(--space-1);
+  min-block-size: 0;
 
   vyat-icon {
     margin-block-start: 0.1rem;
@@ -28,4 +35,20 @@
 
 .error {
   color: var(--color-danger);
+
+  // A longer error takes its other lines smoothly
+  .message {
+    animation: vyat-field-error var(--duration-fast) ease-out;
+  }
+
+  .text {
+    overflow: hidden;
+  }
+}
+
+@keyframes vyat-field-error {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
 }

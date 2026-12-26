@@ -46,3 +46,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/ui-components`](feature/ui-components/) | #31 | Done |
 | [`feature/ui-bud`](feature/ui-bud/) | #64 | Done |
 | [`feature/web-app-shell`](feature/web-app-shell/) | #32 | Done |
+| [`feature/web-sign-in`](feature/web-sign-in/) | #33 | Done |

@@ -2,9 +2,13 @@
 <ng-content />
 <div class="note" aria-live="polite" [class.error]="invalid()" [id]="noteId">
   @if (disabledReason(); as reason) {
-    <vyat-icon name="lock" />{{ reason }}
-  } @else if (error()) {
-    <vyat-icon name="warning" />{{ error() }}
+    <div class="message">
+      <div class="text"><vyat-icon name="lock" />{{ reason }}</div>
+    </div>
+  } @else if (error(); as text) {
+    <div class="message">
+      <div class="text"><vyat-icon name="warning" />{{ text }}</div>
+    </div>
   } @else {
     {{ hint() }}
   }

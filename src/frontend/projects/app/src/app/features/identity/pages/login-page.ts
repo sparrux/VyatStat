@@ -1,15 +1,43 @@
-import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Button, Card } from '@vyat/ui';
+import { Component, inject, input, signal } from '@angular/core';
+import { form, FormField, FormRoot } from '@angular/forms/signals';
+import { Router } from '@angular/router';
+import { Button, Card, Field, PasswordInput, TextInput } from '@vyat/ui';
+
+import { Session } from '../../../core/auth/session';
+import { filledIn, focusFirstError, shownError } from '../../../core/auth/user-rules';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Button, Card, RouterLink],
-  template: `
-    <section vyatCard heading="Вход">
-      <p>Здесь будут логин и пароль.</p>
-      <a vyatButton variant="main" routerLink="/">Войти</a>
-    </section>
-  `,
+  imports: [Button, Card, Field, FormField, FormRoot, PasswordInput, TextInput],
+  templateUrl: './login-page.html',
+  styleUrl: './user-form.scss',
 })
-export class LoginPage {}
+export class LoginPage {
+  /** The page the user wanted to open before the sign-in, from the address. */
+  readonly returnUrl = input<string>();
+
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
+
+  // Not an error of the form: the same login and password can be sent again, for example when the lock is over
+  protected readonly refused = signal(false);
+  protected readonly form = form(
+    signal({ login: '', password: '' }),
+    (path) => {
+      filledIn(path.login, 'Введите логин');
+      filledIn(path.password, 'Введите пароль');
+    },
+    { submission: { action: () => this.logIn(), onInvalid: focusFirstError } },
+  );
+  protected readonly shownError = shownError;
+
+  private async logIn(): Promise<undefined> {
+    this.refused.set(false);
+    const { login, password } = this.form().value();
+    if ((await this.session.logIn(login.trim(), password)) === 'refused') {
+      this.refused.set(true);
+      return;
+    }
+    await this.router.navigateByUrl(this.returnUrl() ?? '/');
+  }
+}

@@ -49,7 +49,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml down --volumes
 
 ## Обслуживание
 
-Новый код приглашения:
+Новая ссылка-приглашение (старая перестаёт действовать; `show` вместо `generate` покажет текущую). Адрес сайта в ней — `SITE_ADDRESS`:
 
 ```bash
 docker compose exec api dotnet Api.dll invite-code generate

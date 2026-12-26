@@ -1,9 +1,9 @@
-<vyat-bud label="Меню пользователя" [heading]="user.nickname" [details]="user.login">
-  <vyat-bud-item icon="user" label="Профиль" [section]="profile" />
-  <vyat-bud-item icon="theme" keepOpen [label]="otherTheme().label" (chosen)="switchTheme()" />
-  <vyat-bud-item icon="exit" label="Выйти" separated (chosen)="logOut()" />
-</vyat-bud>
+@if (user(); as user) {
+  <vyat-bud label="Меню пользователя" [heading]="user.nickname ?? user.login" [details]="user.login">
+    <vyat-bud-item icon="user" label="Профиль" [section]="profile" />
+    <vyat-bud-item icon="theme" keepOpen [label]="otherTheme().label" (chosen)="switchTheme()" />
+    <vyat-bud-item icon="exit" label="Выйти" separated (chosen)="logOut()" />
+  </vyat-bud>
 
-<ng-template #profile>
-  <p>Здесь будут логин, никнейм и смена пароля.</p>
-</ng-template>
+  <ng-template #profile><app-profile [user]="user" /></ng-template>
+}

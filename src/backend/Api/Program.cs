@@ -33,7 +33,7 @@ var app = builder.Build();
 
 if (InviteCodeCli.IsInvoked(args))
 {
-    return await InviteCodeCli.Run(app.Services, args);
+    return await InviteCodeCli.Run(app.Services, args, Console.Out);
 }
 
 app.UseKernelApi();
