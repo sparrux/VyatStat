@@ -45,3 +45,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/ui-themes`](feature/ui-themes/) | #30 | Done |
 | [`feature/ui-components`](feature/ui-components/) | #31 | Done |
 | [`feature/ui-bud`](feature/ui-bud/) | #64 | Done |
+| [`feature/web-app-shell`](feature/web-app-shell/) | #32 | Done |
