@@ -14,10 +14,13 @@ describe('Pages of the user', () => {
     harness = await RouterTestingHarness.create(url);
   };
   const address = () => TestBed.inject(Location).path();
-  const arrivesAt = (url: string) =>
-    vi.waitFor(() => {
+  const arrivesAt = async (url: string) => {
+    await vi.waitFor(() => {
       expect(address()).toBe(url);
     });
+    // The address changes before the page is drawn
+    await harness.fixture.whenStable();
+  };
   const texts = (selector: string) =>
     [...document.querySelectorAll(selector)].map((element) => element.textContent.trim());
   const find = (selector: string, name: string) => {

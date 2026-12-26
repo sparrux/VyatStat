@@ -1,17 +1,30 @@
 <vyat-search-input class="search" />
 
-<section vyatCard class="timeline" heading="Таймлайн">
-  <nav aria-label="Примеры мероприятий">
-    @for (item of events; track item.id) {
-      <a vyatButton size="small" [routerLink]="['/events', item.id]">{{ item.title }}</a>
-    }
-  </nav>
+<section vyatCard class="timeline" aria-label="Таймлайн">
+  <app-timeline
+    [events]="calendar.events()"
+    [now]="now()"
+    [selected]="event() ?? null"
+    [loading]="calendar.loading()"
+    [neighbours]="calendar.neighbours()"
+    [(form)]="form"
+    (eventSelect)="select($event)"
+    (create)="create($event)"
+    (rangeChange)="calendar.show($event)"
+  />
 </section>
 
-@if (event(); as event) {
+@if (form()) {
+  <section vyatCard class="new-event">
+    <h1>Новое мероприятие</h1>
+    <p class="dates">{{ dates() }}</p>
+    <p>Полосу мероприятия и её края можно перетаскивать на таймлайне. Здесь будет форма.</p>
+    <button vyatButton type="button" (click)="form.set(null)">Отмена</button>
+  </section>
+} @else if (event(); as event) {
   <article #information vyatCard class="information">
-    <h1>{{ event.title }}</h1>
-    <p class="dates">{{ event.dates }}</p>
+    <h1>{{ event.name }}</h1>
+    <p class="dates">{{ dates() }}</p>
     @if (wide()) {
       <ng-container [ngTemplateOutlet]="description" />
     } @else {
@@ -38,7 +51,7 @@
       heading="Ближайших мероприятий нет"
       text="Выберите мероприятие на таймлайне, найдите его в поиске или создайте своё"
     >
-      <button vyatButton type="button" variant="main">Создать мероприятие</button>
+      <button vyatButton type="button" variant="main" (click)="createTomorrow()">Создать мероприятие</button>
     </vyat-empty-state>
   </section>
 }

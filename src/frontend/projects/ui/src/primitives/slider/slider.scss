@@ -1,0 +1,66 @@
+@use '../../styles/mixins';
+
+$thumb: 1.25rem;
+
+@mixin track {
+  block-size: 0.5rem;
+  background: var(--color-surface-pressed);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-pressed);
+
+  @media (prefers-contrast: more) {
+    outline: 1px solid var(--color-outline);
+  }
+}
+
+@mixin thumb {
+  box-sizing: border-box;
+  inline-size: $thumb;
+  block-size: $thumb;
+  background: var(--color-surface-raised);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: var(--shadow-raised-small);
+}
+
+:host {
+  appearance: none;
+  inline-size: 8rem;
+  min-inline-size: 0;
+  block-size: var(--size-control-small);
+  margin: 0;
+  background: none;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+
+  // The browsers drop a rule with a selector they do not know, so these cannot be joined
+  &::-webkit-slider-runnable-track {
+    @include track;
+  }
+
+  &::-moz-range-track {
+    @include track;
+  }
+
+  &::-webkit-slider-thumb {
+    @include thumb;
+
+    appearance: none;
+    margin-block-start: -0.375rem;
+  }
+
+  &::-moz-range-thumb {
+    @include thumb;
+  }
+}
+
+// The system draws the control itself in the high contrast mode
+@media (forced-colors: active) {
+  :host {
+    appearance: auto;
+
+    &::-webkit-slider-thumb {
+      appearance: auto;
+    }
+  }
+}

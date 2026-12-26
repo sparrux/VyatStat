@@ -53,10 +53,10 @@ describe('Pages', () => {
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 
-  it('shows the workspace without an event', async () => {
+  it('shows the nearest event of the user', async () => {
     await open('/');
 
-    expect(page().textContent).toContain('Ближайших мероприятий нет');
+    expect(heading()).toBe('Лесной лагерь');
     expect(page().querySelector('app-user-button')).not.toBeNull();
   });
 
@@ -64,6 +64,17 @@ describe('Pages', () => {
     await open('/events/forest-camp');
 
     expect(heading()).toBe('Лесной лагерь');
+  });
+
+  it('offers to create an event when there is nothing to show', async () => {
+    await open('/events/unknown');
+    expect(page().textContent).toContain('Ближайших мероприятий нет');
+
+    await click(button('Создать мероприятие'));
+    expect(heading()).toBe('Новое мероприятие');
+
+    await click(button('Отмена'));
+    expect(page().textContent).toContain('Ближайших мероприятий нет');
   });
 
   it('keeps the page when another event is selected', async () => {
@@ -112,6 +123,14 @@ describe('Pages', () => {
     await harness.navigateByUrl('/events/winter-hike');
 
     expect(scrolled).toHaveBeenCalledOnce();
+  });
+
+  it('does not scroll on a phone without the link of an event', async () => {
+    screenIs(false);
+
+    await open('/');
+
+    expect(scrolled).not.toHaveBeenCalled();
   });
 
   it('does not scroll on a desktop', async () => {

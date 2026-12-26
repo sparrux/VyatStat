@@ -20,6 +20,7 @@ export { PasswordInput } from './primitives/password-input/password-input';
 export { SearchInput } from './primitives/search-input/search-input';
 export { Segmented } from './primitives/segmented/segmented';
 export { Select } from './primitives/select/select';
+export { Slider } from './primitives/slider/slider';
 export { Spinner } from './primitives/spinner/spinner';
 export { TextInput } from './primitives/text-input/text-input';
 export { TimeZoneSelect } from './primitives/time-zone-select/time-zone-select';
