@@ -7,6 +7,7 @@ import {
 import { ComponentPortal } from '@angular/cdk/portal';
 import { DestroyRef, Directive, ElementRef, inject, Injector, input, signal, TemplateRef } from '@angular/core';
 
+import { isOutside, ownsFocus } from '../../utils/overlay';
 import { PopoverCard, PopoverContext } from './popover-card';
 
 /** Opens a small card next to the button. Escape, a click outside and the cross close it. */
@@ -75,7 +76,7 @@ export class Popover {
       }
     });
     overlay.outsidePointerEvents().subscribe(({ target }) => {
-      if (!this.keepsOpen(target as Element)) {
+      if (isOutside(target as Element, this.trigger.nativeElement)) {
         this.close();
       }
     });
@@ -86,21 +87,12 @@ export class Popover {
     if (!this.overlay) {
       return;
     }
-    // A click outside may have moved the focus to another control: it stays there
-    const focused = document.activeElement;
-    const returnsFocus = !focused || focused === document.body || this.overlay.overlayElement.contains(focused);
+    const returnsFocus = ownsFocus(this.overlay.overlayElement);
     this.overlay.dispose();
     this.overlay = undefined;
     this.opened.set(false);
     if (returnsFocus) {
       this.trigger.nativeElement.focus();
     }
-  }
-
-  /** The button closes the card by itself; a question or a list opened from the card is over it, not outside. */
-  private keepsOpen(target: Element): boolean {
-    const trigger = this.trigger.nativeElement;
-    const layer = target.closest('.cdk-overlay-container > *');
-    return trigger.contains(target) || (!!layer && !layer.contains(trigger));
   }
 }
