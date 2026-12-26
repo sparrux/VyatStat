@@ -1,0 +1,51 @@
+@use '../../../styles/breakpoints';
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem);
+  place-content: center center;
+  gap: var(--space-8);
+  min-block-size: 100dvh;
+  padding: var(--space-4);
+
+  @include breakpoints.wide {
+    grid-template-columns: repeat(2, minmax(0, 24rem));
+    align-items: center;
+    gap: calc(2 * var(--space-8));
+    padding: var(--space-6);
+  }
+}
+
+header {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+// The place of the logo is square: a picture of any shape fits in without changing the layout
+img {
+  inline-size: 5rem;
+  block-size: 5rem;
+  margin-block-end: var(--space-2);
+  object-fit: contain;
+
+  @include breakpoints.wide {
+    inline-size: 10rem;
+    block-size: 10rem;
+  }
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+}
+
+p {
+  max-inline-size: 20rem;
+  margin: 0;
+  color: var(--color-text-secondary);
+}

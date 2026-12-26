@@ -1,0 +1,44 @@
+<vyat-search-input class="search" />
+
+<section vyatCard class="timeline" heading="Таймлайн">
+  <nav aria-label="Примеры мероприятий">
+    @for (item of events; track item.id) {
+      <a vyatButton size="small" [routerLink]="['/events', item.id]">{{ item.title }}</a>
+    }
+  </nav>
+</section>
+
+@if (event(); as event) {
+  <article #information vyatCard class="information">
+    <h1>{{ event.title }}</h1>
+    <p class="dates">{{ event.dates }}</p>
+    @if (wide()) {
+      <ng-container [ngTemplateOutlet]="description" />
+    } @else {
+      <vyat-tabs label="Мероприятие">
+        <vyat-tab key="description" label="Описание"><ng-container [ngTemplateOutlet]="description" /></vyat-tab>
+        <vyat-tab key="members" label="Участники"><ng-container [ngTemplateOutlet]="members" /></vyat-tab>
+      </vyat-tabs>
+    }
+  </article>
+  @if (wide()) {
+    <section vyatCard class="members" heading="Участники"><ng-container [ngTemplateOutlet]="members" /></section>
+  }
+
+  <ng-template #description>
+    <p>{{ event.description }}</p>
+  </ng-template>
+  <ng-template #members>
+    <p>Здесь будет список участников.</p>
+  </ng-template>
+} @else {
+  <section vyatCard class="nothing">
+    <vyat-empty-state
+      icon="calendar"
+      heading="Ближайших мероприятий нет"
+      text="Выберите мероприятие на таймлайне, найдите его в поиске или создайте своё"
+    >
+      <button vyatButton type="button" variant="main">Создать мероприятие</button>
+    </vyat-empty-state>
+  </section>
+}
