@@ -1,3 +1,4 @@
+import { HttpBackend } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
 import { noConditions, SearchConditions } from '../domain/event-search';
@@ -5,6 +6,8 @@ import { newEventValues } from '../domain/event-values';
 import { DAY } from '../domain/time';
 import { EventFinder } from './event-finder';
 import { Events } from './events';
+import { SampleApi } from './sample-api';
+import { SampleState } from './sample-state';
 
 const now = new Date(2027, 5, 15, 12).getTime();
 
@@ -21,6 +24,9 @@ describe('EventFinder', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now });
+    TestBed.configureTestingModule({
+      providers: [Events, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+    });
     finder = TestBed.inject(EventFinder);
   });
 
@@ -36,8 +42,8 @@ describe('EventFinder', () => {
     const starts = loaded().map(({ startsAt }) => startsAt);
     expect(starts).toEqual([...starts].sort((a, b) => b - a));
     expect(finder.events.loaded()?.total).toBe(
-      TestBed.inject(Events)
-        .all()
+      TestBed.inject(SampleState)
+        .events()
         .filter(({ status }) => status !== 'draft').length,
     );
     expect(finder.foundIds()).toBeNull();

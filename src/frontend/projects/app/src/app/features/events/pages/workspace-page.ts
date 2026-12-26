@@ -12,9 +12,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { Button, Card, EmptyState, Questions, Tab, Tabs } from '@vyat/ui';
+import { Router, RouterLink } from '@angular/router';
+import { Button, Card, EmptyState, Questions, Skeleton, Tab, Tabs } from '@vyat/ui';
 
+import { refusalOf } from '../../../core/api-errors';
 import { injectNow } from '../../../shared/now';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
@@ -45,10 +46,12 @@ import { confirmations, removeMember, removeRole, unsavedChanges } from './event
 @Component({
   selector: 'app-workspace-page',
   imports: [
-    ...[Button, Card, EmptyState, Tab, Tabs],
+    ...[Button, Card, EmptyState, Skeleton, Tab, Tabs],
     ...[EventDescription, EventForm, EventInformation, EventMembers, EventRegistrations, EventRoles],
-    ...[EventSearch, NgTemplateOutlet, Timeline],
+    ...[EventSearch, NgTemplateOutlet, RouterLink, Timeline],
   ],
+  // Another user may sign in after this one, so the loaded events live as long as the page
+  providers: [Events, EventCalendar],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -68,22 +71,23 @@ export class WorkspacePage {
   protected readonly now = injectNow();
   protected readonly wide = injectWideScreen();
 
-  /** Chosen once: the page does not switch to another event by itself when this one ends. */
-  private readonly nearestId = signal(this.calendar.nearest(this.now())?.id);
+  /**
+   * `undefined` until it is known, `null` when there is none. Chosen once: the page does not switch to another event by
+   * itself when this one ends.
+   */
+  private readonly nearestId = signal<string | null | undefined>(undefined);
   private readonly currentId = computed(() => this.eventId() ?? this.nearestId());
-  protected readonly event = computed(() => {
-    const id = this.currentId();
-    return id === undefined ? undefined : this.events.find(id);
-  });
+  /** `undefined` while it is loading, `null` when there is nothing to show. */
+  protected readonly event = computed(() => (this.currentId() === null ? null : this.events.selected()));
 
   protected readonly editor = new EventEditor();
 
   // About the selected event only: another one starts without them
-  protected readonly busy = linkedSignal<string | undefined, EventAction | null>({
+  protected readonly busy = linkedSignal<string | null | undefined, EventAction | null>({
     source: this.currentId,
     computation: () => null,
   });
-  protected readonly failure = linkedSignal<string | undefined, string | null>({
+  protected readonly failure = linkedSignal<string | null | undefined, string | null>({
     source: this.currentId,
     computation: () => null,
   });
@@ -95,7 +99,14 @@ export class WorkspacePage {
 
   constructor() {
     effect(() => {
-      void this.people.open(this.currentId() ?? null);
+      const id = this.currentId() ?? null;
+      void this.events.open(id);
+      void this.people.open(id);
+    });
+    effect(() => {
+      if (this.currentId() === undefined) {
+        void this.findNearest();
+      }
     });
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
@@ -117,6 +128,15 @@ export class WorkspacePage {
     return true;
   }
 
+  private async findNearest(): Promise<void> {
+    try {
+      this.nearestId.set((await this.calendar.findNearest(Date.now()))?.id ?? null);
+    } catch (error) {
+      // The session has ended and the page is being left; throws again what is not about a request
+      refusalOf(error);
+    }
+  }
+
   // The timeline
 
   protected async select({ id }: EventItem): Promise<void> {
@@ -131,6 +151,7 @@ export class WorkspacePage {
   /** The timeline moves to an event from the list even when this event is already open. */
   protected async openFound(event: EventItem): Promise<void> {
     await this.select(event);
+    await this.events.open(this.currentId() ?? null);
     if (event.id === this.currentId() && !this.editor.isOpen()) {
       this.timeline().reveal(event);
       this.afterRender(() => this.information()?.focus({ preventScroll: true }));
@@ -177,6 +198,7 @@ export class WorkspacePage {
     this.editor.close();
     if (isNew) {
       await this.router.navigate(['/events', id]);
+      await this.events.open(id);
     }
     this.focusInformation();
   }
@@ -216,7 +238,7 @@ export class WorkspacePage {
     this.busy.set(null);
     if (!this.event()) {
       // Deleted, or a private one that the user has left
-      this.nearestId.set(this.calendar.nearest(this.now())?.id);
+      this.nearestId.set(undefined);
       await this.router.navigateByUrl('/', { replaceUrl: true });
     }
     this.afterRender(() => {
@@ -255,7 +277,7 @@ export class WorkspacePage {
     assignRoles: ({ id }, roleIds) => this.withEvent((eventId) => this.people.assignRoles(eventId, id, roleIds)),
     remove: async ({ id, nickname }) => {
       const eventId = this.currentId();
-      if (eventId === undefined || !(await this.questions.ask(removeMember(nickname)))) {
+      if (!eventId || !(await this.questions.ask(removeMember(nickname)))) {
         return false;
       }
       await this.people.remove(eventId, id);
@@ -270,7 +292,7 @@ export class WorkspacePage {
     save: (role, values) => this.withEvent((eventId) => this.people.saveRole(eventId, role?.id ?? null, values)),
     remove: async ({ id, name }) => {
       const eventId = this.currentId();
-      if (eventId === undefined || !(await this.questions.ask(removeRole(name)))) {
+      if (!eventId || !(await this.questions.ask(removeRole(name)))) {
         return false;
       }
       await this.people.removeRole(eventId, id);
@@ -280,7 +302,7 @@ export class WorkspacePage {
 
   private async withEvent(action: (eventId: string) => Promise<void>): Promise<void> {
     const eventId = this.currentId();
-    if (eventId !== undefined) {
+    if (eventId) {
       await action(eventId);
     }
   }

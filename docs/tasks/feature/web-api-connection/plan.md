@@ -44,7 +44,7 @@ without members: this is expected.
 
 ## 2. Reading events, `seed`
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** The command `seed`. The timeline by whole calendar years (`from`, `to`, every page of the list), the
   neighbours of an empty range (two lists with one item), the nearest event (`involvement=member` from now on), the
   selected event with its loading. A deleted or closed event opens the workspace with a message in its place.

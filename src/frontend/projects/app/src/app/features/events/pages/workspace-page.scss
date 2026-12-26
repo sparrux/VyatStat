@@ -49,6 +49,25 @@
   }
 }
 
+.loading {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+
+  .status {
+    inline-size: 7rem;
+  }
+
+  .name {
+    block-size: 2rem;
+    inline-size: 60%;
+  }
+
+  .dates {
+    inline-size: 40%;
+  }
+}
+
 .members {
   align-self: start;
 }

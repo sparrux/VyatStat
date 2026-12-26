@@ -13,6 +13,7 @@ import {
 } from 'rxjs';
 
 import { IdentityService } from '../../api';
+import { refusalOf } from '../api-errors';
 
 const CHECK_EVERY = 5000;
 
@@ -55,6 +56,25 @@ export class Connection {
   /** Resolves at once when the connection is there. */
   async restored(): Promise<void> {
     await firstValueFrom(this.state.pipe(filter((lost) => !lost)));
+  }
+
+  /**
+   * Repeats a reading until the API answers: without its data there is nothing to show. An unexpected error of the
+   * server looks like a lost connection too; a refusal is thrown.
+   */
+  async insist<T>(ask: () => Promise<T>): Promise<T> {
+    for (;;) {
+      try {
+        return await ask();
+      } catch (error) {
+        const refusal = refusalOf(error);
+        if (refusal && refusal.status < 500) {
+          throw error;
+        }
+        this.lose();
+        await this.restored();
+      }
+    }
   }
 
   /** Any answer restores the connection; this request is the cheapest one that a guest may send. */

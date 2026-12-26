@@ -1,11 +1,16 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-import { EventDetails } from '../domain/event-details';
+import { EventsService } from '../../../api';
+import { GetEventsParams, PagedResultOfEventSummary } from '../../../api/model';
+import { refusalOf } from '../../../core/api-errors';
+import { Connection } from '../../../core/connection/connection';
 import { EventItem, Neighbours } from '../domain/event-item';
 import { TimeRange } from '../domain/time';
-import { Events } from './events';
+import { itemOf } from './event-mapping';
 
-const answer = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
+/** The largest page that the API gives. */
+const PAGE_SIZE = 100;
 
 const isIn =
   ({ from, to }: TimeRange) =>
@@ -14,21 +19,22 @@ const isIn =
 
 /**
  * The events of the timeline. They are loaded by whole calendar years: a loaded year is not asked for again while the
- * user moves around it. Sample data until the pages are connected to the API (#68).
+ * user moves around it. Drafts are not in the common list of the API.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class EventCalendar {
-  private readonly all = inject(Events).all;
+  private readonly api = inject(EventsService);
+  private readonly connection = inject(Connection);
 
-  private readonly requested = new Set<number>();
+  /** The years that have been asked for; the promise ends when the year is loaded. */
+  private readonly requests = new Map<number, Promise<void>>();
   private readonly years = signal<ReadonlySet<number>>(new Set());
+  /** An event may go on in two years, so they are kept by the id. */
+  private readonly loaded = signal<ReadonlyMap<string, EventItem>>(new Map());
   private readonly range = signal<TimeRange | null>(null);
   private readonly emptyRange = signal<Neighbours | null>(null);
 
-  readonly events = computed<readonly EventItem[]>(() => {
-    const loaded = [...this.years()].map((year) => isIn({ from: +new Date(year, 0), to: +new Date(year + 1, 0) }));
-    return this.all().filter((event) => isShown(event) && loaded.some((isInYear) => isInYear(event)));
-  });
+  readonly events = computed<readonly EventItem[]>(() => [...this.loaded().values()]);
 
   /** A part of the shown range is not loaded yet. */
   readonly loading = computed(() => {
@@ -44,7 +50,8 @@ export class EventCalendar {
     this.range.set(range);
     const margin = (range.to - range.from) / 2;
     const around = yearsOf({ from: range.from - margin, to: range.to + margin });
-    await Promise.all(around.filter((year) => !this.requested.has(year)).map((year) => this.load(year)));
+    this.request(around.filter((year) => !this.requests.has(year)));
+    await Promise.all(around.map((year) => this.requests.get(year) ?? Promise.resolve()));
 
     if (this.range() !== range || this.loading()) {
       return;
@@ -53,39 +60,72 @@ export class EventCalendar {
       this.emptyRange.set(null);
       return;
     }
-    const neighbours = await this.findNeighbours(range);
-    if (this.range() === range) {
+    const neighbours = await ignoreRefusal(this.findNeighbours(range));
+    if (neighbours && this.range() === range) {
       this.emptyRange.set(neighbours);
     }
   }
 
-  /** The event that goes on now or starts next among those of the user. */
-  nearest(now: number): EventDetails | undefined {
-    return this.all()
-      .filter((event) => event.participates && isShown(event) && event.status !== 'cancelled' && event.endsAt > now)
-      .sort((a, b) => a.startsAt - b.startsAt)[0];
+  /** The event that goes on now or starts next among those of the user; `null` when there is none. */
+  async findNearest(now: number): Promise<EventItem | null> {
+    // The list has the drafts and the cancelled events of the user too
+    const { items } = await this.read({ involvement: 'member', from: momentOf(now), sortOrder: 'asc' });
+    return items.map(itemOf).find(({ status }) => status !== 'draft' && status !== 'cancelled') ?? null;
   }
 
-  private async load(year: number): Promise<void> {
-    this.requested.add(year);
-    await answer();
-    this.years.update((years) => new Set(years).add(year));
+  /** Years that go one after another are one request. */
+  private request(years: readonly number[]): void {
+    for (let first = 0, next = 1; first < years.length; next++) {
+      if (years[next] !== years[next - 1] + 1) {
+        const run = years.slice(first, next);
+        const request = ignoreRefusal(this.load(run));
+        run.forEach((year) => this.requests.set(year, request));
+        first = next;
+      }
+    }
   }
 
+  private async load(years: readonly number[]): Promise<void> {
+    const from = momentOf(+new Date(years[0], 0));
+    const to = momentOf(+new Date(years[years.length - 1] + 1, 0));
+    const events: EventItem[] = [];
+    for (let page = 1, total = 1; (page - 1) * PAGE_SIZE < total; page++) {
+      const { items, totalCount } = await this.read({ from, to, sortOrder: 'asc', page });
+      events.push(...items.map(itemOf));
+      total = totalCount;
+    }
+    this.loaded.update((loaded) => new Map([...loaded, ...events.map((event) => [event.id, event] as const)]));
+    this.years.update((loaded) => new Set([...loaded, ...years]));
+  }
+
+  /** There is nothing in the range, so what starts before it has ended before it too. */
   private async findNeighbours({ from, to }: TimeRange): Promise<Neighbours> {
-    await answer();
-    const shown = this.all()
-      .filter(isShown)
-      .sort((a, b) => a.startsAt - b.startsAt);
-    return {
-      previous: shown.filter(({ endsAt }) => endsAt <= from).at(-1) ?? null,
-      next: shown.find(({ startsAt }) => startsAt >= to) ?? null,
-    };
+    const [previous, next] = await Promise.all([
+      this.read({ to: momentOf(from), sortOrder: 'desc', pageSize: 1 }),
+      this.read({ from: momentOf(to), sortOrder: 'asc', pageSize: 1 }),
+    ]);
+    return { previous: previous.items.map(itemOf)[0] ?? null, next: next.items.map(itemOf)[0] ?? null };
+  }
+
+  private read(params: GetEventsParams): Promise<PagedResultOfEventSummary> {
+    return this.connection.insist(() =>
+      firstValueFrom(this.api.getEvents({ sortBy: 'startsAt', pageSize: PAGE_SIZE, ...params })),
+    );
   }
 }
 
-/** Drafts are not in the common list of events. */
-const isShown = ({ status }: EventItem) => status !== 'draft';
+const momentOf = (time: number) => new Date(time).toISOString();
+
+/** The list is refused only when the session or the nickname is gone, and then the page is already being left. */
+async function ignoreRefusal<T>(reading: Promise<T>): Promise<T | undefined> {
+  try {
+    return await reading;
+  } catch (error) {
+    // Throws again what is not about a request
+    refusalOf(error);
+    return undefined;
+  }
+}
 
 function yearsOf({ from, to }: TimeRange): number[] {
   const first = new Date(from).getFullYear();

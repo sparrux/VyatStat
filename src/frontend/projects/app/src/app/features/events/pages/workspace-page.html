@@ -26,6 +26,13 @@
 
 @if (editor.isNew()) {
   <section vyatCard class="new-event"><ng-container [ngTemplateOutlet]="form" /></section>
+} @else if (event() === undefined) {
+  <article #article vyatCard class="event loading" aria-label="Мероприятие" aria-busy="true">
+    <vyat-skeleton class="status" />
+    <vyat-skeleton class="name" />
+    <vyat-skeleton class="dates" />
+    <vyat-skeleton shape="block" />
+  </article>
 } @else if (event(); as event) {
   <article #article vyatCard class="event">
     @if (editor.isOpen()) {
@@ -84,6 +91,16 @@
   <ng-template #roles let-turn="turn">
     <app-event-roles [roles]="people.roles()" [access]="event.access" [commands]="roleCommands" [turn]="turn" />
   </ng-template>
+} @else if (eventId()) {
+  <section vyatCard class="nothing">
+    <vyat-empty-state
+      icon="calendar"
+      heading="Мероприятие недоступно"
+      text="Его удалили, или оно открыто только участникам"
+    >
+      <a vyatButton variant="main" routerLink="/">К ближайшему мероприятию</a>
+    </vyat-empty-state>
+  </section>
 } @else {
   <section vyatCard class="nothing">
     <vyat-empty-state

@@ -88,6 +88,13 @@ class FakeApi extends HttpBackend {
         this.user = null;
         return new HttpResponse({ status: 204 });
     }
+    // The workspace behind the pages of the user is empty
+    if (url === '/api/events') {
+      return new HttpResponse({ body: { items: [], page: 1, pageSize: 20, totalCount: 0 } });
+    }
+    if (url.startsWith('/api/events/')) {
+      return this.refuse(404, 'Events.Event.NotFound');
+    }
     throw new Error(`Unexpected request ${method} ${url}`);
   }
 

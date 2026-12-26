@@ -2,7 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { IdentityService } from '../../api';
-import { isRefusedWith, refusalOf } from '../api-errors';
+import { isRefusedWith } from '../api-errors';
 import { Connection } from '../connection/connection';
 
 export interface User {
@@ -110,11 +110,11 @@ export class Session {
 
   private async start(): Promise<void> {
     await this.readUser();
-    await this.insist(() => this.renewToken());
+    await this.connection.insist(() => this.renewToken());
   }
 
   private async readUser(): Promise<void> {
-    const user = await this.insist(() => this.askUser());
+    const user = await this.connection.insist(() => this.askUser());
     this.current.set(user);
   }
 
@@ -134,20 +134,6 @@ export class Session {
     if (!this.hasToken) {
       await firstValueFrom(this.identity.getAntiforgeryToken());
       this.hasToken = true;
-    }
-  }
-
-  /** The site cannot go on without the answer, so any failure looks like a lost connection until it comes. */
-  private async insist<T>(ask: () => Promise<T>): Promise<T> {
-    for (;;) {
-      try {
-        return await ask();
-      } catch (error) {
-        // Throws again what is not about a request
-        refusalOf(error);
-        this.connection.lose();
-        await this.connection.restored();
-      }
     }
   }
 }

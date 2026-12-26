@@ -1,8 +1,11 @@
+import { HttpBackend } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 
 import { noPermissions } from '../domain/roles';
 import { EventMembers } from './event-members';
 import { Events } from './events';
+import { SampleApi } from './sample-api';
+import { SampleState } from './sample-state';
 
 describe('EventMembers', () => {
   let people: EventMembers;
@@ -13,6 +16,10 @@ describe('EventMembers', () => {
     await action;
   };
   const open = (id: string) => finish(people.open(id));
+  const find = (id: string) =>
+    TestBed.inject(SampleState)
+      .events()
+      .find((event) => event.id === id);
   const members = () => people.members.loaded()?.items ?? [];
   const total = () => people.members.loaded()?.total;
   const memberNamed = (nickname: string) => members().find((member) => member.nickname === nickname);
@@ -20,6 +27,9 @@ describe('EventMembers', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date(2027, 5, 15, 12) });
+    TestBed.configureTestingModule({
+      providers: [Events, SampleApi, { provide: HttpBackend, useExisting: SampleApi }],
+    });
     people = TestBed.inject(EventMembers);
     events = TestBed.inject(Events);
   });
@@ -117,11 +127,11 @@ describe('EventMembers', () => {
 
   it('changes the rights of the user together with their roles', async () => {
     await open('forest-camp');
-    expect(events.find('forest-camp')?.access.canEditInfo).toBe(true);
+    expect(find('forest-camp')?.access.canEditInfo).toBe(true);
 
     await finish(people.assignRoles('forest-camp', memberNamed('Север')?.id ?? '', ['participant']));
 
-    expect(events.find('forest-camp')?.access).toMatchObject({ canEditInfo: false, canAssignRoles: false });
+    expect(find('forest-camp')?.access).toMatchObject({ canEditInfo: false, canAssignRoles: false });
   });
 
   it('creates a role without members', async () => {
@@ -160,7 +170,7 @@ describe('EventMembers', () => {
 
   it('changes the rights of the user together with the rights of their role', async () => {
     await open('climbing');
-    expect(events.find('climbing')?.access).toMatchObject({ canEditInfo: true, canManageRoles: true });
+    expect(find('climbing')?.access).toMatchObject({ canEditInfo: true, canManageRoles: true });
 
     await finish(
       people.saveRole('climbing', 'deputy', {
@@ -168,14 +178,15 @@ describe('EventMembers', () => {
         permissions: { ...noPermissions, canManageRoles: true },
       }),
     );
-    expect(events.find('climbing')?.access).toMatchObject({ canEditInfo: false, canManageRoles: true });
+    expect(find('climbing')?.access).toMatchObject({ canEditInfo: false, canManageRoles: true });
 
     await finish(people.removeRole('climbing', 'deputy'));
-    expect(events.find('climbing')?.access.canManageRoles).toBe(false);
+    expect(find('climbing')?.access.canManageRoles).toBe(false);
   });
 
   it('follows the user who joins and leaves', async () => {
     await open('orienteering');
+    await events.open('orienteering');
     const before = total() ?? 0;
 
     await finish(events.apply('orienteering'));

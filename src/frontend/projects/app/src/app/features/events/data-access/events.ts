@@ -1,25 +1,43 @@
-import { inject, Injectable, Signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
+import { EventsService } from '../../../api';
+import { refusalOf } from '../../../core/api-errors';
 import { Session } from '../../../core/auth/session';
+import { Connection } from '../../../core/connection/connection';
 import { EventDetails } from '../domain/event-details';
 import { EventValues, rangeOfValues } from '../domain/event-values';
+import { detailsOf } from './event-mapping';
 import { accessOf, SampleEvent } from './sample-events';
 import { SampleState } from './sample-state';
 
 /**
- * The events that the user can see and everything they do with an event. Sample data until the pages are connected to
- * the API (#68): a reload returns the first state.
+ * The selected event and everything the user does with an event. The actions change only the sample data until they are
+ * connected to the API (#68, stage 3).
  */
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class Events {
   private readonly session = inject(Session);
   private readonly state = inject(SampleState);
   private readonly events = this.state.events;
+  private readonly api = inject(EventsService);
+  private readonly connection = inject(Connection);
 
-  readonly all: Signal<readonly EventDetails[]> = this.events.asReadonly();
+  private openedId: string | null = null;
+  private opened: Promise<void> = Promise.resolve();
+  private readonly answer = signal<{ event: EventDetails | null } | null>(null);
 
-  find(id: string): EventDetails | undefined {
-    return this.events().find((event) => event.id === id);
+  /** The opened event: `undefined` while it is loading, `null` when it is deleted or closed to the user. */
+  readonly selected = computed(() => this.answer()?.event);
+
+  /** Ends when the event is loaded; the same event is not loaded again. */
+  open(id: string | null): Promise<void> {
+    if (id !== this.openedId) {
+      this.openedId = id;
+      this.answer.set(null);
+      this.opened = this.reload();
+    }
+    return this.opened;
   }
 
   /** Creates a draft and returns its id. */
@@ -58,12 +76,13 @@ export class Events {
   }
 
   async apply(id: string): Promise<void> {
-    if (this.find(id)?.registrationPolicy !== 'auto') {
+    if (this.selected()?.registrationPolicy !== 'auto') {
       await this.change(id, { ownRegistration: { status: 'pending' } });
       return;
     }
     await this.change(id, { participates: true, ownRegistration: { status: 'approved' } });
     this.state.admitSelf(id);
+    await this.reload();
   }
 
   withdraw(id: string): Promise<void> {
@@ -83,11 +102,35 @@ export class Events {
   async delete(id: string): Promise<void> {
     await this.state.answer();
     this.events.update((events) => events.filter((event) => event.id !== id));
+    await this.reload();
+  }
+
+  private async reload(): Promise<void> {
+    const id = this.openedId;
+    if (id === null) {
+      return;
+    }
+    const event = await this.read(id);
+    // Another event may have been opened meanwhile
+    if (this.openedId === id) {
+      this.answer.set({ event });
+    }
+  }
+
+  private async read(id: string): Promise<EventDetails | null> {
+    try {
+      return detailsOf(await this.connection.insist(() => firstValueFrom(this.api.getEvent(id))));
+    } catch (error) {
+      // Throws again what is not about a request
+      refusalOf(error);
+      return null;
+    }
   }
 
   private async change(id: string, changes: Partial<EventDetails>): Promise<void> {
     await this.state.answer();
     this.state.changeEvent(id, changes);
+    await this.reload();
   }
 }
 
