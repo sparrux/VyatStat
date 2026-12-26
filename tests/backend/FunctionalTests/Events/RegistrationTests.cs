@@ -66,7 +66,7 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
 
         // When
         var all = await ReadAsync(organizer, $"{item}/registrations");
-        var pending = await ReadAsync(organizer, $"{item}/registrations?status=pending");
+        var pending = await ReadAsync(organizer, $"{item}/registrations?isResolved=false");
         var secondPage = await ReadAsync(organizer, $"{item}/registrations?page=2&pageSize=1");
 
         // Then
@@ -77,19 +77,46 @@ public sealed class RegistrationTests(DevelopmentApiFactory api) : IClassFixture
     }
 
     [Fact]
-    public async Task UnknownStatusOrPage_Listing_ReturnsBadRequest()
+    public async Task ResolvedApplications_ListingHistory_LastResolvedFirstWithoutPending()
+    {
+        // Given
+        using var organizer = await CreateUserAsync();
+        using var approved = await CreateUserAsync("Принятый");
+        using var rejected = await CreateUserAsync("Отклонённый");
+        using var cancelled = await CreateUserAsync("Передумавший");
+        using var pending = await CreateUserAsync("Ожидающий");
+        var item = await CreateOpenEventAsync(organizer);
+        var first = await ApplyAsync(approved, item);
+        var second = await ApplyAsync(rejected, item);
+        var third = await ApplyAsync(cancelled, item);
+        await ApplyAsync(pending, item);
+
+        // When: not in the order of applying
+        await PostAsync(cancelled, $"{third}/cancel");
+        await PostAsync(organizer, $"{first}/approve");
+        await PostAsync(organizer, $"{second}/reject");
+        var history = await ReadAsync(organizer, $"{item}/registrations?isResolved=true");
+
+        // Then
+        history.GetProperty("totalCount").GetInt32().ShouldBe(3);
+        Summaries(history).ShouldBe(
+            ["Отклонённый rejected byOrganizer", "Принятый approved ", "Передумавший cancelled "]);
+    }
+
+    [Fact]
+    public async Task UnknownFilterOrPage_Listing_ReturnsBadRequest()
     {
         // Given
         using var organizer = await CreateUserAsync();
         var item = await CreateOpenEventAsync(organizer);
 
         // When
-        using var status = await organizer.GetAsync(Relative($"{item}/registrations?status=lost"), Cancellation);
+        using var filter = await organizer.GetAsync(Relative($"{item}/registrations?isResolved=lost"), Cancellation);
         using var page = await organizer.GetAsync(Relative($"{item}/registrations?page=0"), Cancellation);
 
         // Then
-        status.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await status.ReadErrorCode()).ShouldBe("Common.BadRequest");
+        filter.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await filter.ReadErrorCode()).ShouldBe("Common.BadRequest");
         page.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await page.ReadFieldErrors()).ShouldBe(["page:Common.Paging.PageOutOfRange"]);
     }

@@ -30,10 +30,12 @@ import type {
   CreatedResponse,
   EventDetails,
   EventRequest,
+  GetCandidatesParams,
   GetEventsParams,
   GetMembersParams,
   GetRegistrationsParams,
   GetRolesParams,
+  PagedResultOfCandidateSummary,
   PagedResultOfEventSummary,
   PagedResultOfMemberSummary,
   PagedResultOfRegistrationSummary,
@@ -495,6 +497,45 @@ export class EventsService {
     );
   }
 /**
+ * @summary Finds users to add to an event by a part of the nickname
+ */
+ getCandidates<TData = PagedResultOfCandidateSummary>(eventId: string,
+    params?: GetCandidatesParams, options?: HttpClientBodyOptions): Observable<TData>;
+ getCandidates<TData = PagedResultOfCandidateSummary>(eventId: string,
+    params?: GetCandidatesParams, options?: HttpClientEventOptions): Observable<HttpEvent<TData>>;
+ getCandidates<TData = PagedResultOfCandidateSummary>(eventId: string,
+    params?: GetCandidatesParams, options?: HttpClientResponseOptions): Observable<AngularHttpResponse<TData>>;
+  getCandidates<TData = PagedResultOfCandidateSummary>(
+    eventId: string,
+    params?: GetCandidatesParams, options?: HttpClientObserveOptions): Observable<TData | HttpEvent<TData> | AngularHttpResponse<TData>> {
+    const filteredParams = filterParams({...params, ...paramsToObject(options?.params)}, new Set<string>([]));
+
+    if (options?.observe === 'events') {
+      return this.http.get<TData>(
+      `/api/events/${eventId}/candidates`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'events',
+        params: filteredParams,}
+    );
+    }
+
+    if (options?.observe === 'response') {
+      return this.http.get<TData>(
+      `/api/events/${eventId}/candidates`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'response',
+        params: filteredParams,}
+    );
+    }
+
+    return this.http.get<TData>(
+      `/api/events/${eventId}/candidates`,{
+    ...(options as Omit<NonNullable<typeof options>, 'observe'>),
+        observe: 'body',
+        params: filteredParams,}
+    );
+  }
+/**
  * @summary Ends the membership of the signed-in user
  */
  leaveEvent<TData = void>(eventId: string, options?: HttpClientBodyOptions): Observable<TData>;
@@ -531,7 +572,7 @@ export class EventsService {
     );
   }
 /**
- * @summary Lists the applications for an event, the oldest first
+ * @summary Lists the applications for an event: the pending ones, the oldest first, or the resolved ones, the last resolved first
  */
  getRegistrations<TData = PagedResultOfRegistrationSummary>(eventId: string,
     params?: GetRegistrationsParams, options?: HttpClientBodyOptions): Observable<TData>;
@@ -726,7 +767,7 @@ export class EventsService {
     );
   }
 /**
- * @summary Lists the members of an event, the earliest first
+ * @summary Lists the members of an event by the role, then by the date of joining
  */
  getMembers<TData = PagedResultOfMemberSummary>(eventId: string,
     params?: GetMembersParams, options?: HttpClientBodyOptions): Observable<TData>;
@@ -1056,6 +1097,7 @@ export type PublishEventClientResult = NonNullable<void>
 export type CancelEventClientResult = NonNullable<void>
 export type OpenRegistrationClientResult = NonNullable<void>
 export type CloseRegistrationClientResult = NonNullable<void>
+export type GetCandidatesClientResult = NonNullable<PagedResultOfCandidateSummary>
 export type LeaveEventClientResult = NonNullable<void>
 export type GetRegistrationsClientResult = NonNullable<PagedResultOfRegistrationSummary>
 export type SubmitRegistrationClientResult = NonNullable<CreatedResponse>

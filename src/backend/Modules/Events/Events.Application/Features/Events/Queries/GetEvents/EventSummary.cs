@@ -11,6 +11,8 @@ namespace VyatStat.Events.Application.Features.Events.Queries.GetEvents;
 /// <param name="Privacy">Who can see the event.</param>
 /// <param name="RegistrationStatus">Whether applications are accepted.</param>
 /// <param name="CreatedAt">When the event was created.</param>
+/// <param name="IsMember">The current user is a member of the event.</param>
+/// <param name="MemberCount">The number of members, the creator included.</param>
 public sealed record EventSummary(
     Guid Id,
     string Name,
@@ -18,4 +20,6 @@ public sealed record EventSummary(
     EventStatus Status,
     EventPrivacy Privacy,
     EventRegistrationStatus RegistrationStatus,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool IsMember,
+    int MemberCount);

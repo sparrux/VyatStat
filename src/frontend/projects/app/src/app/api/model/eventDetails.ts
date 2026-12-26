@@ -22,6 +22,7 @@ export interface EventDetails {
   registrationStatus: EventRegistrationStatus;
   registrationPolicy: EventRegistrationPolicy;
   createdAt: string;
+  creatorNickname: string;
   access: EventAccess;
   ownRegistration: null | OwnRegistration;
 }

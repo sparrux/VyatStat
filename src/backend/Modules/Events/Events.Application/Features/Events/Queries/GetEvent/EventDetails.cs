@@ -12,6 +12,7 @@ namespace VyatStat.Events.Application.Features.Events.Queries.GetEvent;
 /// <param name="RegistrationStatus">Whether applications are accepted.</param>
 /// <param name="RegistrationPolicy">How applications are approved.</param>
 /// <param name="CreatedAt">When the event was created.</param>
+/// <param name="CreatorNickname">The current display name of the creator.</param>
 /// <param name="Access">What the current user may do.</param>
 /// <param name="OwnRegistration">The latest application of the current user; null if there was none.</param>
 public sealed record EventDetails(
@@ -24,6 +25,7 @@ public sealed record EventDetails(
     EventRegistrationStatus RegistrationStatus,
     EventRegistrationPolicy RegistrationPolicy,
     DateTimeOffset CreatedAt,
+    string CreatorNickname,
     EventAccess Access,
     OwnRegistration? OwnRegistration);
 

@@ -6,10 +6,12 @@
  */
 import type {
   EventDetails,
+  GetCandidatesParams,
   GetEventsParams,
   GetMembersParams,
   GetRegistrationsParams,
   GetRolesParams,
+  PagedResultOfCandidateSummary,
   PagedResultOfEventSummary,
   PagedResultOfMemberSummary,
   PagedResultOfRegistrationSummary,
@@ -205,6 +207,26 @@ export function getEventResource(eventId: Signal<string | undefined>,
   return httpResource<EventDetails>(() => (eventId() === undefined ? undefined : applyOrvalRequestExtension(`/api/events/${eventId()}`, options)), options);
 }
 
+export function getCandidatesResource(eventId: Signal<string | undefined>,
+    params: Signal<GetCandidatesParams | undefined> | undefined,
+  options: OrvalHttpResourceOptions<PagedResultOfCandidateSummary, unknown> & { defaultValue: NoInfer<PagedResultOfCandidateSummary> }): HttpResourceRef<PagedResultOfCandidateSummary>;
+export function getCandidatesResource(eventId: Signal<string | undefined>,
+    params?: Signal<GetCandidatesParams | undefined>,
+  options?: OrvalHttpResourceOptions<PagedResultOfCandidateSummary, unknown>): HttpResourceRef<PagedResultOfCandidateSummary | undefined>;
+export function getCandidatesResource(eventId: Signal<string | undefined>,
+    params?: Signal<GetCandidatesParams | undefined>,
+  options?: OrvalHttpResourceOptions<PagedResultOfCandidateSummary, unknown>): HttpResourceRef<PagedResultOfCandidateSummary | undefined> {
+  return httpResource<PagedResultOfCandidateSummary>(() => {
+    if (eventId() === undefined) return undefined;
+    if (params && params() === undefined) return undefined;
+    const request = ({
+      url: `/api/events/${eventId()}/candidates`,
+      params: filterParams(params?.() ?? {}, new Set<string>([]))
+    });
+    return applyOrvalRequestExtension(request, options);
+  }, options);
+}
+
 export function getRegistrationsResource(eventId: Signal<string | undefined>,
     params: Signal<GetRegistrationsParams | undefined> | undefined,
   options: OrvalHttpResourceOptions<PagedResultOfRegistrationSummary, unknown> & { defaultValue: NoInfer<PagedResultOfRegistrationSummary> }): HttpResourceRef<PagedResultOfRegistrationSummary>;
@@ -267,6 +289,7 @@ export function getRolesResource(eventId: Signal<string | undefined>,
 
 export type GetEventsResourceResult = NonNullable<PagedResultOfEventSummary>
 export type GetEventResourceResult = NonNullable<EventDetails>
+export type GetCandidatesResourceResult = NonNullable<PagedResultOfCandidateSummary>
 export type GetRegistrationsResourceResult = NonNullable<PagedResultOfRegistrationSummary>
 export type GetMembersResourceResult = NonNullable<PagedResultOfMemberSummary>
 export type GetRolesResourceResult = NonNullable<PagedResultOfRoleSummary>

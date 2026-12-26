@@ -686,6 +686,73 @@
         }
       }
     },
+    "/api/events/{eventId}/candidates": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "summary": "Finds users to add to an event by a part of the nickname",
+        "operationId": "GetCandidates",
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfCandidateSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Ошибка (ProblemDetails с кодом ошибки)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events/{eventId}/leave": {
       "post": {
         "tags": [
@@ -726,7 +793,7 @@
         "tags": [
           "Events"
         ],
-        "summary": "Lists the applications for an event, the oldest first",
+        "summary": "Lists the applications for an event: the pending ones, the oldest first, or the resolved ones, the last resolved first",
         "operationId": "GetRegistrations",
         "parameters": [
           {
@@ -739,16 +806,10 @@
             }
           },
           {
-            "name": "status",
+            "name": "isResolved",
             "in": "query",
             "schema": {
-              "enum": [
-                "pending",
-                "approved",
-                "rejected",
-                "cancelled"
-              ],
-              "type": "string"
+              "type": "boolean"
             }
           },
           {
@@ -971,7 +1032,7 @@
         "tags": [
           "Events"
         ],
-        "summary": "Lists the members of an event, the earliest first",
+        "summary": "Lists the members of an event by the role, then by the date of joining",
         "operationId": "GetMembers",
         "parameters": [
           {
@@ -1410,6 +1471,26 @@
           }
         }
       },
+      "CandidateSummary": {
+        "required": [
+          "userId",
+          "nickname",
+          "isMember"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nickname": {
+            "type": "string"
+          },
+          "isMember": {
+            "type": "boolean"
+          }
+        }
+      },
       "ChangePasswordRequest": {
         "required": [
           "currentPassword",
@@ -1573,6 +1654,7 @@
           "registrationStatus",
           "registrationPolicy",
           "createdAt",
+          "creatorNickname",
           "access",
           "ownRegistration"
         ],
@@ -1606,6 +1688,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "creatorNickname": {
+            "type": "string"
           },
           "access": {
             "$ref": "#/components/schemas/EventAccess"
@@ -1721,7 +1806,9 @@
           "status",
           "privacy",
           "registrationStatus",
-          "createdAt"
+          "createdAt",
+          "isMember",
+          "memberCount"
         ],
         "type": "object",
         "properties": {
@@ -1747,6 +1834,13 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isMember": {
+            "type": "boolean"
+          },
+          "memberCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1857,6 +1951,40 @@
             ]
           }
         }
+      },
+      "PagedResultOfCandidateSummary": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSummary"
+            },
+            "description": "The items of the page; empty when the page is past the end of the list."
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, from 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested page size.",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items on all pages.",
+            "format": "int32"
+          }
+        },
+        "description": "One page of a list, as the API returns it."
       },
       "PagedResultOfEventSummary": {
         "required": [

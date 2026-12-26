@@ -17,4 +17,6 @@ export interface EventSummary {
   privacy: EventPrivacy;
   registrationStatus: EventRegistrationStatus;
   createdAt: string;
+  isMember: boolean;
+  memberCount: number;
 }

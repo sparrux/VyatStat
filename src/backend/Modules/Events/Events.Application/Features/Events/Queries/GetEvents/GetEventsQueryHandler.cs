@@ -17,8 +17,8 @@ sealed class GetEventsQueryHandler(ICurrentUser currentUser, IEventsDbContext co
         GetEventsQuery query,
         CancellationToken cancellationToken)
     {
-        var events = InvolvedIn(
-            context.Events.AsNoTracking().VisibleTo(currentUser.Id), query.Involvement, currentUser.Id);
+        var userId = currentUser.Id;
+        var events = InvolvedIn(context.Events.AsNoTracking().VisibleTo(userId), query.Involvement, userId);
 
         if (!string.IsNullOrEmpty(query.Search))
         {
@@ -45,7 +45,9 @@ sealed class GetEventsQueryHandler(ICurrentUser currentUser, IEventsDbContext co
                 item.Status,
                 item.Privacy,
                 item.RegistrationStatus,
-                item.CreatedAt))
+                item.CreatedAt,
+                item.Actors.Any(actor => actor.UserId == userId),
+                item.Actors.Count))
             .ToPagedResultAsync(query, cancellationToken);
     }
 

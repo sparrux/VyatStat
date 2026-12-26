@@ -4,4 +4,8 @@
     <RootNamespace>VyatStat.Identity.Contracts</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Kernel\Kernel.Application\Kernel.Application.csproj" />
+  </ItemGroup>
+
 </Project>
