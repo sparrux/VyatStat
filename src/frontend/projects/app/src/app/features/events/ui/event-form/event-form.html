@@ -1,0 +1,52 @@
+<h1 #heading tabindex="-1">{{ status() === null ? 'Новое мероприятие' : 'Редактирование' }}</h1>
+
+<form [formRoot]="form">
+  <vyat-field label="Название" [error]="shownError(form.name)" [disabledReason]="reasonOf(form.name)">
+    <input #name vyatInput autocomplete="off" [formField]="form.name" />
+  </vyat-field>
+
+  <vyat-field label="Описание" [error]="shownError(form.description)">
+    <textarea
+      vyatInput
+      placeholder="Что будет, что взять с собой, где встречаемся"
+      [formField]="form.description"
+    ></textarea>
+  </vyat-field>
+
+  <div class="pair">
+    <vyat-field
+      label="Начало"
+      [hint]="startHint()"
+      [error]="dateError(form.startsAt)"
+      [disabledReason]="reasonOf(form.startsAt)"
+    >
+      <input vyatInput type="datetime-local" [formField]="form.startsAt" />
+    </vyat-field>
+    <vyat-field
+      label="Завершение"
+      [hint]="endHint()"
+      [error]="dateError(form.endsAt)"
+      [disabledReason]="reasonOf(form.endsAt)"
+    >
+      <input vyatInput type="datetime-local" [formField]="form.endsAt" />
+    </vyat-field>
+  </div>
+
+  <vyat-field label="Часовой пояс" hint="Дата и время по часам места" [disabledReason]="reasonOf(form.timeZone)">
+    <vyat-time-zone-select [at]="zonesAt()" [formField]="form.timeZone" />
+  </vyat-field>
+
+  <div class="pair">
+    <vyat-field label="Кто видит мероприятие" [disabledReason]="reasonOf(form.privacy)">
+      <vyat-segmented [options]="privacies" [formField]="form.privacy" />
+    </vyat-field>
+    <vyat-field label="Как одобряются заявки" [disabledReason]="reasonOf(form.registrationPolicy)">
+      <vyat-segmented [options]="policies" [formField]="form.registrationPolicy" />
+    </vyat-field>
+  </div>
+
+  <div class="actions">
+    <button vyatButton variant="main" [loading]="form().submitting()">Сохранить</button>
+    <button vyatButton type="button" (click)="closed.emit()">Отмена</button>
+  </div>
+</form>

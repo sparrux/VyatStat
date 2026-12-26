@@ -89,7 +89,8 @@ export class Bud {
   /** The item with the open section; when it disappears, for example with a lost permission, the list is shown again. */
   protected readonly current = computed(() => this.items().find((item) => item === this.selected()));
   protected readonly corner = signal<Corner>({ x: 'end', y: 'top' });
-  protected readonly maxBlockSize = signal(0);
+  /** The free space from the corner of the card to the edges of the screen: a bigger card would be moved off the button. */
+  protected readonly space = signal<Size>({ width: 0, height: 0 });
   protected readonly marks = computed(() => this.items().filter((item) => item.attention()));
   protected readonly name = computed(() =>
     [this.label(), ...this.marks().map((item) => `${item.label()}: ${String(item.attention())}`)].join('. '),
@@ -205,7 +206,10 @@ export class Bud {
     const x = box.left + box.right < clientWidth ? 'start' : 'end';
     const y = box.top + box.bottom < clientHeight ? 'top' : 'bottom';
     this.corner.set({ x, y });
-    this.maxBlockSize.set(y === 'top' ? clientHeight - box.top : box.bottom);
+    this.space.set({
+      width: x === 'start' ? clientWidth - box.left : box.right,
+      height: y === 'top' ? clientHeight - box.top : box.bottom,
+    });
 
     const overlay = createOverlayRef(this.injector, {
       positionStrategy: createFlexibleConnectedPositionStrategy(this.injector, trigger)

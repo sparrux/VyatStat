@@ -142,6 +142,32 @@ export const OpenedUpwards: Story = {
   },
 };
 
+export const InTheMiddle: Story = {
+  name: 'Посередине узкого экрана',
+  globals: { viewport: { value: 'mobile1' } },
+  render: () => ({
+    props: { chosen: fn(), requests: 0 },
+    template: `<div style="position: fixed; top: 1rem; left: calc(50% - 1rem)">${eventBud}</div>`,
+  }),
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Действия с мероприятием' });
+    const { left, top } = button.getBoundingClientRect();
+    // The usual width of the card does not fit on either side
+    await expect(document.documentElement.clientWidth).toBeLessThan(500);
+
+    await userEvent.click(button);
+    await opened('Действия с мероприятием');
+
+    // The card becomes narrower instead of moving together with the face of the button
+    await waitFor(async () => {
+      const face = screen.getByRole('button', { name: 'Закрыть' }).getBoundingClientRect();
+      await expect(face.left).toBeCloseTo(left, 0);
+      await expect(face.top).toBeCloseTo(top, 0);
+    });
+    await expect(screen.getByRole('dialog').getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+  },
+};
+
 export const Hover: Story = {
   ...User,
   name: 'Наведение',

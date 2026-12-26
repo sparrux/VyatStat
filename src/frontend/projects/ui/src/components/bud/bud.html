@@ -44,7 +44,8 @@
     role="dialog"
     cdkTrapFocus
     [class]="'surface ' + corner().x + ' ' + corner().y"
-    [style.--bud-space.px]="maxBlockSize()"
+    [style.--bud-inline-space.px]="space().width"
+    [style.--bud-block-space.px]="space().height"
     [attr.aria-label]="current()?.label() ?? label()"
     (pointerenter)="onPointerEnter($event)"
     (pointerleave)="onPointerLeave()"

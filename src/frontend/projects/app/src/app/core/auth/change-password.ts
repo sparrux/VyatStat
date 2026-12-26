@@ -4,7 +4,8 @@ import { Button, Field, PasswordInput } from '@vyat/ui';
 
 import { PasswordRequirements } from './password-requirements';
 import { Session } from './session';
-import { filledIn, focusFirstError, newPasswordRules, shownError } from './user-rules';
+import { filledIn, newPasswordRules } from './user-rules';
+import { focusFirstError, shownError } from '../../shared/form-errors';
 
 /** The form takes the focus when it appears; who shows it returns the focus after `closed`. */
 @Component({

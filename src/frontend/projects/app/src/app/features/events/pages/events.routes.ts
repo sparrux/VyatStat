@@ -1,4 +1,4 @@
-import { Routes, UrlMatcher } from '@angular/router';
+import { CanDeactivateFn, Routes, UrlMatcher } from '@angular/router';
 
 import { WorkspacePage } from './workspace-page';
 
@@ -11,4 +11,14 @@ const workspace: UrlMatcher = (segments) => {
   return segments.length === 2 && events.path === 'events' ? { consumed: segments, posParams: { eventId } } : null;
 };
 
-export const eventsRoutes: Routes = [{ matcher: workspace, title: 'Мероприятия — VyatStat', component: WorkspacePage }];
+/** Asked also when only the event in the address changes. */
+const leaveForm: CanDeactivateFn<WorkspacePage> = (page) => page.leaveForm();
+
+export const eventsRoutes: Routes = [
+  {
+    matcher: workspace,
+    title: 'Мероприятия — VyatStat',
+    component: WorkspacePage,
+    canDeactivate: [leaveForm],
+  },
+];

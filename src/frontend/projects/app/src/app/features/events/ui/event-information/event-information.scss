@@ -1,0 +1,78 @@
+@use '../../../../../styles/form';
+@use '../../../../../styles/breakpoints';
+@use '../event';
+
+:host {
+  display: block;
+}
+
+.marks,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.marks {
+  margin-block-end: var(--space-3);
+}
+
+h1 {
+  @include event.title;
+}
+
+p {
+  margin: 0;
+}
+
+.dates {
+  margin-block-start: var(--space-2);
+  font-size: var(--font-size-heading);
+}
+
+.place,
+.facts,
+.closed {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.place {
+  margin-block-start: var(--space-1);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rejection {
+  margin-block-start: var(--space-4);
+}
+
+.actions {
+  min-block-size: var(--size-control);
+  margin-block: var(--space-4);
+}
+
+// On a phone the menu stands at the edge, so its card has the whole width whatever the main button is
+vyat-bud {
+  order: 1;
+  margin-inline-start: auto;
+
+  @include breakpoints.wide {
+    order: 0;
+    margin-inline-start: 0;
+  }
+}
+
+.failure {
+  @include form.failure;
+
+  margin-block-end: var(--space-4);
+}

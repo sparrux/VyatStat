@@ -77,6 +77,124 @@ describe('Pages', () => {
     expect(page().textContent).toContain('Ближайших мероприятий нет');
   });
 
+  describe('form', () => {
+    const type = async (name: string) => {
+      const field = page().querySelector<HTMLInputElement>('app-event-form input');
+      if (!field) {
+        throw new Error('The form is not open');
+      }
+      field.value = name;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await harness.fixture.whenStable();
+    };
+    const question = () => document.querySelector('[role=alertdialog] h2')?.textContent;
+    const headingBecomes = (text: string) =>
+      vi.waitFor(async () => {
+        await harness.fixture.whenStable();
+        expect(heading()).toBe(text);
+      });
+
+    it('creates a draft and opens it', async () => {
+      await open('/');
+      await click(button('Создать'));
+      await type('Ночной выход');
+
+      await click(button('Сохранить'));
+      await headingBecomes('Ночной выход');
+
+      expect(address()).toMatch(/^\/events\/.+/);
+      expect(page().querySelector('vyat-badge')?.textContent.trim()).toBe('Черновик');
+      expect(button('Опубликовать')).toBeDefined();
+    });
+
+    it('shows the errors instead of saving', async () => {
+      await open('/');
+      await click(button('Создать'));
+
+      await click(button('Сохранить'));
+
+      expect(heading()).toBe('Новое мероприятие');
+      expect(page().querySelector('.note.error')?.textContent.trim()).toBe('Введите название');
+    });
+
+    it('asks about the changes when another event is selected', async () => {
+      await open('/events/meeting');
+      await click(button('Действия мероприятия'));
+      await click(button('Редактировать'));
+      await type('Общий сбор');
+
+      const stopped = harness.navigateByUrl('/events/topography');
+      await vi.waitFor(() => {
+        expect(question()).toBe('Сохранить изменения?');
+      });
+      await click(button('Остаться'));
+      await stopped;
+      expect(heading()).toBe('Редактирование');
+
+      const left = harness.navigateByUrl('/events/topography');
+      await vi.waitFor(() => {
+        expect(question()).toBe('Сохранить изменения?');
+      });
+      await click(button('Не сохранять'));
+      await left;
+      expect(heading()).toBe('Занятие по топографии');
+
+      await harness.navigateByUrl('/events/meeting');
+      expect(heading()).toBe('Собрание организаторов');
+    });
+
+    it('closes without a question when nothing is changed', async () => {
+      await open('/events/meeting');
+      await click(button('Действия мероприятия'));
+      await click(button('Редактировать'));
+
+      await click(button('Отмена'));
+
+      expect(heading()).toBe('Собрание организаторов');
+    });
+  });
+
+  describe('actions', () => {
+    it('sends an application and withdraws it', async () => {
+      await open('/events/topography');
+
+      await click(button('Участвовать'));
+      await vi.waitFor(() => {
+        expect(button('Отозвать')).toBeDefined();
+      });
+      expect(page().textContent).toContain('Ждёт решения');
+
+      await click(button('Отозвать'));
+      await vi.waitFor(() => {
+        expect(button('Участвовать')).toBeDefined();
+      });
+    });
+
+    it('does not publish an event that starts in the past', async () => {
+      await open('/events/late-draft');
+
+      await click(button('Опубликовать'));
+
+      expect(page().querySelector('[role=alert]')?.textContent).toContain('дата начала уже прошла');
+    });
+
+    it('returns to the nearest event after deleting', async () => {
+      await open('/events/meeting');
+      await click(button('Действия мероприятия'));
+      await click(button('Удалить'));
+      await vi.waitFor(() => {
+        expect(document.querySelector('[role=alertdialog]')).not.toBeNull();
+      });
+
+      await click(button('Удалить'));
+
+      await vi.waitFor(() => {
+        expect(address()).toBe('');
+      });
+      expect(heading()).toBe('Лесной лагерь');
+    });
+  });
+
   it('keeps the page when another event is selected', async () => {
     await open('/');
     const workspace = page().querySelector('app-workspace-page');

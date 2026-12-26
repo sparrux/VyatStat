@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { EventItem } from '../../domain/event-item';
-import { EventForm } from '../../domain/timeline/event-dates';
+import { FormEvent } from '../../domain/timeline/event-dates';
 import { Timeline } from './timeline';
 
 const at = (day: number, hour = 0) => new Date(2027, 0, day, hour).getTime();
@@ -21,7 +21,7 @@ const events = [
   hike,
   event('climbing', 'Ледолазание', at(28, 9), at(32, 18), { status: 'cancelled' }),
 ];
-const form: EventForm = { eventId: null, name: 'Новое мероприятие', startsAt: at(20, 10), endsAt: at(24, 18) };
+const form: FormEvent = { eventId: null, name: 'Новое мероприятие', startsAt: at(20, 10), endsAt: at(24, 18) };
 
 const meta: Meta<Timeline> = {
   title: 'Мероприятия/Таймлайн',
@@ -172,6 +172,22 @@ export const EditedEvent: Story = {
     // Only its bar with the edges, not the event itself
     await expect(canvas.queryByRole('button', { name: /Зимний поход/ })).toBeNull();
     await expect(find(canvasElement, '[data-bar-part=whole]')).toHaveTextContent('Зимний поход');
+  },
+};
+
+export const LockedDates: Story = {
+  name: 'Даты нельзя изменить',
+  args: {
+    selected: camp,
+    form: { eventId: 'camp', name: camp.name, startsAt: camp.startsAt, endsAt: camp.endsAt, locked: true },
+  },
+  play: async ({ canvasElement, args }) => {
+    const bar = await waitFor(() => find(canvasElement, '.block.draft'));
+
+    await expect(canvasElement.querySelector('[data-bar-part]')).toBeNull();
+    drag(bar, 2 * dayWidth(canvasElement));
+
+    await expect(args.formChange).not.toHaveBeenCalled();
   },
 };
 

@@ -1,4 +1,4 @@
-import { FieldTree, SchemaPath, validate } from '@angular/forms/signals';
+import { SchemaPath, validate } from '@angular/forms/signals';
 
 // The rules of the user's data (USE_CASES), the same as on the server. An error takes one line under a field.
 
@@ -65,14 +65,4 @@ export function newPasswordRules(path: SchemaPath<string>): void {
 /** For a value that is only compared with the saved one: its old rules might have been different. */
 export function filledIn(path: SchemaPath<string>, message: string): void {
   rule(path, (value) => (value.trim() ? undefined : message));
-}
-
-/** The error to show under a field: only after the user has left it or tried to send the form. */
-export function shownError(field: FieldTree<string>): string | undefined {
-  return field().touched() ? field().errors()[0]?.message : undefined;
-}
-
-/** For `onInvalid` of a form: moves the user to the first field with an error. */
-export function focusFirstError(form: FieldTree<unknown>): void {
-  form().errorSummary()[0]?.fieldTree().focusBoundControl();
 }

@@ -1,10 +1,10 @@
-import { BarPart, EventForm } from '../../domain/timeline/event-dates';
+import { BarPart, FormEvent } from '../../domain/timeline/event-dates';
 import { View } from '../../domain/timeline/view';
 
 /** What the gestures change. Horizontal places are shares of the width: 0 is the left edge, 1 the right. */
 export interface GestureTarget {
   view(): View;
-  form(): EventForm | null;
+  form(): FormEvent | null;
   offset(): number;
   stop(): void;
   move(view: View): void;
@@ -14,7 +14,7 @@ export interface GestureTarget {
   /** Shows the moment `time` at the place `share` on another scale at once. */
   zoomAround(time: number, share: number, span: number): void;
   /** The bar was dragged by `delta` milliseconds; `form` is what it was before. */
-  dragBar(form: EventForm, part: BarPart, delta: number): void;
+  dragBar(form: FormEvent, part: BarPart, delta: number): void;
   /** The interval between two moments; `null` when the selection is over. */
   select(interval: readonly [number, number] | null): void;
   finishSelection(): void;
@@ -37,7 +37,7 @@ type Gesture =
     }
   | { readonly kind: 'pinch'; readonly distance: number; readonly span: number; readonly time: number }
   | { readonly kind: 'select'; readonly from: Point; readonly time: number }
-  | { readonly kind: 'bar'; readonly from: Point; readonly part: BarPart; readonly form: EventForm };
+  | { readonly kind: 'bar'; readonly from: Point; readonly part: BarPart; readonly form: FormEvent };
 
 /** A smaller movement of the pointer is a click, in pixels. */
 const CLICK = 5;

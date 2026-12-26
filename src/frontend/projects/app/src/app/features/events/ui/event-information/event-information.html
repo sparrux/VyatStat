@@ -1,0 +1,81 @@
+<div class="marks">
+  <vyat-badge [variant]="badge().variant" [icon]="badge().icon" [struck]="event().status === 'cancelled'">
+    {{ statusName() }}
+  </vyat-badge>
+  @if (event().isPrivate) {
+    <vyat-badge icon="lock">Закрытое</vyat-badge>
+  }
+</div>
+
+<h1 #heading tabindex="-1">{{ event().name }}</h1>
+<p class="dates">{{ dates() }}</p>
+@if (placeDates(); as text) {
+  <p class="place">На месте: {{ text }}</p>
+}
+<ul class="facts">
+  @for (fact of facts(); track $index) {
+    <li>{{ fact }}</li>
+  }
+</ul>
+
+@if (rejection(); as text) {
+  <p class="rejection">{{ text }}</p>
+}
+
+@if (step() || menu().length > 0) {
+  <div class="actions">
+    @if (step(); as step) {
+      @switch (step.kind) {
+        @case ('action') {
+          <button
+            vyatButton
+            type="button"
+            variant="main"
+            [loading]="busy() === step.action"
+            (click)="chosen.emit(step.action)"
+          >
+            {{ actions[step.action].label }}
+          </button>
+        }
+        @case ('waiting') {
+          <vyat-badge variant="dashed" icon="requests">Ждёт решения</vyat-badge>
+          <button vyatButton type="button" [loading]="busy() === 'withdraw'" (click)="chosen.emit('withdraw')">
+            {{ actions.withdraw.label }}
+          </button>
+        }
+        @case ('participates') {
+          <vyat-badge icon="check">Вы участвуете</vyat-badge>
+        }
+        @case ('registration-closed') {
+          <span class="closed">Регистрация закрыта</span>
+        }
+      }
+    }
+    @if (menu().length > 0) {
+      <vyat-bud label="Действия мероприятия" heading="Действия" icon="more">
+        @for (action of menu(); track action) {
+          <vyat-bud-item
+            [icon]="actions[action].icon"
+            [label]="actions[action].label"
+            [separated]="action === 'delete' && menu().length > 1"
+            (chosen)="chosen.emit(action)"
+          />
+        }
+      </vyat-bud>
+    }
+    @if (menuIsBusy()) {
+      <vyat-spinner />
+    }
+  </div>
+}
+<div role="alert">
+  @if (failure(); as text) {
+    <div class="failure">
+      <div>
+        <p>{{ text }}</p>
+      </div>
+    </div>
+  }
+</div>
+
+<ng-content />

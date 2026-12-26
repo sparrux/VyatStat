@@ -2,13 +2,14 @@ import { dateTimeRange, dayRange } from '../date-text';
 import { addUnits, DAY, HOUR, startOf, TimeRange, TimeUnit } from '../time';
 import { Level } from './axis';
 
-/** The event that is open in the form: its bar can be moved and stretched. */
-export interface EventForm {
+/** The event that is open in the form: its bar can be moved and stretched, unless its dates are locked. */
+export interface FormEvent {
   /** `null` while the event is being created. */
   readonly eventId: string | null;
   readonly name: string;
   readonly startsAt: number;
   readonly endsAt: number;
+  readonly locked?: boolean;
 }
 
 /** What is dragged: the whole bar or one of its edges. */
@@ -49,7 +50,7 @@ function shift(time: number, delta: number, level: Level): number {
   return level === 'hour' ? startOf(time + delta + HOUR / 2, 'hour') : addUnits(time, 'day', Math.round(delta / DAY));
 }
 
-export function dragged(form: EventForm, part: BarPart, delta: number, level: Level): EventForm {
+export function dragged(form: FormEvent, part: BarPart, delta: number, level: Level): FormEvent {
   const { startsAt, endsAt } = form;
   switch (part) {
     case 'whole': {

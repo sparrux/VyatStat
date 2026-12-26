@@ -22,15 +22,23 @@ const listed: ReadonlySet<string> = new Set(Intl.supportedValuesOf('timeZone'));
 /** `UTC` and old names such as `Asia/Calcutta` are valid, but the browser may leave them out of its list. */
 export const isListed = (timeZone: string): boolean => listed.has(timeZone);
 
+/** The name of a time zone and its offset at the moment: `Екатеринбург` and `UTC+5`. */
+export function describeTimeZone(id: string, at: Date): { readonly name: string; readonly offset: string } {
+  return { name: labelOf(id, at), offset: offset(id, at).text };
+}
+
+function labelOf(id: string, at: Date): string {
+  const name = zoneName(id, 'shortGeneric', at);
+  // Without a name of its own a zone is called by the offset, which says nothing about the place
+  return placeNames[id] ?? (/^(GMT|UTC)/.test(name) ? id : name);
+}
+
 /** Every time zone of the browser and `extra` that it does not list. */
 export function timeZoneOptions(at: Date, extra?: string): Option<string>[] {
   return [...listed, ...(extra && !isListed(extra) ? [extra] : [])]
     .map((id) => {
       const { total, text } = offset(id, at);
-      const name = zoneName(id, 'shortGeneric', at);
-      // Without a name of its own a zone is called by the offset, which says nothing about the place
-      const label = placeNames[id] ?? (/^(GMT|UTC)/.test(name) ? id : name);
-      return { value: id, label, description: text, keywords: id, total };
+      return { value: id, label: labelOf(id, at), description: text, keywords: id, total };
     })
     .sort((a, b) => a.total - b.total || a.label.localeCompare(b.label, LOCALE))
     .map(({ value, label, description, keywords }) => ({ value, label, description, keywords }));

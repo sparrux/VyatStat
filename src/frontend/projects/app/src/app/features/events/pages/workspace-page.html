@@ -7,31 +7,37 @@
     [selected]="event() ?? null"
     [loading]="calendar.loading()"
     [neighbours]="calendar.neighbours()"
-    [(form)]="form"
+    [form]="editor.bar()"
+    (formChange)="moveBar($event)"
     (eventSelect)="select($event)"
     (create)="create($event)"
     (rangeChange)="calendar.show($event)"
   />
 </section>
 
-@if (form()) {
-  <section vyatCard class="new-event">
-    <h1>Новое мероприятие</h1>
-    <p class="dates">{{ dates() }}</p>
-    <p>Полосу мероприятия и её края можно перетаскивать на таймлайне. Здесь будет форма.</p>
-    <button vyatButton type="button" (click)="form.set(null)">Отмена</button>
-  </section>
+@if (editor.isNew()) {
+  <section vyatCard class="new-event"><ng-container [ngTemplateOutlet]="form" /></section>
 } @else if (event(); as event) {
-  <article #information vyatCard class="information">
-    <h1>{{ event.name }}</h1>
-    <p class="dates">{{ dates() }}</p>
-    @if (wide()) {
-      <ng-container [ngTemplateOutlet]="description" />
+  <article #article vyatCard class="event">
+    @if (editor.isOpen()) {
+      <ng-container [ngTemplateOutlet]="form" />
     } @else {
-      <vyat-tabs label="Мероприятие">
-        <vyat-tab key="description" label="Описание"><ng-container [ngTemplateOutlet]="description" /></vyat-tab>
-        <vyat-tab key="members" label="Участники"><ng-container [ngTemplateOutlet]="members" /></vyat-tab>
-      </vyat-tabs>
+      <app-event-information
+        [event]="event"
+        [now]="now()"
+        [busy]="busy()"
+        [failure]="failure()"
+        (chosen)="act($event, event)"
+      >
+        @if (wide()) {
+          <ng-container [ngTemplateOutlet]="description" />
+        } @else {
+          <vyat-tabs label="Мероприятие">
+            <vyat-tab key="description" label="Описание"><ng-container [ngTemplateOutlet]="description" /></vyat-tab>
+            <vyat-tab key="members" label="Участники"><ng-container [ngTemplateOutlet]="members" /></vyat-tab>
+          </vyat-tabs>
+        }
+      </app-event-information>
     }
   </article>
   @if (wide()) {
@@ -39,7 +45,7 @@
   }
 
   <ng-template #description>
-    <p>{{ event.description }}</p>
+    <app-event-description [text]="event.description" />
   </ng-template>
   <ng-template #members>
     <p>Здесь будет список участников.</p>
@@ -55,3 +61,14 @@
     </vyat-empty-state>
   </section>
 }
+
+<ng-template #form>
+  <app-event-form
+    [(values)]="editor.values"
+    [status]="editor.status()"
+    [now]="now()"
+    [save]="save"
+    (saved)="showSaved($event)"
+    (closed)="closeForm()"
+  />
+</ng-template>

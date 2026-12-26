@@ -77,14 +77,14 @@
       <div
         appTimelineBar
         class="block"
-        data-bar-part="whole"
         aria-hidden="true"
         [name]="event.name"
         [status]="event.status"
         [participates]="event.participates"
         [isPrivate]="event.isPrivate"
         [selected]="!form()"
-        [editable]="!!form()"
+        [editable]="barMoves()"
+        [attr.data-bar-part]="barMoves() ? 'whole' : null"
         [x]="block.x"
         [width]="block.width"
         [style.width.px]="block.width"
