@@ -33,7 +33,7 @@
 }
 
 // A phone page opened by the link of an event is scrolled here, so even a short event takes the whole screen
-.information {
+.event {
   min-block-size: calc(100dvh - 2 * var(--space-4));
   scroll-margin-block-start: var(--space-4);
 
@@ -44,17 +44,4 @@
 
 .members {
   align-self: start;
-}
-
-h1 {
-  margin: 0;
-  font-size: var(--font-size-title);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-title);
-  line-height: var(--line-height-title);
-}
-
-.dates {
-  margin-block: var(--space-2) var(--space-4);
-  color: var(--color-text-secondary);
 }

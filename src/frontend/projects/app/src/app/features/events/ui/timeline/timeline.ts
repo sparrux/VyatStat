@@ -23,7 +23,7 @@ import {
   BarPart,
   datesFor,
   dragged,
-  EventForm,
+  FormEvent,
   intervalBetween,
   intervalText,
   suggestedDates,
@@ -79,7 +79,7 @@ export class Timeline implements GestureTarget {
   /** The event shown under the timeline. A draft is not among `events`, but it is visible while it is selected. */
   readonly selected = input<EventItem | null>(null);
   /** The event that is open in the form. Dragging its bar changes the dates. */
-  readonly form = model<EventForm | null>(null);
+  readonly form = model<FormEvent | null>(null);
   readonly loading = input(false);
   /** The closest events when there is nothing in the visible range. */
   readonly neighbours = input<Neighbours | null>(null);
@@ -117,6 +117,8 @@ export class Timeline implements GestureTarget {
     const id = form.eventId ?? '';
     return { id, name, startsAt, endsAt, status: 'draft', isPrivate: false, participates: false };
   });
+
+  protected readonly barMoves = computed(() => this.form() !== null && !this.form()?.locked);
 
   private readonly tracks = computed(() => {
     const pinnedId = this.pinned()?.id;
@@ -248,7 +250,7 @@ export class Timeline implements GestureTarget {
     this.motion.jumpAround(time, share, span);
   }
 
-  dragBar(form: EventForm, part: BarPart, delta: number): void {
+  dragBar(form: FormEvent, part: BarPart, delta: number): void {
     this.form.set(dragged(form, part, delta, this.level()));
   }
 
@@ -267,6 +269,12 @@ export class Timeline implements GestureTarget {
   // The buttons
 
   protected createEvent(): void {
+    const form = this.form();
+    if (form?.eventId === null) {
+      // It is already open: its dates stay
+      this.goTo(form.startsAt);
+      return;
+    }
     const { start, span } = this.view();
     this.create.emit(suggestedDates(start + span / 2, this.now()));
   }

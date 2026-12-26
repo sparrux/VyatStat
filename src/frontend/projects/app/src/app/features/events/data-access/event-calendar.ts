@@ -1,8 +1,9 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 
+import { EventDetails } from '../domain/event-details';
 import { EventItem, Neighbours } from '../domain/event-item';
 import { TimeRange } from '../domain/time';
-import { createSampleEvents, SampleEvent } from './sample-events';
+import { Events } from './events';
 
 const answer = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
 
@@ -17,17 +18,16 @@ const isIn =
  */
 @Injectable({ providedIn: 'root' })
 export class EventCalendar {
-  private readonly sample = createSampleEvents(Date.now());
+  private readonly all = inject(Events).all;
 
   private readonly requested = new Set<number>();
-  private readonly years = signal<ReadonlyMap<number, readonly EventItem[]>>(new Map());
+  private readonly years = signal<ReadonlySet<number>>(new Set());
   private readonly range = signal<TimeRange | null>(null);
   private readonly emptyRange = signal<Neighbours | null>(null);
 
   readonly events = computed<readonly EventItem[]>(() => {
-    // An event at the turn of the year is in both of them
-    const events = new Map([...this.years().values()].flat().map((event) => [event.id, event]));
-    return [...events.values()];
+    const loaded = [...this.years()].map((year) => isIn({ from: +new Date(year, 0), to: +new Date(year + 1, 0) }));
+    return this.all().filter((event) => isShown(event) && loaded.some((isInYear) => isInYear(event)));
   });
 
   /** A part of the shown range is not loaded yet. */
@@ -59,30 +59,24 @@ export class EventCalendar {
     }
   }
 
-  find(id: string): SampleEvent | undefined {
-    return this.sample.find((event) => event.id === id);
-  }
-
   /** The event that goes on now or starts next among those of the user. */
-  nearest(now: number): SampleEvent | undefined {
-    return this.sample
-      .filter(
-        ({ status, participates, endsAt }) => participates && isShown(status) && status !== 'cancelled' && endsAt > now,
-      )
+  nearest(now: number): EventDetails | undefined {
+    return this.all()
+      .filter((event) => event.participates && isShown(event) && event.status !== 'cancelled' && event.endsAt > now)
       .sort((a, b) => a.startsAt - b.startsAt)[0];
   }
 
   private async load(year: number): Promise<void> {
     this.requested.add(year);
     await answer();
-    const range = { from: +new Date(year, 0), to: +new Date(year + 1, 0) };
-    const events = this.sample.filter((event) => isShown(event.status) && isIn(range)(event));
-    this.years.update((years) => new Map(years).set(year, events));
+    this.years.update((years) => new Set(years).add(year));
   }
 
   private async findNeighbours({ from, to }: TimeRange): Promise<Neighbours> {
     await answer();
-    const shown = this.sample.filter(({ status }) => isShown(status)).sort((a, b) => a.startsAt - b.startsAt);
+    const shown = this.all()
+      .filter(isShown)
+      .sort((a, b) => a.startsAt - b.startsAt);
     return {
       previous: shown.filter(({ endsAt }) => endsAt <= from).at(-1) ?? null,
       next: shown.find(({ startsAt }) => startsAt >= to) ?? null,
@@ -91,7 +85,7 @@ export class EventCalendar {
 }
 
 /** Drafts are not in the common list of events. */
-const isShown = (status: EventItem['status']) => status !== 'draft';
+const isShown = ({ status }: EventItem) => status !== 'draft';
 
 function yearsOf({ from, to }: TimeRange): number[] {
   const first = new Date(from).getFullYear();

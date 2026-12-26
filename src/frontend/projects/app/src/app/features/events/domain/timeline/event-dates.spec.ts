@@ -1,8 +1,8 @@
 import { DAY, HOUR } from '../time';
-import { datesFor, dragged, EventForm, intervalBetween, suggestedDates } from './event-dates';
+import { datesFor, dragged, FormEvent, intervalBetween, suggestedDates } from './event-dates';
 
 const at = (day: number, hour = 0, minute = 0) => new Date(2027, 0, day, hour, minute).getTime();
-const form: EventForm = { eventId: null, name: '', startsAt: at(10, 9, 30), endsAt: at(12, 18) };
+const form: FormEvent = { eventId: null, name: '', startsAt: at(10, 9, 30), endsAt: at(12, 18) };
 
 describe('Dates of a new event', () => {
   it('take the usual hours in an interval of whole days', () => {

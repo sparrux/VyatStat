@@ -1,10 +1,28 @@
-import { EventItem, EventStatus } from '../domain/event-item';
+import { EventAccess, EventDetails } from '../domain/event-details';
+import { EventStatus } from '../domain/event-item';
 import { addUnits, DAY, HOUR, startOf, TimeRange } from '../domain/time';
+import { browserTimeZone } from '../domain/zoned-time';
 
-/** The API returns neither the participation (#66) nor the description in one answer; #68 decides how to join them. */
-export interface SampleEvent extends EventItem {
-  readonly description: string;
-}
+const guest: EventAccess = {
+  isCreator: false,
+  canEditInfo: false,
+  canPublish: false,
+  canCancel: false,
+  canChangeRegistrationStatus: false,
+};
+const organizer: EventAccess = {
+  isCreator: false,
+  canEditInfo: true,
+  canPublish: true,
+  canCancel: true,
+  canChangeRegistrationStatus: true,
+};
+const creator: EventAccess = { ...organizer, isCreator: true };
+
+/** A participant has no rights in the event, as a guest. */
+export const accessOf = { guest, participant: guest, organizer, creator } as const;
+
+const USER = 'Север';
 
 type Names = readonly [string, ...string[]];
 
@@ -44,50 +62,89 @@ function randomNumbers(): () => number {
   return () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 }
 
-/** Made-up events around the current moment until the pages are connected to the API (#68). */
-export function createSampleEvents(now: number): readonly SampleEvent[] {
+/**
+ * Made-up events until the pages are connected to the API (#68). The ones around the current moment show every state of
+ * the main button.
+ */
+export function createSampleEvents(now: number): readonly EventDetails[] {
   const statusAt = ({ from, to }: TimeRange): EventStatus =>
     now >= to ? 'completed' : now >= from ? 'ongoing' : 'published';
+
+  const common = {
+    isPrivate: false,
+    participates: false,
+    description: DESCRIPTION,
+    timeZone: browserTimeZone(),
+    registrationIsOpen: false,
+    registrationPolicy: 'manual',
+    creator: 'Лиса',
+    access: accessOf.guest,
+    ownRegistration: null,
+  } as const;
+  const own = { participates: true, access: accessOf.creator, creator: USER } as const;
 
   const near = (
     id: string,
     name: string,
     [firstDay, firstHour]: readonly [number, number],
     [lastDay, lastHour]: readonly [number, number],
-    changes: Partial<SampleEvent> = {},
-  ): SampleEvent => {
+    changes: Partial<EventDetails> = {},
+  ): EventDetails => {
     const at = (day: number, hour: number) =>
       new Date(addUnits(startOf(now, 'day'), 'day', day)).setHours(hour, 0, 0, 0);
     const [startsAt, endsAt] = [at(firstDay, firstHour), at(lastDay, lastHour)];
     const status = statusAt({ from: startsAt, to: endsAt });
-    return {
-      ...{ id, name, startsAt, endsAt, status, isPrivate: false, participates: false, description: DESCRIPTION },
-      ...changes,
-    };
+    return { ...common, id, name, startsAt, endsAt, status, ...changes };
   };
 
   return [
     near('forest-camp', 'Лесной лагерь', [-1, 9], [2, 18], {
       participates: true,
-      description: 'Учимся ставить лагерь, готовить на костре и ориентироваться по карте и компасу.',
+      access: accessOf.organizer,
+      description:
+        'Учимся ставить лагерь, готовить на костре и ориентироваться по карте и компасу.\n\n' +
+        'Что взять с собой: https://example.com/snaryazhenie.',
     }),
-    near('topography', 'Занятие по топографии', [1, 10], [1, 17]),
+    near('topography', 'Занятие по топографии', [1, 10], [1, 17], { registrationIsOpen: true }),
     near('climbing', 'Скалодром', [1, 12], [1, 15], { participates: true, isPrivate: true }),
-    near('meeting', 'Собрание организаторов', [1, 13], [1, 14], { participates: true, isPrivate: true }),
+    near('meeting', 'Собрание организаторов', [1, 13], [1, 14], { ...own, isPrivate: true }),
+    near('first-aid', 'Первая помощь: практика', [3, 10], [3, 16], {
+      registrationIsOpen: true,
+      ownRegistration: { status: 'pending' },
+    }),
     near('winter-hike', 'Зимний поход', [5, 9], [7, 18], {
       participates: true,
+      registrationIsOpen: true,
+      timeZone: 'Asia/Yekaterinburg',
       description: 'Двухдневный маршрут на лыжах с ночёвкой в палатках.',
     }),
-    near('ice-climbing', 'Ледолазание', [9, 10], [10, 18], { status: 'cancelled' }),
-    // Opens only by its link: the timeline does not show drafts
-    near('spring-camp', 'Весенний лагерь', [12, 9], [15, 18], { status: 'draft', participates: true }),
-    ...pastAndFuture(now, statusAt),
+    near('orienteering', 'Соревнования по ориентированию', [8, 10], [8, 15], {
+      registrationIsOpen: true,
+      registrationPolicy: 'auto',
+    }),
+    near('ice-climbing', 'Ледолазание', [9, 10], [10, 18], {
+      status: 'cancelled',
+      ownRegistration: { status: 'rejected', reason: 'eventCancelled' },
+    }),
+    near('ropes', 'Техника вязки узлов', [11, 18], [11, 20], {
+      registrationIsOpen: true,
+      ownRegistration: { status: 'rejected', reason: 'byOrganizer' },
+    }),
+    near('equipment', 'День снаряжения', [13, 10], [13, 14]),
+    // Drafts open only by their links: the timeline does not show them
+    near('spring-camp', 'Весенний лагерь', [12, 9], [15, 18], { ...own, status: 'draft' }),
+    near('late-draft', 'Осенний слёт', [-4, 9], [-3, 18], { ...own, status: 'draft' }),
+    ...pastAndFuture(now, statusAt, common),
   ];
 }
 
-function pastAndFuture(now: number, statusAt: (range: TimeRange) => EventStatus): SampleEvent[] {
+function pastAndFuture(
+  now: number,
+  statusAt: (range: TimeRange) => EventStatus,
+  common: Omit<EventDetails, 'id' | 'name' | 'startsAt' | 'endsAt' | 'status'>,
+): EventDetails[] {
   const random = randomNumbers();
-  const events: SampleEvent[] = [];
+  const events: EventDetails[] = [];
   const thisMonth = startOf(now, 'month');
   for (let month = -8 * 12; month <= 5; month++) {
     for (let left = 1 + Math.floor(random() * 5); left > 0; left--) {
@@ -96,17 +153,17 @@ function pastAndFuture(now: number, statusAt: (range: TimeRange) => EventStatus)
       const day = addUnits(addUnits(thisMonth, 'month', month), 'day', Math.floor(random() * 28));
       const from = new Date(day).setHours(kind.hour);
       const to = from + kind.duration(random());
-      const event: SampleEvent = {
+      const status = random() < 0.05 ? 'cancelled' : statusAt({ from, to });
+      const isPrivate = random() < 0.2;
+      // A guest does not see a private event
+      const participates = random() < 0.45 || isPrivate;
+      events.push({
+        ...common,
         id: `sample-${String(events.length + 1)}`,
         name: kind.names[Math.floor(random() * kind.names.length)] ?? kind.names[0],
-        startsAt: from,
-        endsAt: to,
-        status: random() < 0.05 ? 'cancelled' : statusAt({ from, to }),
-        isPrivate: random() < 0.2,
-        participates: random() < 0.45,
-        description: DESCRIPTION,
-      };
-      events.push(event);
+        ...{ startsAt: from, endsAt: to, status, isPrivate, participates },
+        registrationIsOpen: status === 'published' && random() < 0.5,
+      });
     }
   }
   // The days around the current moment belong to the events written by hand

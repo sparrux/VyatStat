@@ -30,8 +30,10 @@ export class UserButton {
     this.switcher.choose(this.otherTheme().id);
   }
 
-  protected logOut(): void {
-    this.session.logOut();
-    void this.router.navigateByUrl('/login');
+  protected async logOut(): Promise<void> {
+    // The user may stay on a page with unsaved changes
+    if (await this.router.navigateByUrl('/login')) {
+      this.session.logOut();
+    }
   }
 }

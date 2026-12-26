@@ -1,69 +1,236 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { Button, Card, EmptyState, SearchInput, Tab, Tabs } from '@vyat/ui';
+import { Button, Card, EmptyState, Questions, SearchInput, Tab, Tabs } from '@vyat/ui';
 
 import { injectNow } from '../../../shared/now';
 import { injectWideScreen } from '../../../shared/wide-screen';
 import { EventCalendar } from '../data-access/event-calendar';
-import { dateTimeRange } from '../domain/date-text';
+import { Events } from '../data-access/events';
+import { EventAction } from '../domain/event-actions';
+import { EventDetails } from '../domain/event-details';
 import { EventItem } from '../domain/event-item';
+import { EventValues } from '../domain/event-values';
 import { TimeRange } from '../domain/time';
-import { EventForm, suggestedDates } from '../domain/timeline/event-dates';
+import { FormEvent, suggestedDates } from '../domain/timeline/event-dates';
+import { EventDescription } from '../ui/event-description/event-description';
+import { EventForm } from '../ui/event-form/event-form';
+import { EventInformation } from '../ui/event-information/event-information';
 import { Timeline } from '../ui/timeline/timeline';
+import { EventEditor } from './event-editor';
+import { confirmations, unsavedChanges } from './event-questions';
 
-/** The main page: search, the timeline and the selected event. Its other blocks are placeholders until their tasks. */
+/** The main page: search, the timeline and the selected event. The search and the members are placeholders yet. */
 @Component({
   selector: 'app-workspace-page',
-  imports: [Button, Card, EmptyState, NgTemplateOutlet, SearchInput, Tab, Tabs, Timeline],
+  imports: [
+    ...[Button, Card, EmptyState, SearchInput, Tab, Tabs],
+    ...[EventDescription, EventForm, EventInformation, NgTemplateOutlet, Timeline],
+  ],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
+  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
 })
 export class WorkspacePage {
   /** From the address `/events/<id>`. */
   readonly eventId = input<string>();
 
   private readonly router = inject(Router);
+  private readonly questions = inject(Questions);
+  private readonly injector = inject(Injector);
+  private readonly events = inject(Events);
   protected readonly calendar = inject(EventCalendar);
 
   protected readonly now = injectNow();
   protected readonly wide = injectWideScreen();
 
   /** Chosen once: the page does not switch to another event by itself when this one ends. */
-  private readonly nearest = this.calendar.nearest(this.now());
+  private readonly nearestId = signal(this.calendar.nearest(this.now())?.id);
+  private readonly currentId = computed(() => this.eventId() ?? this.nearestId());
   protected readonly event = computed(() => {
-    const id = this.eventId();
-    return id === undefined ? this.nearest : this.calendar.find(id);
-  });
-  protected readonly dates = computed(() => {
-    const event = this.form() ?? this.event();
-    return event ? dateTimeRange({ from: event.startsAt, to: event.endsAt }, this.now()) : '';
+    const id = this.currentId();
+    return id === undefined ? undefined : this.events.find(id);
   });
 
-  /** The new event. Its card is temporary: #34 puts the form here. */
-  protected readonly form = signal<EventForm | null>(null);
+  protected readonly editor = new EventEditor();
 
-  private readonly information = viewChild<unknown, ElementRef<HTMLElement>>('information', { read: ElementRef });
+  // About the selected event only: another one starts without them
+  protected readonly busy = linkedSignal<string | undefined, EventAction | null>({
+    source: this.currentId,
+    computation: () => null,
+  });
+  protected readonly failure = linkedSignal<string | undefined, string | null>({
+    source: this.currentId,
+    computation: () => null,
+  });
+
+  private readonly article = viewChild<unknown, ElementRef<HTMLElement>>('article', { read: ElementRef });
+  private readonly information = viewChild(EventInformation);
+  private readonly form = viewChild(EventForm);
 
   constructor() {
     // Only for a page opened by the link of an event: a later selection does not move the page
     afterNextRender(() => {
       if (this.eventId() !== undefined && !this.wide()) {
-        this.information()?.nativeElement.scrollIntoView();
+        this.article()?.nativeElement.scrollIntoView();
       }
     });
   }
 
-  protected select({ id }: EventItem): void {
-    this.form.set(null);
-    void this.router.navigate(['/events', id]);
+  /** Closes the form; asks about its changes first. `false` when the user stays in it. */
+  async leaveForm(): Promise<boolean> {
+    if (this.editor.changed()) {
+      const answer = await this.questions.ask(unsavedChanges);
+      if (!answer || (answer === 'save' && !(await this.form()?.submit()))) {
+        return false;
+      }
+    }
+    this.editor.close();
+    return true;
   }
 
-  protected create({ from, to }: TimeRange): void {
-    this.form.set({ eventId: null, name: 'Новое мероприятие', startsAt: from, endsAt: to });
+  // The timeline
+
+  protected async select({ id }: EventItem): Promise<void> {
+    if (id !== this.eventId()) {
+      // The guard of the route asks about the form
+      await this.router.navigate(['/events', id]);
+    } else if (await this.leaveForm()) {
+      this.focusInformation();
+    }
   }
 
-  protected createTomorrow(): void {
-    this.create(suggestedDates(this.now(), this.now()));
+  protected async create(range: TimeRange): Promise<void> {
+    if (this.editor.isNew() || (await this.leaveForm())) {
+      this.editor.create(range);
+      this.focusForm();
+    }
+  }
+
+  protected createTomorrow(): Promise<void> {
+    return this.create(suggestedDates(this.now(), this.now()));
+  }
+
+  protected moveBar(bar: FormEvent | null): void {
+    if (bar) {
+      this.editor.setDates({ from: bar.startsAt, to: bar.endsAt });
+    }
+  }
+
+  // The form
+
+  protected async closeForm(): Promise<void> {
+    if (await this.leaveForm()) {
+      this.focusInformation();
+    }
+  }
+
+  /** Returns the id of the saved event. */
+  protected readonly save = async (values: EventValues): Promise<string> => {
+    const id = this.editor.eventId();
+    if (id === null) {
+      return this.events.create(values);
+    }
+    await this.events.save(id, values);
+    return id;
+  };
+
+  protected async showSaved(id: string): Promise<void> {
+    const isNew = this.editor.isNew();
+    this.editor.close();
+    if (isNew) {
+      await this.router.navigate(['/events', id]);
+    }
+    this.focusInformation();
+  }
+
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.editor.changed()) {
+      event.preventDefault();
+    }
+  }
+
+  // The actions of the event
+
+  protected async act(action: EventAction, event: EventDetails): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.failure.set(null);
+    if (action === 'edit') {
+      this.editor.edit(event);
+      this.focusForm();
+      return;
+    }
+    if (action === 'publish' && event.startsAt <= Date.now()) {
+      this.failure.set('Опубликовать нельзя: дата начала уже прошла. Измените её в форме');
+      return;
+    }
+    const confirmation = confirmations[action];
+    if (confirmation && !(await this.questions.ask(confirmation))) {
+      return;
+    }
+
+    this.busy.set(action);
+    await this.run(action, event.id);
+    if (this.currentId() !== event.id) {
+      return;
+    }
+    this.busy.set(null);
+    if (!this.event()) {
+      // Deleted, or a private one that the user has left
+      this.nearestId.set(this.calendar.nearest(this.now())?.id);
+      await this.router.navigateByUrl('/', { replaceUrl: true });
+    }
+    this.afterRender(() => {
+      // The button of the action may have disappeared together with the focus
+      if (document.activeElement === document.body) {
+        this.information()?.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  private run(action: Exclude<EventAction, 'edit'>, id: string): Promise<void> {
+    switch (action) {
+      case 'publish':
+        return this.events.publish(id);
+      case 'open-registration':
+        return this.events.openRegistration(id);
+      case 'close-registration':
+        return this.events.closeRegistration(id);
+      case 'apply':
+        return this.events.apply(id);
+      case 'withdraw':
+        return this.events.withdraw(id);
+      case 'leave':
+        return this.events.leave(id);
+      case 'cancel':
+        return this.events.cancel(id);
+      case 'delete':
+        return this.events.delete(id);
+    }
+  }
+
+  private focusForm(): void {
+    this.afterRender(() => this.form()?.focus(this.wide() ? 'name' : 'heading'));
+  }
+
+  private focusInformation(): void {
+    this.afterRender(() => this.information()?.focus());
+  }
+
+  private afterRender(action: () => void): void {
+    afterNextRender(action, { injector: this.injector });
   }
 }

@@ -1,0 +1,14 @@
+// The name of an event and the heading of its form
+@mixin title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+  overflow-wrap: anywhere;
+
+  // It takes the focus only when the block has replaced another one
+  &:focus {
+    outline: none;
+  }
+}

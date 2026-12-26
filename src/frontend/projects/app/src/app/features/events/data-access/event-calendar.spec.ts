@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { DAY, TimeRange } from '../domain/time';
 import { EventCalendar } from './event-calendar';
+import { Events } from './events';
 
 const now = new Date(2027, 5, 15, 12).getTime();
 const around = (time: number, days: number): TimeRange => ({ from: time - days * DAY, to: time + days * DAY });
@@ -54,7 +55,7 @@ describe('EventCalendar', () => {
     await show(around(now, 30));
 
     expect(ids()).not.toContain('spring-camp');
-    expect(calendar.find('spring-camp')?.status).toBe('draft');
+    expect(TestBed.inject(Events).find('spring-camp')?.status).toBe('draft');
   });
 
   it('names the neighbours of an empty range', async () => {

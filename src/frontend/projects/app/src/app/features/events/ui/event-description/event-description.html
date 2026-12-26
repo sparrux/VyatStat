@@ -1,0 +1,6 @@
+@if (text()) {
+  <!-- prettier-ignore -->
+  <p>@for (part of parts(); track $index) {@if (part.url) {<a target="_blank" rel="noopener noreferrer" [href]="part.url">{{ part.text }}</a>} @else {{{ part.text }}}}</p>
+} @else {
+  <p class="none">Описания нет</p>
+}
