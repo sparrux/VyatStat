@@ -10,3 +10,23 @@ globalThis.ResizeObserver = class {
     // Nothing changes
   }
 };
+
+// Nothing is scrolled in jsdom, so the end of a list is never reached
+globalThis.IntersectionObserver = class {
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly scrollMargin = '';
+  readonly thresholds = [];
+  observe(): void {
+    // Nothing changes
+  }
+  unobserve(): void {
+    // Nothing changes
+  }
+  disconnect(): void {
+    // Nothing changes
+  }
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+};

@@ -49,3 +49,4 @@ Templates: [`_template/`](_template). Older folders may also have `acceptance.md
 | [`feature/web-sign-in`](feature/web-sign-in/) | #33 | Done |
 | [`feature/web-timeline`](feature/web-timeline/) | #65 | Done |
 | [`feature/web-event-form`](feature/web-event-form/) | #34 | Done |
+| [`feature/web-members`](feature/web-members/) | #35 | Done |

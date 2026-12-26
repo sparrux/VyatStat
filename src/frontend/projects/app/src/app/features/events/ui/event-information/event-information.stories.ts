@@ -2,26 +2,15 @@ import type { Meta, StoryObj } from '@storybook/angular-vite';
 import { expect, fn, screen } from 'storybook/test';
 
 import { EventAccess, EventDetails } from '../../domain/event-details';
+import { allPermissions, noPermissions } from '../../domain/roles';
 import { browserTimeZone } from '../../domain/zoned-time';
 import { EventInformation } from './event-information';
 
 const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
 const NOW = at(13, 12);
 
-const guest: EventAccess = {
-  isCreator: false,
-  canEditInfo: false,
-  canPublish: false,
-  canCancel: false,
-  canChangeRegistrationStatus: false,
-};
-const creator: EventAccess = {
-  isCreator: true,
-  canEditInfo: true,
-  canPublish: true,
-  canCancel: true,
-  canChangeRegistrationStatus: true,
-};
+const guest: EventAccess = { ...noPermissions, isCreator: false };
+const creator: EventAccess = { ...allPermissions, isCreator: true };
 
 const event = (changes: Partial<EventDetails> = {}): EventDetails => ({
   id: 'hike',
@@ -99,6 +88,18 @@ export const Creator: Story = {
     await userEvent.click(await screen.findByRole('button', { name: 'Редактировать' }));
 
     await expect(args.chosen).toHaveBeenCalledWith('edit');
+  },
+};
+
+export const Requests: Story = {
+  name: 'Ждут заявки',
+  args: { event: event({ participates: true, access: creator }), waiting: 3 },
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Действия мероприятия. Заявки: 3' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Заявки 3' }));
+
+    // A section, not an action of the page
+    await expect(args.chosen).not.toHaveBeenCalled();
   },
 };
 

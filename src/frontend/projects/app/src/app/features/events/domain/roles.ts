@@ -1,0 +1,50 @@
+export interface RolePermissions {
+  readonly canEditInfo: boolean;
+  readonly canPublish: boolean;
+  readonly canCancel: boolean;
+  readonly canChangeRegistrationStatus: boolean;
+  readonly canManageRegistrations: boolean;
+  readonly canAddActors: boolean;
+  readonly canRemoveActors: boolean;
+  readonly canAssignRoles: boolean;
+  readonly canManageRoles: boolean;
+}
+
+export const allPermissions: RolePermissions = {
+  canEditInfo: true,
+  canPublish: true,
+  canCancel: true,
+  canChangeRegistrationStatus: true,
+  canManageRegistrations: true,
+  canAddActors: true,
+  canRemoveActors: true,
+  canAssignRoles: true,
+  canManageRoles: true,
+};
+
+const names = Object.keys(allPermissions) as (keyof RolePermissions)[];
+
+/** The rights that at least one of the roles gives. */
+export const joinPermissions = (all: readonly RolePermissions[]): RolePermissions =>
+  Object.fromEntries(names.map((name) => [name, all.some((permissions) => permissions[name])])) as Record<
+    keyof RolePermissions,
+    boolean
+  >;
+
+export const noPermissions = joinPermissions([]);
+
+/** Whether the own rights include every right of a role: only such a role can be given and taken away. */
+export const includesPermissions = (own: RolePermissions, role: RolePermissions): boolean =>
+  names.every((name) => own[name] || !role[name]);
+
+export type RoleKind = 'creator' | 'organizer' | 'participant' | 'custom';
+
+export interface MemberRole {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: RoleKind;
+}
+
+export interface EventRole extends MemberRole {
+  readonly permissions: RolePermissions;
+}

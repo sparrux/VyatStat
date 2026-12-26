@@ -27,6 +27,8 @@
         [now]="now()"
         [busy]="busy()"
         [failure]="failure()"
+        [requests]="requests"
+        [waiting]="people.pending.loaded()?.total ?? 0"
         (chosen)="act($event, event)"
       >
         @if (wide()) {
@@ -41,14 +43,33 @@
     }
   </article>
   @if (wide()) {
-    <section vyatCard class="members" heading="Участники"><ng-container [ngTemplateOutlet]="members" /></section>
+    <section vyatCard class="members"><ng-container [ngTemplateOutlet]="members" /></section>
   }
 
   <ng-template #description>
     <app-event-description [text]="event.description" />
   </ng-template>
   <ng-template #members>
-    <p>Здесь будет список участников.</p>
+    <app-event-members
+      [event]="event"
+      [members]="people.members.loaded()"
+      [roles]="people.roles()"
+      [users]="people.users.loaded()"
+      [commands]="memberCommands"
+      (more)="people.members.loadMore()"
+      (searched)="people.search($event)"
+      (moreUsers)="people.users.loadMore()"
+    />
+  </ng-template>
+  <ng-template #requests>
+    <app-event-registrations
+      [pending]="people.pending.loaded()"
+      [history]="people.history.loaded()"
+      [now]="now()"
+      [decide]="decide"
+      (morePending)="people.pending.loadMore()"
+      (moreHistory)="people.history.loadMore()"
+    />
   </ng-template>
 } @else {
   <section vyatCard class="nothing">

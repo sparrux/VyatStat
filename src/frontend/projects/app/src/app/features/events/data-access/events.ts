@@ -1,11 +1,10 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 
 import { Session } from '../../../core/auth/session';
 import { EventDetails } from '../domain/event-details';
 import { EventValues, rangeOfValues } from '../domain/event-values';
-import { accessOf, createSampleEvents } from './sample-events';
-
-const answer = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
+import { accessOf } from './sample-events';
+import { SampleState } from './sample-state';
 
 /**
  * The events that the user can see and everything they do with an event. Sample data until the pages are connected to
@@ -14,7 +13,8 @@ const answer = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
 @Injectable({ providedIn: 'root' })
 export class Events {
   private readonly session = inject(Session);
-  private readonly events = signal(createSampleEvents(Date.now()));
+  private readonly state = inject(SampleState);
+  private readonly events = this.state.events;
 
   readonly all = this.events.asReadonly();
 
@@ -24,7 +24,7 @@ export class Events {
 
   /** Creates a draft and returns its id. */
   async create(values: EventValues): Promise<string> {
-    await answer();
+    await this.state.answer();
     const id = crypto.randomUUID();
     const draft: EventDetails = {
       ...infoOf(values),
@@ -56,40 +56,39 @@ export class Events {
     return this.change(id, { registrationIsOpen: false });
   }
 
-  apply(id: string): Promise<void> {
-    return this.find(id)?.registrationPolicy === 'auto'
-      ? this.change(id, { participates: true, ownRegistration: { status: 'approved' } })
-      : this.change(id, { ownRegistration: { status: 'pending' } });
+  async apply(id: string): Promise<void> {
+    if (this.find(id)?.registrationPolicy !== 'auto') {
+      await this.change(id, { ownRegistration: { status: 'pending' } });
+      return;
+    }
+    await this.change(id, { participates: true, ownRegistration: { status: 'approved' } });
+    this.state.admitSelf(id);
   }
 
   withdraw(id: string): Promise<void> {
     return this.change(id, { ownRegistration: { status: 'cancelled' } });
   }
 
-  leave(id: string): Promise<void> {
-    return this.change(id, { participates: false, access: accessOf.guest });
+  async leave(id: string): Promise<void> {
+    await this.change(id, { participates: false, access: accessOf.guest });
+    this.state.removeSelf(id);
   }
 
-  cancel(id: string): Promise<void> {
-    return this.change(id, { status: 'cancelled', registrationIsOpen: false });
+  async cancel(id: string): Promise<void> {
+    await this.change(id, { status: 'cancelled', registrationIsOpen: false });
+    this.state.reject(id, 'eventCancelled');
   }
 
   async delete(id: string): Promise<void> {
-    await answer();
+    await this.state.answer();
     this.events.update((events) => events.filter((event) => event.id !== id));
   }
 
   private async change(id: string, changes: Partial<EventDetails>): Promise<void> {
-    await answer();
-    this.events.update((events) =>
-      events.map((event) => (event.id === id ? { ...event, ...changes } : event)).filter(isVisible),
-    );
+    await this.state.answer();
+    this.state.changeEvent(id, changes);
   }
 }
-
-/** A draft and a private event are only for their members and, a private one, for those who wait for a decision. */
-const isVisible = ({ participates, status, isPrivate, ownRegistration }: EventDetails) =>
-  participates || (status !== 'draft' && (!isPrivate || ownRegistration?.status === 'pending'));
 
 function infoOf(values: EventValues) {
   const range = rangeOfValues(values);

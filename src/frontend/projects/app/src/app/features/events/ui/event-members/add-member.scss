@@ -1,0 +1,32 @@
+@use '../../../../../styles/form';
+
+:host {
+  display: grid;
+  gap: var(--space-3);
+}
+
+// The card keeps its size while the user is typing
+.users {
+  block-size: min(20rem, 50dvh);
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-1) var(--space-1);
+  overflow-y: auto;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[aria-disabled='true'] {
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+p {
+  @include form.note;
+
+  margin: 0;
+  text-align: center;
+}

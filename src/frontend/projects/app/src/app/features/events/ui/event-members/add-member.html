@@ -1,0 +1,33 @@
+<vyat-search-input cdkFocusInitial label="Никнейм" (valueChange)="type($event)" />
+
+<div class="users">
+  @if (users(); as list) {
+    <ul>
+      @for (user of list.items; track user.id) {
+        <li>
+          <button
+            vyatRow
+            type="button"
+            [heading]="user.nickname"
+            [attr.aria-disabled]="user.participates || null"
+            [attr.aria-busy]="adding().has(user.id) || null"
+            (click)="choose(user)"
+          >
+            <vyat-avatar rowStart size="small" [name]="user.nickname" />
+            @if (user.participates) {
+              <vyat-badge rowEnd icon="check">Участвует</vyat-badge>
+            } @else if (adding().has(user.id)) {
+              <vyat-spinner rowEnd />
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    @if (list.items.length < list.total) {
+      <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+    }
+  } @else {
+    <vyat-skeleton />
+  }
+  <p role="status">{{ users()?.total === 0 ? 'Никого не нашлось' : '' }}</p>
+</div>

@@ -1,28 +1,19 @@
 import { EventAccess, EventDetails } from '../domain/event-details';
 import { EventStatus } from '../domain/event-item';
+import { allPermissions, noPermissions } from '../domain/roles';
 import { addUnits, DAY, HOUR, startOf, TimeRange } from '../domain/time';
 import { browserTimeZone } from '../domain/zoned-time';
 
-const guest: EventAccess = {
-  isCreator: false,
-  canEditInfo: false,
-  canPublish: false,
-  canCancel: false,
-  canChangeRegistrationStatus: false,
-};
-const organizer: EventAccess = {
-  isCreator: false,
-  canEditInfo: true,
-  canPublish: true,
-  canCancel: true,
-  canChangeRegistrationStatus: true,
-};
-const creator: EventAccess = { ...organizer, isCreator: true };
+const guest: EventAccess = { ...noPermissions, isCreator: false };
+/** By default an organizer may do everything except changing the roles themselves. */
+const organizer: EventAccess = { ...allPermissions, canManageRoles: false, isCreator: false };
+const creator: EventAccess = { ...allPermissions, isCreator: true };
 
 /** A participant has no rights in the event, as a guest. */
 export const accessOf = { guest, participant: guest, organizer, creator } as const;
 
-const USER = 'Север';
+/** The nickname of the current user in the made-up data. */
+export const USER = 'Север';
 
 type Names = readonly [string, ...string[]];
 
@@ -57,8 +48,7 @@ const kinds: readonly { chance: number; names: Names; hour: number; duration: (r
 const DESCRIPTION = 'Сбор за 20 минут до начала. Список снаряжения и план пришлёт организатор.';
 
 /** The same numbers after every reload. */
-function randomNumbers(): () => number {
-  let seed = 7;
+export function randomNumbers(seed = 7): () => number {
   return () => (seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647;
 }
 
@@ -131,6 +121,7 @@ export function createSampleEvents(now: number): readonly EventDetails[] {
       ownRegistration: { status: 'rejected', reason: 'byOrganizer' },
     }),
     near('equipment', 'День снаряжения', [13, 10], [13, 14]),
+    near('rafting', 'Большой сплав', [14, 9], [16, 18], { ...own, registrationIsOpen: true }),
     // Drafts open only by their links: the timeline does not show them
     near('spring-camp', 'Весенний лагерь', [12, 9], [15, 18], { ...own, status: 'draft' }),
     near('late-draft', 'Осенний слёт', [-4, 9], [-3, 18], { ...own, status: 'draft' }),

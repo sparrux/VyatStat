@@ -1,20 +1,9 @@
-import { menuActions, nextStep, rejectionText } from './event-actions';
+import { menuItems, nextStep, rejectionText } from './event-actions';
 import { EventAccess, EventDetails } from './event-details';
+import { allPermissions, noPermissions } from './roles';
 
-const guest: EventAccess = {
-  isCreator: false,
-  canEditInfo: false,
-  canPublish: false,
-  canCancel: false,
-  canChangeRegistrationStatus: false,
-};
-const organizer: EventAccess = {
-  isCreator: false,
-  canEditInfo: true,
-  canPublish: true,
-  canCancel: true,
-  canChangeRegistrationStatus: true,
-};
+const guest: EventAccess = { ...noPermissions, isCreator: false };
+const organizer: EventAccess = { ...allPermissions, isCreator: false };
 
 const event = (changes: Partial<EventDetails>): EventDetails => ({
   id: 'hike',
@@ -75,12 +64,16 @@ describe('Menu of an event', () => {
     ['guest', event({}), []],
     ['participant', asParticipant({}), ['leave']],
     ['participant, completed', asParticipant({ status: 'completed' }), []],
-    ['organizer', asOrganizer({ registrationIsOpen: true }), ['edit', 'close-registration', 'leave', 'cancel']],
-    ['organizer, ongoing', asOrganizer({ status: 'ongoing' }), ['edit', 'leave', 'cancel']],
+    [
+      'organizer',
+      asOrganizer({ registrationIsOpen: true }),
+      ['edit', 'requests', 'close-registration', 'leave', 'cancel'],
+    ],
+    ['organizer, ongoing', asOrganizer({ status: 'ongoing' }), ['edit', 'requests', 'leave', 'cancel']],
     ['creator, draft', asCreator({ status: 'draft' }), ['edit', 'delete']],
-    ['creator', asCreator({}), ['edit', 'cancel', 'delete']],
-    ['creator, cancelled', asCreator({ status: 'cancelled' }), ['delete']],
+    ['creator', asCreator({}), ['edit', 'requests', 'cancel', 'delete']],
+    ['creator, cancelled', asCreator({ status: 'cancelled' }), ['requests', 'delete']],
   ])('%s', (_, details, actions) => {
-    expect(menuActions(details)).toEqual(actions);
+    expect(menuItems(details)).toEqual(actions);
   });
 });

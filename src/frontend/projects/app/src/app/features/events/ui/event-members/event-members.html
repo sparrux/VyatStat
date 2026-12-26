@@ -1,0 +1,67 @@
+<div class="header">
+  <h2 #title tabindex="-1">{{ heading() }}</h2>
+  @if (canAdd()) {
+    <button vyatButton type="button" size="small" heading="Добавить участника" [vyatPopover]="add">
+      <vyat-icon name="plus" />
+      Добавить
+    </button>
+  }
+</div>
+
+@if (members(); as list) {
+  <div class="scroll" role="group" tabindex="0" aria-label="Участники">
+    <ul>
+      @for (member of list.items; track member.id) {
+        <li
+          vyatRow
+          [heading]="member.isSelf ? member.nickname + ' (вы)' : member.nickname"
+          [details]="roleNames(member)"
+        >
+          <vyat-avatar rowStart size="small" [name]="member.nickname" />
+          @if (canChange(member)) {
+            <button
+              rowEnd
+              vyatButton
+              type="button"
+              variant="quiet"
+              size="small"
+              round
+              [attr.aria-label]="'Изменить: ' + member.nickname"
+              [heading]="member.nickname"
+              [vyatPopover]="change"
+            >
+              <vyat-icon name="edit" />
+            </button>
+          }
+          <ng-template #change let-close="close">
+            <app-member-card
+              [event]="event()"
+              [member]="member"
+              [roles]="roles()"
+              [commands]="commands()"
+              (finished)="finish($event, close)"
+            />
+          </ng-template>
+        </li>
+      }
+    </ul>
+    @if (list.items.length < list.total) {
+      <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+    }
+  </div>
+} @else {
+  <div class="loading" aria-busy="true">
+    @for (line of [1, 2, 3]; track line) {
+      <vyat-skeleton />
+    }
+  </div>
+}
+
+<ng-template #add>
+  <app-add-member
+    [users]="users()"
+    [add]="commands().add"
+    (searched)="searched.emit($event)"
+    (more)="moreUsers.emit()"
+  />
+</ng-template>

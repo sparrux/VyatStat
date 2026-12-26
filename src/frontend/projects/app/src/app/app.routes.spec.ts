@@ -190,8 +190,66 @@ describe('Pages', () => {
 
       await vi.waitFor(() => {
         expect(address()).toBe('');
+        expect(heading()).toBe('Лесной лагерь');
       });
-      expect(heading()).toBe('Лесной лагерь');
+    });
+  });
+
+  describe('members', () => {
+    const question = () => document.querySelector('[role=alertdialog] h2')?.textContent;
+    const members = () => page().querySelector('app-event-members')?.textContent ?? '';
+    const openMembers = async (url: string) => {
+      await open(url);
+      await vi.waitFor(() => {
+        expect(members()).toMatch(/\d+ участник/);
+      });
+    };
+
+    it('are removed only after a confirmation', async () => {
+      await openMembers('/events/rafting');
+      const before = page().querySelector('app-event-members h2')?.textContent;
+
+      await click(button('Изменить: Мята'));
+      await click(button('Удалить из мероприятия'));
+      await vi.waitFor(() => {
+        expect(question()).toBe('Удалить из мероприятия: Мята?');
+      });
+      await click(button('Не удалять'));
+      expect(members()).toContain('Мята');
+
+      await click(button('Удалить из мероприятия'));
+      await vi.waitFor(() => {
+        expect(question()).toBeDefined();
+      });
+      await click(button('Удалить'));
+      await vi.waitFor(() => {
+        expect(members()).not.toContain('Мята');
+      });
+
+      const title = page().querySelector('app-event-members h2');
+      expect(title?.textContent).not.toBe(before);
+      expect(document.querySelector('app-member-card')).toBeNull();
+      await vi.waitFor(() => {
+        expect(document.activeElement).toBe(title);
+      });
+    });
+
+    it('appear when their applications are approved', async () => {
+      await openMembers('/events/rafting');
+      const total = () => parseInt(page().querySelector('app-event-members h2')?.textContent ?? '');
+      const before = total();
+
+      await click(button('Действия мероприятия. Заявки: 4'));
+      await click(button('Заявки4'));
+      const approve = [...document.querySelectorAll('button')].find((item) =>
+        item.ariaLabel?.startsWith('Подтвердить'),
+      );
+      await click(approve ?? button('Подтвердить'));
+
+      await vi.waitFor(() => {
+        expect(total()).toBe(before + 1);
+      });
+      expect(document.querySelector('app-event-registrations [role=tab]')?.textContent).toContain('3');
     });
   });
 
