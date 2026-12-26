@@ -1,0 +1,163 @@
+@use '../../../../../styles/form';
+@use '../../../../../styles/motion';
+
+// The page gives `--opened-size`, the width of the open card. The place of the closed field does not change.
+:host {
+  --edge: var(--space-2);
+
+  position: relative;
+  z-index: 1;
+  display: block;
+  block-size: var(--size-control);
+}
+
+// The card grows around the field: the field stays where it was
+.surface {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--edge));
+  inset-inline-start: calc(-1 * var(--edge));
+  inline-size: calc(100% + 2 * var(--edge));
+  padding: var(--edge);
+  border-radius: calc(var(--size-control) / 2 + var(--edge));
+  transition:
+    inline-size var(--duration-normal) ease-out,
+    background-color var(--duration-normal),
+    box-shadow var(--duration-normal);
+
+  &.opened {
+    inline-size: var(--opened-size);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-popup);
+
+    @media (forced-colors: active) {
+      border: 1px solid;
+    }
+  }
+}
+
+.field {
+  display: flex;
+  gap: var(--space-1);
+
+  vyat-search-input {
+    flex: 1;
+  }
+}
+
+.panel {
+  @include motion.appear;
+
+  &.leaving {
+    animation: leave var(--duration-normal) ease-out forwards;
+
+    > * {
+      overflow: hidden;
+    }
+  }
+}
+
+@keyframes leave {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-1);
+}
+
+.settings-button {
+  position: relative;
+
+  &.marked::after {
+    position: absolute;
+    inset: 0 0 auto auto;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    background: var(--color-accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--color-surface);
+    content: '';
+  }
+}
+
+.settings {
+  @include motion.appear;
+
+  > * {
+    display: grid;
+    gap: var(--space-1);
+    padding: 0 var(--space-1) var(--space-1);
+  }
+}
+
+// The card keeps its size while the user is typing
+.events {
+  block-size: min(26rem, 60dvh);
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--radius-medium);
+}
+
+ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  min-inline-size: 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+}
+
+.end {
+  --icon-size: 1rem;
+
+  display: grid;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-regular);
+  font-variant-numeric: tabular-nums;
+
+  > * {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
+
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+p {
+  @include form.note;
+
+  margin: 0;
+  text-align: center;
+}

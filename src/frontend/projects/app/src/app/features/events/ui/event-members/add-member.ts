@@ -2,11 +2,9 @@ import { Component, DestroyRef, inject, input, OnInit, output, signal } from '@a
 import { Avatar, Badge, Row, SearchInput, Skeleton, Spinner } from '@vyat/ui';
 
 import { EndOfList } from '../../../../shared/end-of-list';
+import { TYPING_PAUSE } from '../../../../shared/typing-pause';
 import { LoadedList } from '../../domain/loaded-list';
 import { FoundUser, MemberCommands } from '../../domain/members';
-
-/** The search starts when the user has stopped typing. */
-const TYPING_PAUSE = 250;
 
 /** The content of the card "Добавить": a click on a user adds them, and the card stays open for the next one. */
 @Component({

@@ -1,9 +1,9 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Signal } from '@angular/core';
 
 import { Session } from '../../../core/auth/session';
 import { EventDetails } from '../domain/event-details';
 import { EventValues, rangeOfValues } from '../domain/event-values';
-import { accessOf } from './sample-events';
+import { accessOf, SampleEvent } from './sample-events';
 import { SampleState } from './sample-state';
 
 /**
@@ -16,7 +16,7 @@ export class Events {
   private readonly state = inject(SampleState);
   private readonly events = this.state.events;
 
-  readonly all = this.events.asReadonly();
+  readonly all: Signal<readonly EventDetails[]> = this.events.asReadonly();
 
   find(id: string): EventDetails | undefined {
     return this.events().find((event) => event.id === id);
@@ -26,9 +26,10 @@ export class Events {
   async create(values: EventValues): Promise<string> {
     await this.state.answer();
     const id = crypto.randomUUID();
-    const draft: EventDetails = {
+    const draft: SampleEvent = {
       ...infoOf(values),
       id,
+      createdAt: Date.now(),
       status: 'draft',
       participates: true,
       registrationIsOpen: false,

@@ -1,10 +1,19 @@
-<vyat-search-input class="search" />
+<app-event-search
+  class="search"
+  [events]="finder.events.loaded()"
+  [now]="now()"
+  [selectedId]="event()?.id"
+  (searched)="finder.search($event)"
+  (more)="finder.events.loadMore()"
+  (chosen)="openFound($event)"
+/>
 
 <section vyatCard class="timeline" aria-label="Таймлайн">
   <app-timeline
     [events]="calendar.events()"
     [now]="now()"
     [selected]="event() ?? null"
+    [found]="finder.foundIds()"
     [loading]="calendar.loading()"
     [neighbours]="calendar.neighbours()"
     [form]="editor.bar()"

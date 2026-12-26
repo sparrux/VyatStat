@@ -27,14 +27,14 @@ const meta: Meta<Timeline> = {
   title: 'Мероприятия/Таймлайн',
   component: Timeline,
   args: {
-    ...{ events, now: NOW, selected: null, form: null, loading: false, neighbours: null },
+    ...{ events, now: NOW, selected: null, found: null, form: null, loading: false, neighbours: null },
     ...{ eventSelect: fn(), create: fn(), rangeChange: fn(), formChange: fn() },
   },
   render: (args) => ({
     props: args,
     template: `
       <app-timeline style="max-inline-size: 62rem"
-        [events]="events" [now]="now" [selected]="selected" [loading]="loading" [neighbours]="neighbours"
+        [events]="events" [now]="now" [selected]="selected" [found]="found" [loading]="loading" [neighbours]="neighbours"
         [(form)]="form" (formChange)="formChange($event)" (eventSelect)="eventSelect($event)"
         (create)="create($event)" (rangeChange)="rangeChange($event)" />`,
   }),
@@ -83,6 +83,20 @@ export const Statuses: Story = {
 
     await expect(args.eventSelect).toHaveBeenCalledWith(hike);
     await expect(canvas.getByRole('button', { name: /Лесной лагерь/ })).toHaveAttribute('aria-current', 'true');
+  },
+};
+
+export const Found: Story = {
+  name: 'Найденное поиском',
+  args: { selected: camp, found: new Set(['hike']) },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('button', { name: /Зимний поход.*Найдено/ })).not.toHaveClass('faded');
+    await expect(canvas.getByRole('button', { name: /Лыжная подготовка/ })).toHaveClass('faded');
+    await expect(canvas.getByRole('button', { name: /Ледолазание/ })).toHaveClass('faded');
+    // The open event stays bright, but it is not called found
+    const open = canvas.getByRole('button', { name: /Лесной лагерь/ });
+    await expect(open).not.toHaveClass('faded');
+    await expect(open).not.toHaveAccessibleName(/Найдено/);
   },
 };
 

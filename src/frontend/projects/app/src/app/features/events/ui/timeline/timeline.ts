@@ -42,6 +42,8 @@ interface Block {
   readonly width: number;
   readonly row: number;
   readonly label: string;
+  /** Nothing here is found by the search. */
+  readonly faded: boolean;
 }
 
 // Pixels
@@ -80,6 +82,8 @@ export class Timeline implements GestureTarget {
   readonly selected = input<EventItem | null>(null);
   /** The event that is open in the form. Dragging its bar changes the dates. */
   readonly form = model<FormEvent | null>(null);
+  /** The ids of what the search has found: other events fade. `null` when nothing is being looked for. */
+  readonly found = input<ReadonlySet<string> | null>(null);
   readonly loading = input(false);
   /** The closest events when there is nothing in the visible range. */
   readonly neighbours = input<Neighbours | null>(null);
@@ -222,6 +226,13 @@ export class Timeline implements GestureTarget {
         this.announceRange();
       }
     });
+  }
+
+  /** Moves the timeline to the event if it is out of sight. */
+  reveal(event: Pick<EventItem, 'startsAt' | 'endsAt'>): void {
+    if (!this.isInSight(event)) {
+      this.motion.flyTo(event.startsAt + this.view().span * 0.2);
+    }
   }
 
   // The target of the gestures
@@ -377,13 +388,21 @@ export class Timeline implements GestureTarget {
     const [first] = events;
     const last = events.at(-1) ?? first;
     const x = this.xOf(first.startsAt);
+    const found = this.found();
+    const foundCount = events.filter(({ id }) => found?.has(id)).length;
     return {
       key: events.length === 1 ? first.id : `${first.id} – ${last.id}`,
       events,
       x,
       width: Math.max(BAR, this.xOf(last.endsAt) - x),
       row,
-      label: events.length === 1 ? this.labelOf(first) : `Мероприятий рядом: ${String(events.length)}`,
+      label: [
+        events.length === 1 ? this.labelOf(first) : `Мероприятий рядом: ${String(events.length)}`,
+        foundCount > 0 && (events.length === 1 ? 'Найдено' : `Найдено: ${String(foundCount)}`),
+      ]
+        .filter(Boolean)
+        .join(', '),
+      faded: !!found && foundCount === 0 && !events.some(({ id }) => id === this.selected()?.id),
     };
   }
 
@@ -423,13 +442,11 @@ export class Timeline implements GestureTarget {
           const span = this.width() < NARROW ? FIRST_SPAN.narrow : FIRST_SPAN.wide;
           this.motion.jump({ span, start: this.now() - span * 0.4 });
         }
-        if (event && !this.isInSight(event)) {
+        if (event && !first) {
+          this.reveal(event);
+        } else if (event && !this.isInSight(event)) {
           const { span } = this.view();
-          if (first) {
-            this.motion.jump({ span, start: event.startsAt - span * 0.3 });
-          } else {
-            this.motion.flyTo(event.startsAt + span * 0.2);
-          }
+          this.motion.jump({ span, start: event.startsAt - span * 0.3 });
         }
         first = false;
       });

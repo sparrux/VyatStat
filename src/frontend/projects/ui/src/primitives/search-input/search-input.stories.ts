@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/angular-vite';
-import { expect } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 
 import { SearchInput } from './search-input';
 
@@ -35,5 +35,24 @@ export const Clearing: Story = {
     await expect(input).toHaveValue('');
     await expect(input).toHaveFocus();
     await expect(canvas.queryByRole('button')).toBeNull();
+  },
+};
+
+export const Clearable: Story = {
+  name: 'Есть что сбросить без текста',
+  args: { placeholder: 'Мои', clearable: true, cleared: fn() },
+  render: (args) => ({
+    props: args,
+    template: `
+      <vyat-search-input
+        style="max-width: 19rem" [placeholder]="placeholder" [clearable]="clearable" (cleared)="cleared()"
+      />`,
+  }),
+  play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByRole('searchbox', { name: 'Поиск' })).toHaveAttribute('placeholder', 'Мои');
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Очистить' }));
+
+    await expect(args.cleared).toHaveBeenCalledOnce();
   },
 };

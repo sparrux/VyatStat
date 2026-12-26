@@ -1,0 +1,109 @@
+<div #surface class="surface" tabindex="-1" [class.opened]="opened()">
+  <div class="field">
+    <vyat-search-input
+      [placeholder]="placeholder()"
+      [clearable]="clearable()"
+      [value]="conditions().text"
+      (valueChange)="type($event)"
+      (cleared)="clear()"
+      (focusin)="isField($event.target) && onFieldFocus()"
+      (click)="isField($event.target) && open()"
+      (input)="open()"
+    />
+    @if (opened()) {
+      <button vyatButton type="button" variant="quiet" round aria-label="Свернуть" (click)="collapse()">
+        <vyat-icon name="chevron-up" />
+      </button>
+    }
+  </div>
+
+  @if (opened()) {
+    <div class="panel" animate.leave="leaving">
+      <div class="content">
+        <div class="filters">
+          <vyat-segmented
+            label="Какие мероприятия"
+            [options]="involvements"
+            [value]="conditions().involvement"
+            (valueChange)="change({ involvement: $event })"
+          />
+          <button
+            vyatButton
+            type="button"
+            size="small"
+            round
+            class="settings-button"
+            [class.marked]="hasOwnSettings()"
+            [attr.aria-label]="hasOwnSettings() ? 'Сортировка и даты: изменены' : 'Сортировка и даты'"
+            [attr.aria-expanded]="settingsOpened()"
+            (click)="settingsOpened.set(!settingsOpened())"
+          >
+            <vyat-icon name="settings" />
+          </button>
+        </div>
+        @if (settingsOpened()) {
+          <div class="settings">
+            <div>
+              <vyat-field label="Сортировка">
+                <vyat-select
+                  [options]="orders"
+                  [value]="conditions().order"
+                  (valueChange)="change({ order: $event })"
+                />
+              </vyat-field>
+              <vyat-date-range
+                [from]="conditions().from"
+                [to]="conditions().to"
+                (fromChange)="setDates({ from: $event })"
+                (toChange)="setDates({ to: $event })"
+              />
+            </div>
+          </div>
+        }
+
+        <div class="events">
+          @if (events(); as list) {
+            <ul>
+              @for (event of list.items; track event.id) {
+                <li>
+                  <button
+                    vyatRow
+                    type="button"
+                    [heading]="event.name"
+                    [details]="datesOf(event)"
+                    [selected]="event.id === selectedId()"
+                    (click)="choose(event)"
+                  >
+                    <vyat-avatar rowStart [name]="event.name" />
+                    <span class="facts">
+                      <app-event-status-badge [status]="event.status" />
+                      @if (event.registrationIsOpen) {
+                        <span>Регистрация открыта</span>
+                      }
+                    </span>
+                    <span rowEnd class="end">
+                      <span>
+                        <vyat-icon [name]="event.isPrivate ? 'lock' : 'public'" />
+                        <span class="hidden">{{ event.isPrivate ? 'Закрытое' : 'Публичное' }}</span>
+                      </span>
+                      <span>
+                        <vyat-icon name="user" /><span aria-hidden="true">{{ event.memberCount }}</span>
+                        <span class="hidden">{{ membersOf(event) }}</span>
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (list.items.length < list.total) {
+              <vyat-skeleton [appEndOfList]="list.items.length" (reached)="more.emit()" />
+            }
+          } @else {
+            <vyat-skeleton />
+          }
+          <p role="status">{{ events()?.total === 0 ? 'Ничего не нашлось' : '' }}</p>
+        </div>
+      </div>
+    </div>
+  }
+</div>

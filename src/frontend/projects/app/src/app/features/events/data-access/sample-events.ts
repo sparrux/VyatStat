@@ -17,6 +17,11 @@ export const accessOf = { guest, participant: guest, organizer, deputy, creator 
 /** The nickname of the current user in the made-up data. */
 export const USER = 'Север';
 
+/** An event with what only the lists of the server know. */
+export interface SampleEvent extends EventDetails {
+  readonly createdAt: number;
+}
+
 type Names = readonly [string, ...string[]];
 
 /** Kinds of events by how often they happen: up to `chance` out of 1. */
@@ -58,7 +63,7 @@ export function randomNumbers(seed = 7): () => number {
  * Made-up events until the pages are connected to the API (#68). The ones around the current moment show every state of
  * the main button.
  */
-export function createSampleEvents(now: number): readonly EventDetails[] {
+export function createSampleEvents(now: number): readonly SampleEvent[] {
   const statusAt = ({ from, to }: TimeRange): EventStatus =>
     now >= to ? 'completed' : now >= from ? 'ongoing' : 'published';
 
@@ -81,12 +86,13 @@ export function createSampleEvents(now: number): readonly EventDetails[] {
     [firstDay, firstHour]: readonly [number, number],
     [lastDay, lastHour]: readonly [number, number],
     changes: Partial<EventDetails> = {},
-  ): EventDetails => {
+  ): SampleEvent => {
     const at = (day: number, hour: number) =>
       new Date(addUnits(startOf(now, 'day'), 'day', day)).setHours(hour, 0, 0, 0);
     const [startsAt, endsAt] = [at(firstDay, firstHour), at(lastDay, lastHour)];
     const status = statusAt({ from: startsAt, to: endsAt });
-    return { ...common, id, name, startsAt, endsAt, status, ...changes };
+    const createdAt = Math.min(now, startsAt) - (20 + name.length) * DAY;
+    return { ...common, id, name, startsAt, endsAt, createdAt, status, ...changes };
   };
 
   return [
@@ -135,9 +141,9 @@ function pastAndFuture(
   now: number,
   statusAt: (range: TimeRange) => EventStatus,
   common: Omit<EventDetails, 'id' | 'name' | 'startsAt' | 'endsAt' | 'status'>,
-): EventDetails[] {
+): SampleEvent[] {
   const random = randomNumbers();
-  const events: EventDetails[] = [];
+  const events: SampleEvent[] = [];
   const thisMonth = startOf(now, 'month');
   for (let month = -8 * 12; month <= 5; month++) {
     for (let left = 1 + Math.floor(random() * 5); left > 0; left--) {
@@ -154,7 +160,7 @@ function pastAndFuture(
         ...common,
         id: `sample-${String(events.length + 1)}`,
         name: kind.names[Math.floor(random() * kind.names.length)] ?? kind.names[0],
-        ...{ startsAt: from, endsAt: to, status, isPrivate, participates },
+        ...{ startsAt: from, endsAt: to, createdAt: Math.min(now, from) - 30 * DAY, status, isPrivate, participates },
         registrationIsOpen: status === 'published' && random() < 0.5,
       });
     }

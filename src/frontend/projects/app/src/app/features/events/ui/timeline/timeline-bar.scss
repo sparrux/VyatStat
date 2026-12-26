@@ -48,6 +48,27 @@
   text-decoration: line-through;
 }
 
+// Not found by the search: neither relief nor fill, but the text keeps its contrast
+:host(.faded) {
+  background: none;
+  border-color: var(--color-divider);
+  box-shadow: none;
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-regular);
+
+  .letter {
+    background: none;
+    color: inherit;
+    font-weight: inherit;
+  }
+
+  .mark {
+    background: var(--color-surface);
+    box-shadow: 0 0 0 1px var(--color-divider);
+    color: inherit;
+  }
+}
+
 // The focus is an outline a little farther, so both are visible together
 :host(.selected) {
   outline: 2px solid var(--color-text-primary);

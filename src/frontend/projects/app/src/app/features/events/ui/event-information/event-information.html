@@ -1,7 +1,5 @@
 <div class="marks">
-  <vyat-badge [variant]="badge().variant" [icon]="badge().icon" [struck]="event().status === 'cancelled'">
-    {{ statusName() }}
-  </vyat-badge>
+  <app-event-status-badge [status]="event().status" />
   @if (event().isPrivate) {
     <vyat-badge icon="lock">Закрытое</vyat-badge>
   }
