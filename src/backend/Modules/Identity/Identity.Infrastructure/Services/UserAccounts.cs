@@ -107,6 +107,29 @@ sealed class UserAccounts(UserManager<User> userManager, ILogger<UserAccounts> l
         return Result.Success;
     }
 
+    public async Task<ErrorOr<Success>> ResetPassword(
+        string login,
+        string newPassword,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByNameAsync(login);
+
+        if (user is null)
+        {
+            return UserErrors.LoginNotFound;
+        }
+
+        // Not ResetPasswordAsync: it needs a token provider, and the token would go nowhere. The new security stamp
+        // ends the sessions, and its update saves the other changes too, all at once.
+        user.PasswordHash = userManager.PasswordHasher.HashPassword(user, newPassword);
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        ThrowIfRefused(await userManager.UpdateSecurityStampAsync(user));
+
+        logger.LogInformation("The password of user {UserId} is reset", user.Id);
+        return Result.Success;
+    }
+
     async Task<User> GetUser(Guid id) =>
         await userManager.FindByIdAsync(id.ToString())
         ?? throw new InvalidOperationException($"User {id} does not exist.");

@@ -7,24 +7,14 @@ namespace VyatStat.Api.Cli;
 
 /// <summary>
 /// <c>dotnet Api.dll invite-code generate</c> and <c>dotnet Api.dll invite-code show</c>: the registration invite code
-/// is managed only on the server (USE_CASES). Both print a ready link to the registration page. The host is built as
-/// usual but the web server does not start; the database must already be migrated by a running API.
+/// is managed only on the server (USE_CASES). Both print a ready link to the registration page.
 /// </summary>
 static class InviteCodeCli
 {
     /// <summary>The address of the site, for example <c>https://example.org</c>.</summary>
     public const string SiteUrlKey = "Site:Url";
 
-    const string Name = "invite-code";
-
-    public static bool IsInvoked(string[] args) => args.Length > 0 && args[0] == Name;
-
-    // Standard output carries only the link, so a script can read it; logs go to standard error.
-    public static void ConfigureLogging(ILoggingBuilder logging)
-    {
-        logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
-        logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
-    }
+    public const string Name = "invite-code";
 
     public static async Task<int> Run(IServiceProvider services, string[] args, TextWriter output)
     {

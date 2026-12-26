@@ -19,9 +19,9 @@ builder.Services.AddIdentityApi();
 
 builder.AddEventsModule();
 
-if (InviteCodeCli.IsInvoked(args))
+if (CliCommands.IsInvoked(args))
 {
-    InviteCodeCli.ConfigureLogging(builder.Logging);
+    CliCommands.ConfigureLogging(builder.Logging);
 }
 
 if (ContractGeneration.IsRunning)
@@ -31,9 +31,9 @@ if (ContractGeneration.IsRunning)
 
 var app = builder.Build();
 
-if (InviteCodeCli.IsInvoked(args))
+if (CliCommands.IsInvoked(args))
 {
-    return await InviteCodeCli.Run(app.Services, args, Console.Out);
+    return await CliCommands.Run(app.Services, args, Console.Out);
 }
 
 app.UseKernelApi();

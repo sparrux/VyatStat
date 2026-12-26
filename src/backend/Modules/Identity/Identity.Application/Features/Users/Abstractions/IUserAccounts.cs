@@ -31,6 +31,12 @@ interface IUserAccounts
         string currentPassword,
         string newPassword,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets a new password without the current one, which ends every session of the user, and removes the lockout.
+    /// </summary>
+    /// <returns>Success, or <see cref="UserErrors.LoginNotFound"/> if no user has this login in any letter case.</returns>
+    Task<ErrorOr<Success>> ResetPassword(string login, string newPassword, CancellationToken cancellationToken);
 }
 
 /// <summary>The data of a user to create.</summary>

@@ -9,6 +9,11 @@ static class UserErrors
         code: IdentityErrorCodes.Login.Taken,
         description: "Another user already has this login.");
 
+    // Only for the CLI: a response of the API never says whether a login exists (USE_CASES).
+    public static readonly Error LoginNotFound = Error.NotFound(
+        code: IdentityErrorCodes.Login.NotFound,
+        description: "No user has this login.");
+
     // A validation error, not 401: the session is valid, and the form shows the error next to the field. A lockout
     // gives the same error, as the login does.
     public static readonly Error CurrentPasswordInvalid = Error.Validation(

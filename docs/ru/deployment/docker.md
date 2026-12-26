@@ -55,6 +55,12 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml down --volumes
 docker compose exec api dotnet Api.dll invite-code generate
 ```
 
+Новый пароль пользователю, который забыл свой. Команда печатает его, старый пароль и все сессии пользователя перестают действовать:
+
+```bash
+docker compose exec api dotnet Api.dll reset-password <логин>
+```
+
 Grafana: открыть туннель со своей машины, затем `http://localhost:3000`, пользователь `admin`, пароль — `GRAFANA_PASSWORD`:
 
 ```bash

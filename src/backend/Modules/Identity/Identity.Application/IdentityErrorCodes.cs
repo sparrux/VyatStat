@@ -21,6 +21,9 @@ static class IdentityErrorCodes
 
         // 409
         public const string Taken = "Identity.Login.Taken";
+
+        // CLI only, no endpoint returns it
+        public const string NotFound = "Identity.Login.NotFound";
     }
 
     public static class Password
