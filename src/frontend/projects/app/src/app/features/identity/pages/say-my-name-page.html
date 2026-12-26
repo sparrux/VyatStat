@@ -1,6 +1,7 @@
 <main>
   <form [formRoot]="form">
     @let error = shownError(form.nickname);
+    @let problem = error ?? failure();
     <div class="greeting">
       <h1>Привет,</h1>
       <div class="name" [class.filled]="form.nickname().value()">
@@ -22,8 +23,8 @@
         }
       </div>
     </div>
-    <p id="name-note" aria-live="polite" [class.error]="error">
-      {{ error ?? 'Так вас увидят другие. Имя можно изменить в профиле' }}
+    <p id="name-note" aria-live="polite" [class.error]="problem">
+      {{ problem ?? 'Так вас увидят другие. Имя можно изменить в профиле' }}
     </p>
   </form>
 </main>

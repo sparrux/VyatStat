@@ -1,0 +1,15 @@
+@use '../../styles/form';
+
+:host {
+  display: block;
+}
+
+.failure {
+  @include form.failure;
+
+  margin-block-end: var(--space-3);
+}
+
+p {
+  margin: 0;
+}

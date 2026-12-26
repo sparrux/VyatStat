@@ -13,15 +13,17 @@ import {
 import { form, FormField, FormRoot } from '@angular/forms/signals';
 import { Button, Field, TextInput } from '@vyat/ui';
 
+import { refusalText } from '../api-errors';
 import { ChangePassword } from '../auth/change-password';
 import { Session, User } from '../auth/session';
 import { nicknameRules } from '../auth/user-rules';
+import { Failure } from '../../shared/failure';
 import { focusFirstError, shownError } from '../../shared/form-errors';
 
 /** The section "Профиль" of the button "A": the nickname and the password are changed in place. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, ChangePassword, Field, FormField, FormRoot, TextInput],
+  imports: [Button, ChangePassword, Failure, Field, FormField, FormRoot, TextInput],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -42,6 +44,7 @@ export class Profile {
   protected readonly shownError = shownError;
   protected readonly changed = computed(() => this.form.nickname().value().trim() !== this.user().nickname);
   protected readonly saved = signal(false);
+  protected readonly failure = signal<string | null>(null);
   protected readonly password = signal<'closed' | 'open' | 'changed'>('closed');
 
   protected closePassword(result: 'closed' | 'changed'): void {
@@ -51,9 +54,15 @@ export class Profile {
   }
 
   private async saveNickname(): Promise<undefined> {
-    if (this.changed()) {
+    if (!this.changed()) {
+      return;
+    }
+    this.failure.set(null);
+    try {
       await this.session.saveNickname(this.form().value().nickname.trim());
       this.saved.set(true);
+    } catch (error) {
+      this.failure.set(refusalText(error));
     }
   }
 }

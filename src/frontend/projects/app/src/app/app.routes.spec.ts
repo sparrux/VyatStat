@@ -1,9 +1,11 @@
 import { Location } from '@angular/common';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from './app.routes';
+import { Session, User } from './core/auth/session';
 
 describe('Pages', () => {
   const scrolled = vi.fn();
@@ -45,7 +47,18 @@ describe('Pages', () => {
     scrolled.mockClear();
     // jsdom has no layout, so it does not scroll
     Element.prototype.scrollIntoView = scrolled;
-    TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding())] });
+    const user = signal<User | null>({ id: 'user-1', login: 'sever.k', nickname: 'Север' });
+    const session: Partial<Session> = {
+      user,
+      load: () => Promise.resolve(user()),
+      logOut: () => {
+        user.set(null);
+        return Promise.resolve();
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding()), { provide: Session, useValue: session }],
+    });
   });
 
   afterEach(() => {

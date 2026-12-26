@@ -8,16 +8,10 @@
     </vyat-field>
     <app-password-requirements [password]="form.password().value()" />
 
-    <div role="alert">
-      @if (refused()) {
-        <div class="failure">
-          <div>
-            <p>Не удалось зарегистрироваться</p>
-            <p>Попросите у организатора новую ссылку</p>
-          </div>
-        </div>
-      }
-    </div>
+    <app-failure
+      [text]="refused() ? 'Не удалось зарегистрироваться' : failure()"
+      [advice]="refused() ? 'Попросите у организатора новую ссылку' : null"
+    />
 
     <button vyatButton variant="main" [loading]="form().submitting()">Зарегистрироваться</button>
     <p class="note">Уже есть аккаунт? <a routerLink="/login">Войти</a></p>

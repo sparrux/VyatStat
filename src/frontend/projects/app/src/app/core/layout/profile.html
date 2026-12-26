@@ -10,6 +10,7 @@
   >
     <input #nickname vyatInput autocomplete="nickname" spellcheck="false" [formField]="form.nickname" />
   </vyat-field>
+  <app-failure [text]="failure()" />
   @if (changed()) {
     <div class="appearing">
       <div>

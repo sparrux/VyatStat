@@ -4,12 +4,6 @@ form {
   @include form.form;
 }
 
-.failure {
-  @include form.failure;
-
-  margin-block-end: var(--space-3);
-}
-
 .note {
   @include form.note;
 

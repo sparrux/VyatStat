@@ -22,6 +22,9 @@ without members: this is expected.
 - **Errors.** A refusal of the server is shown next to the action, its text is chosen by `code`. `vyat-notice` is only
   for problems with the connection: when an update in the background fails, the old data stays and one message is shown
   until the connection is back.
+- **No answer** is an error without a `code`: no network, or a proxy instead of the API. While the connection is lost, it
+  is checked every 5 seconds, on returning to the tab and by the button in the notice; the first opening of the site
+  waits for it. An action shows only the notice then: `refusalText` in `core/api-errors.ts` gives `null`.
 - **The session has ended** (`401` with `Common.Unauthorized`): at once to the sign-in with `returnUrl`, without the
   question about unsaved changes. An open form is lost (BACKLOG).
 - **Two people edit one event:** the last one to save wins, as now (BACKLOG).
@@ -32,7 +35,7 @@ without members: this is expected.
 
 ## 1. Foundation and session
 
-- **Status:** Pending
+- **Status:** Done
 - **What:** `Session` on the API: the current user is read before the first guard runs; sign-in, registration,
   nickname, password change, sign-out. The CSRF token on the start and after `401`. An interceptor for `401`, the
   mapping of error codes to texts, the notice about the connection, also when the site opens without it. `403` with
